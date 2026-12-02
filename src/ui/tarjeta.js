@@ -1,11 +1,12 @@
-// Tarjeta de sesión para compartir: imagen PNG de 1080×1350 dibujada con canvas (sin librerías).
-// Paleta fija (no depende del tema del teléfono) para que se vea igual donde se publique.
+// Tarjeta de sesión para compartir: imagen PNG cuadrada de 1080×1080 dibujada con canvas (sin librerías).
+// Solo lo que se quiere enseñar: titular, récords y volumen. Paleta fija (no depende del tema del
+// teléfono) para que se vea igual donde se publique.
 import { fmt } from "../core/formato.js";
-import { fechaLarga, capital, kgTotal, minutos } from "./textos.js";
+import { titularResumen } from "../core/resumen.js";
+import { fechaLarga, capital, kgTotal } from "./textos.js";
 
-const W = 1080, H = 1350, M = 80;
+const W = 1080, H = 1080, M = 90, MAX_RECORDS = 3;
 const FUENTE = '-apple-system, "SF Pro Text", system-ui, "Segoe UI", Roboto, sans-serif';
-const kgTxt = (v) => fmt(v, Number.isInteger(v) ? 0 : 1);
 
 function recortar(ctx, texto, ancho) {
   if (ctx.measureText(texto).width <= ancho) return texto;
@@ -22,33 +23,26 @@ export function dibujarTarjeta(d, { acento = "#2E8BFF" } = {}) {
   const g = ctx.createLinearGradient(0, 0, 0, H);
   g.addColorStop(0, "#15171C"); g.addColorStop(1, "#0A0B0E");
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = acento; ctx.fillRect(0, 0, W, 14);
   ctx.textBaseline = "alphabetic";
   const t = (txt, x, y, { tam = 40, peso = 500, color = "#FFFFFF", alinear = "left", ancho = null } = {}) => {
     ctx.font = peso + " " + tam + "px " + FUENTE; ctx.fillStyle = color; ctx.textAlign = alinear;
     ctx.fillText(ancho ? recortar(ctx, txt, ancho) : txt, x, y);
   };
-  t(capital(fechaLarga(d.fecha)), M, 130, { tam: 36, color: "#9AA0AC" });
-  t(d.titulo, M, 220, { tam: 84, peso: 800, ancho: W - 2 * M });
-  // cifras
-  const cifras = [[String(d.series), d.series === 1 ? "serie" : "series"], [d.volumen ? kgTotal(d.volumen) : "—", "volumen"], [d.duracion ? minutos(d.duracion) : "—", "duración"]];
-  cifras.forEach(([v, e], i) => {
-    const x = M + i * ((W - 2 * M) / 3);
-    t(v, x, 360, { tam: 64, peso: 700, color: acento, ancho: (W - 2 * M) / 3 - 16 }); t(e, x, 405, { tam: 32, color: "#9AA0AC" });
-  });
-  ctx.fillStyle = "#2A2D35"; ctx.fillRect(M, 450, W - 2 * M, 2);
-  // ejercicios
-  let y = 540;
-  for (const e of d.ejercicios) {
-    t(e.nombre, M, y, { tam: 42, peso: 600, ancho: W - 2 * M - 330 });
-    const marca = e.peso > 0 ? kgTxt(e.peso) + " kg × " + e.reps : e.reps + " reps";
-    t(marca, W - M, y, { tam: 42, peso: 600, alinear: "right", color: e.pr ? acento : "#FFFFFF" });
-    t(e.series + (e.series === 1 ? " serie" : " series") + (e.pr ? " · récord" : ""), M, y + 44, { tam: 30, color: e.pr ? acento : "#9AA0AC" });
-    y += 118;
+  const records = (d.records || []).slice(0, MAX_RECORDS);
+  t(capital(fechaLarga(d.fecha)) + " · " + d.titulo, M, 150, { tam: 34, color: "#9AA0AC", ancho: W - 2 * M });
+  t(d.prs ? titularResumen({ prs: d.prs }) : d.titulo, M, 250, { tam: 88, peso: 800, ancho: W - 2 * M });
+  // récords: nombre a la izquierda, cifra en acento a la derecha y la mejora debajo
+  let y = 390;
+  for (const r of records) {
+    ctx.fillStyle = "#1E2128"; ctx.beginPath(); ctx.roundRect(M, y - 70, W - 2 * M, 130, 28); ctx.fill();
+    t(r.nombre, M + 36, y, { tam: 40, peso: 600, ancho: W - 2 * M - 380 });
+    t(fmt(r.valor, 1) + " kg", W - M - 36, y, { tam: 48, peso: 700, color: acento, alinear: "right" });
+    t((r.tipo === "e1RM" ? "e1RM" : "peso") + (r.mejora != null ? " · +" + fmt(r.mejora, 1) + " kg" : " · primera marca"), W - M - 36, y + 40, { tam: 28, color: "#9AA0AC", alinear: "right" });
+    y += 150;
   }
-  if (d.mas) t("y " + d.mas + (d.mas === 1 ? " ejercicio más" : " ejercicios más"), M, y - 10, { tam: 32, color: "#9AA0AC" });
-  if (d.prs) t(d.prs === 1 ? "1 récord nuevo" : d.prs + " récords nuevos", W / 2, H - 150, { tam: 44, peso: 700, color: acento, alinear: "center" });
-  t("Gym", W / 2, H - 70, { tam: 30, peso: 600, color: "#5E6370", alinear: "center" });
+  t(d.volumen ? kgTotal(d.volumen) : "—", M, H - 150, { tam: 96, peso: 800, color: records.length ? "#FFFFFF" : acento });
+  t("volumen", M, H - 100, { tam: 32, color: "#9AA0AC" });
+  t("Gym", W - M, H - 100, { tam: 30, peso: 600, color: "#5E6370", alinear: "right" });
   return new Promise((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error("No se pudo crear la imagen"))), "image/png"));
 }
 

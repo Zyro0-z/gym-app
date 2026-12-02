@@ -37,3 +37,8 @@ test("si sueles subir de serie a serie, el umbral no es negativo y una caída pe
   assert.ok(d.umbral >= 3, "umbral " + d.umbral);
   assert.equal(d.alta, false);
 });
+
+test("series iguales: caída 0, nunca «−0»", () => {
+  assert.ok(Object.is(caidaSesion([{ peso: 80, reps: 10 }, { peso: 80, reps: 10 }, { peso: 80, reps: 10 }]), 0));
+  assert.ok(Object.is(caidaSesion([{ peso: 100, reps: 8 }, { peso: 100, reps: 8 }, { peso: 100.02, reps: 8 }]), 0));
+});

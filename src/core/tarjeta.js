@@ -6,11 +6,13 @@ const cuenta = (st) => st.hecha !== false && (st.tipo === "normal" || st.tipo ==
 
 /**
  * @param {object} ses   sesión guardada { fecha, rutina, duracion (min), ejercicios: [{ nombre, series: [{ peso, reps, tipo, hecha }] }] }
- * @param {string[]} [prs] nombres de ejercicios que batieron récord en la sesión (si se conocen)
- * @returns {{ titulo, fecha, duracion, series, volumen, ejercicios: {nombre, series, peso, reps, pr}[], mas, prs }}
+ * @param {(string|{nombre:string, tipo?:string, valor?:number, mejora?:number|null})[]} [prs] récords de la sesión (si se conocen):
+ *        nombres, o los objetos de core/resumen.js datosRecord para que la imagen muestre cifra y mejora
+ * @returns {{ titulo, fecha, duracion, series, volumen, ejercicios: {nombre, series, peso, reps, pr}[], mas, prs, records }}
  */
 export function datosTarjeta(ses, prs = []) {
-  const esPr = new Set(prs);
+  const records = prs.map((p) => (typeof p === "string" ? { nombre: p } : p));
+  const esPr = new Set(records.map((r) => r.nombre));
   let series = 0, volumen = 0;
   const filas = [];
   for (const e of ses.ejercicios || []) {
@@ -28,5 +30,6 @@ export function datosTarjeta(ses, prs = []) {
   }
   filas.sort((a, b) => (b.pr - a.pr) || (b.vol - a.vol));
   return { titulo: ses.rutina || "Entrenamiento", fecha: ses.fecha, duracion: ses.duracion || null, series, volumen: Math.round(volumen),
-    ejercicios: filas.slice(0, MAX_EJERCICIOS_TARJETA).map(({ vol, ...x }) => x), mas: Math.max(0, filas.length - MAX_EJERCICIOS_TARJETA), prs: filas.filter((f) => f.pr).length };
+    ejercicios: filas.slice(0, MAX_EJERCICIOS_TARJETA).map(({ vol, ...x }) => x), mas: Math.max(0, filas.length - MAX_EJERCICIOS_TARJETA), prs: filas.filter((f) => f.pr).length,
+    records: records.filter((r) => r.valor > 0) };
 }

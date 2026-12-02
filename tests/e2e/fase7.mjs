@@ -55,7 +55,7 @@ const png = await p.evaluate(async () => {
   const img = await createImageBitmap(blob);
   return { tipo: blob.type, tam: blob.size, w: img.width, h: img.height };
 });
-assert.deepEqual([png.tipo, png.w, png.h], ["image/png", 1080, 1350]); assert.ok(png.tam > 5000);
+assert.deepEqual([png.tipo, png.w, png.h], ["image/png", 1080, 1080]); assert.ok(png.tam > 5000);
 
 paso("Entreno: al ocultarse la página (pagehide) se guarda el borrador al instante");
 await p.evaluate(async () => { await window.__gym.entreno.empezar("Torso"); }); await espera(900);

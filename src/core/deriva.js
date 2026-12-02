@@ -4,7 +4,7 @@
 import { e1rmAjustado } from "./rpe.js";
 
 const mediana = (v) => { const s = v.slice().sort((a, b) => a - b), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
-const red = (x) => Math.round(x * 10) / 10;
+const red = (x) => Math.round(x * 10) / 10 || 0;   // sin «−0»
 export const MIN_SERIES = 3, MIN_SESIONES_PERSONAL = 4, UMBRAL_GENERICO_PCT = 8;
 const MAD_A_SD = 1.4826, Z_DERIVA = 2;   // el MAD de una distribución normal es σ/1,4826; se avisa a partir de 2σ por encima de lo habitual
 

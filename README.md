@@ -52,7 +52,7 @@ La app no sincroniza entre dispositivos: el camino soportado es la copia a mano 
   anotaciones de nivel 3+ en 14 días. Solo recoge lo que anotas; no diagnostica.
 - **Mesociclos** (Ajustes): N semanas con nombre y, si quieres, una última de descarga (se programa
   también como bloque de descarga). El detalle compara semanas: series, RPE, volumen y e1RM.
-- **Tarjeta de sesión** (Historial y resumen): imagen PNG 1080 × 1350 con lo esencial, para compartir.
+- **Tarjeta de sesión** (Historial y resumen): imagen PNG cuadrada 1080 × 1080 con titular, récords y volumen, para compartir.
 
 ## Con la pantalla bloqueada
 

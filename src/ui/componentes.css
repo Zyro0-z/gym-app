@@ -468,8 +468,6 @@ body.con-modal .barra-entreno { display: none; }
 body.con-barra-entreno .pantalla > .scroll { padding-bottom: calc(var(--tab-h) + var(--safe-b) + 96px); }
 body.con-barra-entreno .toast { bottom: calc(var(--tab-h) + var(--safe-b) + 76px); }
 
-.resumen-cab { padding-top: 4px; }
-.fila-pr { min-height: 30px; font-size: var(--f-subhead); }
 .pesaje { display: flex; align-items: baseline; justify-content: center; gap: 6px; padding: 12px 0 4px; }
 .campo-grande { width: 5.2em; border: 0; background: transparent; text-align: right; font-size: 3rem; font-weight: 700; color: var(--accent-ink); outline: none; padding: 0; letter-spacing: -.02em; }
 .pesaje .ud { font-size: var(--f-title2); font-weight: 600; color: var(--label-2); }
@@ -536,10 +534,6 @@ body.con-modal .aviso-actualizacion { display: none; }
   .calculando .pestana.activa .pantalla:not([hidden]) > .barra-nav::after { animation: none; transform: none; opacity: .35; }
 }
 
-/* resumen: el récord entra en cascada corta y el check final rebota */
-.fila-pr { animation: entra var(--dur-3) var(--spring) both; animation-delay: calc(var(--i, 0) * var(--dur-1) / 4); }
-.resumen-cab .c-ok svg { animation: pop var(--dur-3) var(--muelle) both; }
-@keyframes entra { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 .barra-teclado.sin-hecha .hecha { display: none; }
 
 /* ejercicio terminado, plegado */
