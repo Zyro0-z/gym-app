@@ -1,0 +1,54 @@
+/* ── Resumen al terminar un entrenamiento (views/entreno/resumen.js) ──
+   Un bloque por pieza para retocar el aspecto sin tocar el JS:
+   .resumen-cab (titular) · .resumen-records/.record (tarjetas de récord) · .resumen-fatiga ·
+   .resumen-ejercicios · .resumen-detalle (plegado) · .resumen-compartir */
+
+.resumen { --resumen-gap: 28px; padding-bottom: 24px; }
+
+/* titular */
+.resumen-cab { margin: 0 var(--gutter) var(--resumen-gap); padding: 4px 4px 0; }
+.resumen-rutina { display: flex; align-items: center; gap: 6px; color: var(--label-2); font-size: var(--f-subhead); font-weight: 500; }
+.resumen-check { display: flex; color: var(--ok); }
+.resumen-check svg { animation: pop var(--dur-3) var(--muelle) both; }
+.resumen-titular { margin: 6px 0 4px; font-size: var(--f-large); font-weight: 800; line-height: 1.1; letter-spacing: -.025em; }
+.resumen-totales { color: var(--label-2); font-size: var(--f-subhead); }
+.resumen-vol { color: var(--label); font-weight: 600; }
+
+/* récords: una tarjeta por récord, entran en cascada */
+.resumen-records { display: grid; gap: 10px; margin: 0 var(--gutter) var(--resumen-gap); }
+.record {
+  display: grid; grid-template-columns: 1fr auto; grid-template-areas: "nombre mejora" "cifras mejora";
+  align-items: center; gap: 2px 12px; padding: 14px 16px; border-radius: var(--r-card);
+  background: color-mix(in srgb, var(--accent) 12%, var(--cell)); box-shadow: var(--borde-card);
+  animation: record-entra var(--dur-3) var(--muelle) both; animation-delay: calc(var(--i, 0) * 90ms + 120ms);
+}
+.record-nombre { grid-area: nombre; font-size: var(--f-subhead); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.record-cifras { grid-area: cifras; display: flex; align-items: baseline; gap: 6px; }
+.record-valor { font-size: var(--f-title1); font-weight: 700; color: var(--accent-ink); letter-spacing: -.02em; }
+.record-tipo { font-size: var(--f-footnote); color: var(--label-2); }
+.record-mejora { grid-area: mejora; padding: 4px 10px; border-radius: 999px; background: var(--accent); color: var(--on-accent); font-size: var(--f-footnote); font-weight: 600; }
+@keyframes record-entra { from { opacity: 0; transform: translateY(10px) scale(.96); } to { opacity: 1; transform: none; } }
+
+/* ejercicios: nombre, mejor serie y tendencia */
+.ej-pr { display: inline-flex; align-items: center; gap: 5px; }
+.ej-pr svg { color: var(--accent-ink); }
+.resumen-ejercicios .sparkline { display: block; }
+
+/* detalle plegado */
+.resumen-detalle { margin: 0 var(--gutter) var(--resumen-gap); }
+.resumen-detalle summary { list-style: none; cursor: pointer; min-height: 44px; display: flex; align-items: center; justify-content: center; color: var(--accent-ink); font-size: var(--f-subhead); font-weight: 500; }
+.resumen-detalle summary::-webkit-details-marker { display: none; }
+.resumen-detalle[open] summary { margin-bottom: 8px; }
+.resumen-detalle .celda-sub { white-space: normal; }
+
+/* compartir */
+.resumen-compartir {
+  display: flex; align-items: center; justify-content: center; gap: 8px; width: calc(100% - 2 * var(--gutter)); margin: 0 var(--gutter);
+  min-height: 50px; border-radius: var(--r-cell); background: var(--cell); box-shadow: var(--borde-card);
+  color: var(--accent-ink); font-size: var(--f-body); font-weight: 600;
+}
+.resumen-compartir:active { background: var(--cell-pressed); }
+
+@media (prefers-reduced-motion: reduce) {
+  .record, .resumen-check svg { animation: none; }
+}

@@ -107,7 +107,7 @@ src/
     instalar.js       tarjeta «Añadir a pantalla de inicio» (solo Safari de iPhone sin instalar, una vez)
     insignias.js      presentación; insignias/graficos.js (primitivas), registro.js (las 15 ligas),
                       montaje.js (composición y caché)
-    tarjeta.js        dibuja la tarjeta de sesión en un canvas (PNG 1080×1350) y la comparte
+    tarjeta.js        dibuja la tarjeta de sesión en un canvas (PNG cuadrado 1080×1080) y la comparte
     tema.js, textos.js, teclado.js, haptica.js, sonido.js, version.js
   views/
     indice.js         pestañas, rutas y vistas que necesitan el análisis

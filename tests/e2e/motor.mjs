@@ -80,7 +80,7 @@ assert.equal(sb.length, 3);
 assert.ok(parseFloat(sb[1].peso.replace(",", ".")) < 107.5 && parseFloat(sb[1].peso.replace(",", ".")) > 90, "back-off algo por debajo de la serie top: " + sb[1].peso);
 assert.equal(sb[1].reps, "5");
 
-paso("al terminar, la fatiga dentro de la sesión sale en el resumen");
+paso("al terminar: récord con su mejora; la fatiga solo sale si supera el umbral");
 await press.locator(".serie .check").nth(1).click(); await espera(300);
 await press.locator(".serie .rpe-serie").nth(1).click(); await espera(200);
 await press.locator(".tira-rpe:not([hidden]) .chip-rpe", { hasText: /^9$/ }).click(); await espera(300);
@@ -89,7 +89,9 @@ await press.locator(".tira-rpe:not([hidden]) .chip-rpe", { hasText: /^9$/ }).cli
 await press.locator(".serie .check").nth(2).click(); await espera(300);
 await p.getByRole("button", { name: "Terminar" }).click(); await espera(700);
 await p.locator(".hoja .btn-barra.fuerte", { hasText: "Guardar" }).click(); await espera(2800);
-assert.match(await p.locator(".hoja").innerText(), /Fatiga dentro de la sesión/);
+const resumen = await p.locator(".hoja").innerText();
+assert.match(resumen, /1 récord nuevo/); assert.match(resumen, /\+\d+,\d kg/);
+assert.doesNotMatch(resumen, /Fatiga|Umbral/, "con back-offs a RPE 9 la caída es la esperada: sin aviso");
 
 assert.deepEqual(errores, [], "errores de consola: " + errores.join(" | "));
 console.log(motor, "errores: ninguno");

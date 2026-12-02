@@ -44,3 +44,26 @@ test("tarjeta: totales, ejercicios principales, récords y «más»", () => {
   const v = datosTarjeta({ fecha: "2026-11-14", ejercicios: [] });
   assert.equal(v.titulo, "Entrenamiento"); assert.equal(v.series, 0); assert.equal(v.duracion, null);
 });
+
+test("resumen: titular, mejora del récord y solo fatiga alta", async () => {
+  const { titularResumen, datosRecord, fatigaAlta } = await import("../../src/core/resumen.js");
+  assert.equal(titularResumen({ prs: 2 }), "2 récords nuevos");
+  assert.equal(titularResumen({ prs: 1, mejoran: 3 }), "1 récord nuevo");
+  assert.equal(titularResumen({ mejoran: 1 }), "1 ejercicio mejora");
+  assert.equal(titularResumen({}), "Sesión completada");
+  const hist = [{ dia: "2026-11-01", mejorRM: 100, series: [{ peso: 80 }] }, { dia: "2026-11-08", mejorRM: 104, series: [{ peso: 82.5 }] }, { dia: "2026-11-15", mejorRM: 106.5, series: [{ peso: 85 }] }];
+  const rm = datosRecord({ rm: 106.5, peso: null, e: { nombre: "Jalón", hist } }, "2026-11-15");
+  assert.equal(rm.tipo, "e1RM"); assert.equal(rm.antes, 104); assert.equal(rm.mejora, 2.5);
+  const peso = datosRecord({ rm: null, peso: 85, e: { nombre: "Jalón", hist } }, "2026-11-15");
+  assert.equal(peso.tipo, "peso"); assert.equal(peso.mejora, 2.5);
+  assert.equal(datosRecord({ rm: 50, e: { nombre: "Nuevo", hist: [{ dia: "2026-11-15", mejorRM: 50 }] } }, "2026-11-15").mejora, null);
+  assert.equal(datosRecord({ rm: 104, e: { nombre: "Empate", hist } }, "2026-11-15"), null, "igualar la marca no es récord");
+  assert.deepEqual(fatigaAlta([{ nombre: "a", d: { alta: false, caida: 0 } }, { nombre: "b", d: { alta: true, caida: 12 } }]).map((x) => x.nombre), ["b"]);
+});
+
+test("tarjeta: acepta récords con cifra y mejora", () => {
+  const ses = { fecha: "2026-11-14", ejercicios: [{ nombre: "Jalón", series: [{ peso: 80, reps: 10, tipo: "normal", hecha: true }] }] };
+  const t = datosTarjeta(ses, [{ nombre: "Jalón", tipo: "e1RM", valor: 106.7, mejora: 2.5 }]);
+  assert.equal(t.prs, 1); assert.equal(t.records[0].valor, 106.7);
+  assert.deepEqual(datosTarjeta(ses, ["Jalón"]).records, [], "con solo nombres no hay cifras que pintar");
+});
