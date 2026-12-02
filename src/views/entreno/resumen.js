@@ -93,10 +93,14 @@ export async function mostrarResumen(ses) {
     render(c) {
       contar(nVol, vol, kgTotal);
       contar(nSeries, series, (v) => plural(Math.round(v), "serie", "series"));
+      c.classList.add("resumen-hoja");
       poner(c, h("div", { class: "resumen" },
         h("header", { class: "resumen-cab" },
-          h("div", { class: "resumen-rutina" }, h("span", { class: "resumen-check" }, icono("check", { tam: 18, grosor: 2.8 })), ses.rutina || "Entrenamiento"),
-          h("h2", { class: "resumen-titular" }, titular),
+          h("div", { class: "resumen-cab-fila" },
+            h("span", { class: "resumen-check" }, icono("check", { tam: 24, grosor: 2.6 })),
+            h("div", { class: "resumen-cab-textos" },
+              h("div", { class: "resumen-rutina" }, ses.rutina || "Entrenamiento"),
+              h("h2", { class: "resumen-titular" }, titular))),
           h("div", { class: "resumen-totales num" }, ...[vol ? nVol : null, nSeries, ses.duracion ? minutos(ses.duracion) : null].filter(Boolean).flatMap((x, i) => (i ? [" · ", x] : [x])))),
         records.length ? h("div", { class: "resumen-records" }, records.map(tarjetaRecord)) : null,
         fatiga.length ? seccion({ cab: "Fatiga alta", clase: "resumen-fatiga" },
