@@ -65,7 +65,8 @@ async function pasada(tema, grande, acento = null) {
   await p.addInitScript((grande) => {
     window.__cambios = [];
     try { new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__cambios.push({ v: e.value, t: e.startTime, src: (e.sources || []).map((s) => s.node && s.node.nodeType === 1 ? s.node.tagName.toLowerCase() + "." + [...s.node.classList].join(".") : "?") }); }).observe({ type: "layout-shift", buffered: true }); } catch (e) {}
-    if (grande) document.addEventListener("DOMContentLoaded", () => document.head.append(Object.assign(document.createElement("style"), { textContent: "html{font-size:28px!important}" })));
+    // Por CSSOM: la CSP de la app (style-src 'self') bloquea un <style> inyectado
+    if (grande) document.addEventListener("DOMContentLoaded", () => document.documentElement.style.setProperty("font-size", "28px", "important"));
   }, grande);
   await p.goto(`http://127.0.0.1:${PUERTO}/`);
   await p.waitForFunction(() => window.__gym);
