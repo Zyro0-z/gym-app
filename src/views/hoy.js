@@ -14,7 +14,8 @@ import { importarCopia, exportarCopia } from "./datos.js";
 import { nuevaRutina } from "./editores.js";
 import { mostrarInstalar, marcarVisto } from "../ui/instalar.js";
 import { sparkline } from "../ui/graficas.js";
-import { sugerirCarga } from "../core/sugerencia.js";
+import { sugerenciaPara } from "../core/sugerencia.js";
+import { esRpe } from "../core/rpe.js";
 
 export function vistaHoy(_p, app) {
   const { store } = app;
@@ -138,10 +139,10 @@ function cifraClave(A, rutina) {
   if (!rutina) return null;
   try {
     for (const e of rutina.ejercicios.slice(0, 3)) {
-      const p = A.progresionDe(e.k), s = p ? sugerirCarga(p, A.incrementoDe(p)) : null;
+      const p = A.progresionDe(e.k), s = p ? sugerenciaPara(A, e.k, e.rpe) : null;
       if (s) {
-        const d = Math.round((s.peso - p.pesoMax) * 100) / 100, rpe = p.obj && p.obj.rpeObjetivo > 0 ? p.obj.rpeObjetivo : null;
-        const aj = d > 0 ? "Sube " + kgCorto(d) + " kg" : d < 0 ? "Baja " + kgCorto(-d) + " kg" : "Mismo peso";
+        const d = Math.round((s.peso - p.pesoMax) * 100) / 100, rpe = esRpe(e.rpe) ? e.rpe : null;
+        const aj = s.descarga ? "Descarga" : d > 0 ? "Sube " + kgCorto(d) + " kg" : d < 0 ? "Baja " + kgCorto(-d) + " kg" : "Mismo peso";
         return { nombre: e.nombre, peso: s.peso, reps: s.reps, ajuste: aj + (rpe ? " · @" + kgCorto(rpe) : "") };
       }
     }

@@ -37,7 +37,7 @@ export function crearContexto(modelo, hoy) {
   for (const r of modelo.rutinas || []) {
     const ejercicios = r.ejercicios.map((e) => {
       const c = catalogo.get(e.ejercicioId);
-      return { nombre: c ? c.nombre : e.ejercicioId, k: e.ejercicioId, target: Number(e.series) || 3 };
+      return { nombre: c ? c.nombre : e.ejercicioId, k: e.ejercicioId, target: Number(e.series) || 3, rpe: typeof e.rpe === "number" ? e.rpe : null };
     });
     const porEj = new Map();
     for (const e of ejercicios) porEj.set(e.k, e.target);

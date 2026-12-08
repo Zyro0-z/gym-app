@@ -1,4 +1,5 @@
 // Bloques de ejercicio: referencias (anterior, próxima vez), menú, añadir, historia y nota.
+import { proximaVezPara } from "../../core/sugerencia.js";
 import { alinearAnteriores } from "../../core/sesiones.js";
 import { h, poner, reducirMovimiento } from "../../ui/dom.js";
 import { icono } from "../../ui/iconos.js";
@@ -40,7 +41,7 @@ export function infoPartes(id) {
   if (E.M.modo === "entreno") {
     try {
       const A = E.app.store.analisis(), p = A.progresionDe(id);
-      if (p && !enDescarga(A, id)) { const t = A.proximaVez(p); if (t) partes.push("Próxima vez: " + t); }
+      if (p && !enDescarga(A, id)) { const o = E.M.d.ejercicios.find((x) => x.ejercicioId === id); const t = proximaVezPara(A, id, o && esRpe(o.rpeObjetivo) ? o.rpeObjetivo : null); if (t) partes.push("Próxima vez: " + t); }
       const ej = A.ejercicios.find((x) => x.k === id), r = ej && e1rmReciente(ej);
       if (r) {
         const obj = E.M.d.ejercicios.find((x) => x.ejercicioId === id);

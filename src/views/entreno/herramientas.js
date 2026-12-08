@@ -7,8 +7,8 @@ import { esRpe } from "../../core/rpe.js";
 import { calcularDiscos, agrupar } from "../../core/discos.js";
 import { gimnasioActivo } from "../../core/gimnasios.js";
 import { generarCalentamiento } from "../../core/calentamiento.js";
-import { ajustarPorRpe, backoffs } from "../../core/prescripcion.js";
-import { sugerirCarga } from "../../core/sugerencia.js";
+import { backoffs } from "../../core/prescripcion.js";
+import { sugerenciaPara, enDescarga } from "../../core/sugerencia.js";
 import { E, aTexto, vacia } from "./estado.js";
 
 const kgTxt = (v) => fmt(v, Number.isInteger(v) ? 0 : v * 10 === Math.round(v * 10) ? 1 : 2);
@@ -16,7 +16,7 @@ const kgTxt = (v) => fmt(v, Number.isInteger(v) ? 0 : v * 10 === Math.round(v * 
 /* ---------- Sugerencia de carga ---------- */
 
 /** ¿Cae hoy el ejercicio en una semana de descarga? `A` es el análisis. */
-export const enDescarga = (A, id) => { const b = A.C.bloqueProtector(A.C.grupoDe(id), A.hoy); return !!(b && b.esDeload); };
+export { enDescarga };
 
 /** ¿El ejercicio se entrena con «serie top» (una serie pesada y el resto más ligeras)? */
 export function esTop(id) {
@@ -28,11 +28,7 @@ export function sugerenciaDe(id, rpeObjetivo = null) {
   if (!E.M || E.M.modo !== "entreno") return null;
   try {
     const A = E.app.store.analisis();
-    if (!A) return null;
-    const p = A.progresionDe(id);
-    if (p && !p.sinDatos && p.obj && p.pesoMax > 0 && enDescarga(A, id)) return { peso: p.pesoMax, reps: p.obj.min, motivo: "Semana de descarga: sin subir carga", descarga: true, top: !!p.obj.top };
-    const sug = p ? ajustarPorRpe(sugerirCarga(p, A.incrementoDe(p)), p, rpeObjetivo) : null;
-    return sug && p.obj && p.obj.top ? Object.assign({}, sug, { top: true }) : sug;
+    return A ? sugerenciaPara(A, id, rpeObjetivo) : null;
   } catch (e) { return null; }
 }
 
