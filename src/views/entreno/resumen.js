@@ -37,7 +37,8 @@ export async function mostrarResumen(ses) {
     for (const e of ses.ejercicios) {
       const ej = A.ejercicios.find((x) => x.k === e.ejercicioId || x.nombre === e.nombre);
       if (!ej || !ej.hist.length || ej.hist[ej.hist.length - 1].dia !== ses.fecha) continue;
-      const d = derivaEjercicio(ej.hist);
+      const c = E.app.store.estado.catalogo.find((x) => x.id === e.ejercicioId);
+      const d = derivaEjercicio(ej.hist, { top: !!(c && c.top) });
       if (d) deriva.push({ nombre: e.nombre, d });
     }
     const ids = new Set(ses.ejercicios.map((e) => e.ejercicioId));

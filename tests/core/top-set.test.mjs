@@ -36,3 +36,12 @@ test("Hoy y la Sala usan la misma sugerencia, también en descarga", () => {
   const d = sugerenciaPara(A(true), "pb", 9);
   assert.deepEqual([d.peso, d.descarga, d.top], [115, true, true]);
 });
+
+import { caidaSesion } from "../../src/core/deriva.js";
+
+test("fatiga intra-sesión con serie top: solo cuenta la caída entre back-offs", () => {
+  const ses = [{ peso: 115, reps: 4 }, { peso: 105, reps: 4 }, { peso: 105, reps: 4 }];
+  assert.ok(caidaSesion(ses) > 8, "sin modo top, el back-off parece una caída fuerte");
+  assert.equal(caidaSesion(ses, true), 0);
+  assert.ok(caidaSesion([{ peso: 115, reps: 4 }, { peso: 105, reps: 4 }, { peso: 105, reps: 3 }], true) > 0);
+});

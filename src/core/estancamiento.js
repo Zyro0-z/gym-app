@@ -1,6 +1,10 @@
 // Semáforo de progreso por ejercicio y flecha de tendencia.
 import { numDia } from "./fechas.js";
 import { pocoFiable } from "./sesiones.js";
+import { ruidoE1rm } from "./prescripcion.js";
+
+/** Margen para llamar «progreso» a una mejora: 1 desviación del ruido personal del e1RM (0 con menos de 5 sesiones). */
+const margenRuido = (h) => { const r = ruidoE1rm(h); return r ? r.sd : 0; };
 import { MIN_SESIONES_VEREDICTO, VENTANA_SESIONES, DIAS_ESTANCADO, DIAS_INACTIVO, UMBRAL_RETROCESO,
   FLECHA_PLANA_PCT, FLECHA_FUERTE_PCT } from "./constantes.js";
 
@@ -62,7 +66,7 @@ export function diagnosticar(C, e) {
     r.rmRec = rmRec; r.rmAnt = rmAnt;
     r.flojo = rec.concat(ant).filter((x) => (x.mejorRM === rmRec || x.mejorRM === rmAnt) && pocoFiable(x.mejorRMReps)).length > 0;
     if (diasInactivo > DIAS_INACTIVO) r.estado = "inactivo";
-    else if (rmRec > rmAnt) r.estado = "progresa";
+    else if (rmRec > rmAnt + margenRuido(h)) r.estado = "progresa";   // una mejora dentro de tu ruido normal no es progreso
     else if (rmRec < rmAnt * UMBRAL_RETROCESO) r.estado = "retrocede";
     else if (diasSinPR >= DIAS_ESTANCADO) r.estado = "estancado";
     else r.estado = "sinPR";
