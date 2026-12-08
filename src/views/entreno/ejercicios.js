@@ -1,4 +1,5 @@
 // Bloques de ejercicio: referencias (anterior, próxima vez), menú, añadir, historia y nota.
+import { alinearAnteriores } from "../../core/sesiones.js";
 import { h, poner, reducirMovimiento } from "../../ui/dom.js";
 import { icono } from "../../ui/iconos.js";
 import { seccion, lista, celda, stepper } from "../../ui/controles.js";
@@ -95,7 +96,8 @@ export function bloqueEjercicio(e, i) {
   const notaFija = cat && cat.notaFija;
   const ultimaNota = E.M.modo === "entreno" && ant && ant.e.nota ? ant.e.nota : "";
   const resumen = resumenDe(e);
-  const filas = e.series.map((s, j) => filaSerie(e, i, s, j, ant ? ant.e.series[j] : null, paso, ant ? ant.e.series : []));
+  const previas = alinearAnteriores(e.series, ant ? ant.e.series : []);
+  const filas = e.series.map((s, j) => filaSerie(e, i, s, j, previas[j], paso, previas));
   const aut = chipAutorregulacion(e, paso, (a) => { aplicarSugerencia(e, a); seleccion(); guardarPronto(); pintarEjercicio(e); });
   const empezado = e.series.some((s) => s.hecha && s.tipo !== "calentamiento");   // con una serie de trabajo hecha, la sugerencia previa ya no aplica
   const sug = aut || empezado ? null : sugerenciaDe(e.ejercicioId, e.rpeObjetivo);

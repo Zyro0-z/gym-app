@@ -126,3 +126,14 @@ export function porEjercicio(C, TODAS) {
   for (const e of lista) e.hist = Array.from(e.sesiones.values()).sort((a, b) => (a.dia < b.dia ? -1 : a.dia > b.dia ? 1 : 0));
   return lista;
 }
+
+/**
+ * Empareja cada serie de hoy con la de la vez anterior del mismo tipo: calentamientos con calentamientos y series de
+ * trabajo con series de trabajo, en orden. Devuelve un array del largo de `actuales` (null donde no hay pareja).
+ */
+export function alinearAnteriores(actuales, anteriores) {
+  const esCal = (s) => !!s && s.tipo === "calentamiento";
+  const cal = (anteriores || []).filter(esCal), trab = (anteriores || []).filter((s) => s && !esCal(s));
+  let c = 0, t = 0;
+  return (actuales || []).map((s) => (esCal(s) ? cal[c++] : trab[t++]) || null);
+}
