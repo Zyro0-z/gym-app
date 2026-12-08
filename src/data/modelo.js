@@ -56,6 +56,7 @@ export function ajustesBase() {
     cuerpo: { sexo: null, fases: [] },
     copiasInternas: { cada: 5 },               // una copia interna cada N sesiones nuevas
     avisoCopia: { pospuestoHasta: null },
+    avisoFatiga: { pospuestoHasta: null },
     grupos: GRUPOS_BASE.map((nombre) => ({ nombre, color: null, regiones: REGIONES_BASE[nombre].slice() })),
     copia: null,
     csv: { separador: ";", decimal: "," },
@@ -67,7 +68,7 @@ export function completarAjustes(a) {
   const b = ajustesBase();
   if (!a) return b;
   const out = Object.assign({}, b, a);
-  for (const k of ["apariencia", "entreno", "objetivos", "cuerpo", "copiasInternas", "avisoCopia", "csv", "analisis"]) out[k] = Object.assign({}, b[k], a[k] || {});
+  for (const k of ["apariencia", "entreno", "objetivos", "cuerpo", "copiasInternas", "avisoCopia", "avisoFatiga", "csv", "analisis"]) out[k] = Object.assign({}, b[k], a[k] || {});
   // Funciones retiradas: el gimnasio activo pasa a ser la barra y los discos de Entrenamiento; el resto de sus claves se descarta
   const gs = Array.isArray(a.gimnasios) ? a.gimnasios : [], gm = gs.find((x) => x && x.id === a.gimnasioActivo) || gs[0];
   if (gm && Number.isFinite(gm.barra)) out.entreno.barra = gm.barra;
