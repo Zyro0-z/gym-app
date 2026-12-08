@@ -45,3 +45,10 @@ test("fatiga intra-sesión con serie top: solo cuenta la caída entre back-offs"
   assert.equal(caidaSesion(ses, true), 0);
   assert.ok(caidaSesion([{ peso: 115, reps: 4 }, { peso: 105, reps: 4 }, { peso: 105, reps: 3 }], true) > 0);
 });
+
+import { datosTarjeta } from "../../src/core/tarjeta.js";
+
+test("la tarjeta no cuenta series con 0 repeticiones", () => {
+  const t = datosTarjeta({ fecha: "2026-12-07", ejercicios: [{ nombre: "Press", series: [{ peso: 100, reps: 5 }, { peso: 100, reps: 0 }] }] });
+  assert.equal(t.series, 1);
+});

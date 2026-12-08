@@ -2,7 +2,7 @@
 import { epley } from "./sesiones.js";
 
 export const MAX_EJERCICIOS_TARJETA = 6;
-const cuenta = (st) => st.hecha !== false && (st.tipo === "normal" || st.tipo === "fallo" || !st.tipo);
+const cuenta = (st) => st.hecha !== false && (st.tipo === "normal" || st.tipo === "fallo" || !st.tipo) && (st.reps > 0 || st.segundos > 0);
 
 /**
  * @param {object} ses   sesión guardada { fecha, rutina, duracion (min), ejercicios: [{ nombre, series: [{ peso, reps, tipo, hecha }] }] }

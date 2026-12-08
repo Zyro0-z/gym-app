@@ -41,7 +41,6 @@ export function migrarRegiones(tokens) {
   }
   return out;
 }
-export const ACENTOS = ["azul", "indigo", "morado", "rosa", "rojo", "naranja", "verde", "grafito"];
 
 /** Ajustes por defecto de una instalación nueva. */
 export function ajustesBase() {

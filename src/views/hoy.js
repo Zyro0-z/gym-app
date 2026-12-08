@@ -162,8 +162,8 @@ function semana(A, est) {
   const letras = ["L", "M", "X", "J", "V", "S", "D"];
   const tira = h("div", { class: "tira-semana", role: "list", "aria-label": "Días de esta semana" }, letras.map((l, i) => {
     const d = masDias(lunes, i), r = A.C.horario.get(i + 1), desc = !r || canon(r) === "descanso";
-    const estado = hechos.has(d) ? "hecho" : d >= A.hoy && !desc ? "previsto" : "nada";
-    return h("div", { class: ["dia-sem", d === A.hoy && "hoy", estado], role: "listitem", "aria-label": l + ": " + (estado === "hecho" ? "entrenado" : estado === "previsto" ? r : "descanso") },
+    const estado = hechos.has(d) ? "hecho" : desc ? "nada" : d >= A.hoy ? "previsto" : "fallado";
+    return h("div", { class: ["dia-sem", d === A.hoy && "hoy", estado], role: "listitem", "aria-label": l + ": " + (estado === "hecho" ? "entrenado" : estado === "previsto" ? r : estado === "fallado" ? r + ", no entrenado" : "descanso") },
       h("span", { class: "letra" }, l), h("span", { class: "marca" }));
   }));
   const so = A.seriesObjetivo;

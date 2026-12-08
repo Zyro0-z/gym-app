@@ -36,7 +36,10 @@ export function importarCopia(app) {
     const f = input.files[0]; input.remove();
     if (!f) return;
     let m;
-    try { m = app.store.leerCopia(await f.text()); }
+    try {
+      if (f.size > MAX_COPIA) throw new Error("El archivo pesa " + tamano(f.size) + ": no parece una copia de la app.");
+      m = app.store.leerCopia(await f.text());
+    }
     catch (e) { await app.alerta({ titulo: "No se pudo importar", mensaje: e.message }); return; }
     const n = app.store.estado.sesiones.length;
     const ok = !n || await app.confirmar("¿Reemplazar los datos?",
@@ -49,6 +52,7 @@ export function importarCopia(app) {
 }
 
 const MOTIVOS = { sesiones: "Automática", importar: "Antes de importar", restaurar: "Antes de restaurar", borrar: "Antes de borrar", ejercicio: "Antes de cambiar ejercicios", migrar: "Antes de actualizar los datos" };
+const MAX_COPIA = 50 * 1048576;   // una copia real pesa KB; esto evita colgar la app con un archivo equivocado
 const tamano = (b) => (b >= 1048576 ? fmt(b / 1048576, 1) + " MB" : fmt(Math.max(1, Math.round(b / 1024))) + " KB");
 
 /** Restaura una copia interna, tras confirmar; los datos actuales se guardan antes. */
