@@ -19,7 +19,7 @@
 | `data/` | modelo, IndexedDB, migraciones de esquema, copias, validación | `core/` |
 | `worker/` | Web Worker de módulo que ejecuta el análisis | `core/` |
 | `store.js` | estado en memoria, escrituras (primero IndexedDB), análisis vía Worker | `core/`, `data/` (y crea el Worker) |
-| `ui/` | sistema de diseño: tokens, componentes, navegación, gráficas, insignias | `core/` (solo utilidades de formato y fechas) |
+| `ui/` | sistema de diseño: tokens, componentes, navegación, gráficas | `core/` (solo utilidades de formato y fechas) |
 | `views/` | pantallas | todo lo anterior |
 | `app.js` | arranque | todo |
 
@@ -68,28 +68,25 @@ src/
   store.js            estado persistido con suscripciones; análisis en el Worker, memoizado por versión
   core/               PURO
     fechas.js, formato.js, nombres.js, constantes.js
-    contexto.js       contexto de cálculo: catálogo, grupos, objetivos, bloques, horario, ligas
-    sesiones.js       normaliza sesiones: series que cuentan, volumen, e1RM, duración fiable
-    estancamiento.js  semáforo, días sin PR descontando bloques, flecha de tendencia
+    contexto.js       contexto de cálculo: catálogo, grupos, objetivos, plantillas (con RPE objetivo), bloques, horario
+    sesiones.js       normaliza sesiones: series que cuentan, volumen, e1RM, duración fiable; alinearAnteriores
+    estancamiento.js  semáforo (progresa solo por encima del ruido), días sin PR descontando bloques, tendencia
     progresion.js     doble progresión, incrementos, «próxima vez»
+    sugerencia.js     sugerenciaPara: LA sugerencia de carga (Hoy, Sala, detalle); proximaVezPara
+    prescripcion.js   carga para un RPE, back-offs, ruido del e1RM, récords por rango, ajuste por RPE (serie top)
+    rpe.js            RPE/RIR y e1RM ajustado
+    fatiga.js         fatiga acumulada y aviso de descarga reactiva (regla en README › Fatiga y descarga)
+    deriva.js         fatiga dentro de la sesión (con serie top, entre back-offs)
     semanal.js        semanas, racha, hoy toca, series vs objetivo, volumen por grupo, balance
+    volumen.js, musculos.js   series efectivas por músculo
     peso.js           pesajes, medias, ritmo, tendencia por fase
-    ligas.js          estándares, puntuación, divisiones con histéresis; funcionesLiga()
     calidad.js        avisos de calidad de los datos
-    analisis.js       orquesta todo lo anterior → un objeto `Analisis` (no se toca: golden master)
+    analisis.js       orquesta todo lo anterior → un objeto `Analisis` (golden master)
     rehidratar.js     aPlano / rehidratar para el paso por el Worker
     presentacion.js   comparaciones periodo a periodo sin cifras engañosas
-    rpe.js, sugerencia.js, discos.js   RPE/RIR y e1RM ajustado, carga sugerida, calculadora de discos
-    fatiga.js         informe semana a semana (e1RM, RPE, sueño, estrés, energía), ≥ 4 semanas
-    descarga.js       propuesta de semana de descarga (regla en README › Fatiga y descarga)
-    comparar.js       dos periodos del mismo largo; % solo con base distinta de cero
-    csv.js            CSV con BOM, «;» y coma decimal (series, pesajes, medidas)
-    medidas.js        medidas corporales: validación, una por fecha, series para la gráfica
-    estadistica.js    media, mediana, rangos, Spearman (n ≥ 12 y |t| ≥ 2 = concluyente), media con IC 95 %
-    rendimiento.js    índice de rendimiento por sesión y bandas por sueño/estrés/energía (siempre con n)
-    rpebandas.js      reparto de las series de trabajo por franja de RPE y cobertura
-    mesociclos.js     validar, estado, bloque de descarga asociado y resumen por semanas
-    molestias.js      articulaciones, validación, resumen 30 días, «persistente», por ejercicio
+    calentamiento.js, discos.js, rutinas.js, borrado.js, gimnasios.js, catalogo-base-datos.js
+    csv.js            CSV con BOM, «;» y coma decimal (series, pesajes)
+    estadistica.js    media, mediana, rangos, Spearman, media con IC 95 % (solo la usan las pruebas)
     tarjeta.js        datos de la tarjeta de sesión (el dibujo está en ui/tarjeta.js)
   worker/analisis.js  analizar en un Worker de módulo
   data/
@@ -105,20 +102,17 @@ src/
     graficas.js       barras y líneas SVG con resumen textual (describirSerie) en la etiqueta
     cuerpo.js         mapa corporal monocromo (imagen + regiones tocables): niveles, leyenda, valor al tocar, etiqueta textual
     instalar.js       tarjeta «Añadir a pantalla de inicio» (solo Safari de iPhone sin instalar, una vez)
-    insignias.js      presentación; insignias/graficos.js (primitivas), registro.js (las 15 ligas),
-                      montaje.js (composición y caché)
     tarjeta.js        dibuja la tarjeta de sesión en un canvas (PNG 1080×1350) y la comparte
     tema.js, textos.js, teclado.js, haptica.js, sonido.js, version.js
   views/
     indice.js         pestañas, rutas y vistas que necesitan el análisis
-    hoy.js, progreso.js, historial.js, ajustes.js, ejercicio.js, ligas.js, datos.js, …
-    rendimiento.js, molestias.js, mesociclos.js   vistas de análisis y registros (fase 4-5)
+    hoy.js, progreso.js, historial.js, ajustes.js, ejercicio.js, musculos.js, datos.js, pesaje.js, selector.js, guia.js
     entreno.js        API del entrenamiento; las piezas, en entreno/:
       estado.js         estado compartido (E.app, E.M) y utilidades
       pantalla.js       modal a pantalla completa, barra minimizada, Wake Lock, guardado, cabecera
       ejercicios.js     bloques de ejercicio, referencias, menú, historia y notas
       serie.js          fila de serie (tipo, anterior, peso, reps, hecha)
-      ayudas.js         aviso de molestia reciente y chip de autorregulación
+      ayudas.js         chips de autorregulación y señal del día tras la serie top
       descanso.js       temporizador de descanso
       revision.js       terminar (revisión), descartar, guardar una edición
       resumen.js        resumen al terminar
@@ -187,8 +181,7 @@ el orden en que se guardaron las sesiones, igual que en la versión 1.
   objetivos: { seriesSemana: [{ grupo, min, max }], incrementos: [{ tipo, kg }] },
   cuerpo: { sexo: "h" | "m" | null, fases: [{ tipo: "bulk" | "cut" | "mantener", desde }] },
   grupos: [{ nombre, color: { oscuro, claro } | null, regiones: ["pecho-*"] }],   // «<músculo>-*»: ids de región de assets/cuerpo-muscular.svg (los tokens del mapa antiguo, como «chest-*», se traducen al abrir)
-  ligas: { activa, escala: [{ nombre, desde, hasta, ndiv }], puntos, margen, semCarga, semSeries, correccionPolea },
-  estandares: { [slug]: [{ pc, niveles: [5] }] },
+  copiasInternas: { cada: 5 }, avisoCopia: { pospuestoHasta }, avisoFatiga: { pospuestoHasta },
   copia: { at, sesiones } | null,
 }
 ```
