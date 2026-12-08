@@ -65,11 +65,14 @@ export async function terminar() {
   E.app.abrirHoja({
     titulo: "Terminar", cancelar: "Seguir", alturas: ["grande"],
     accion: { texto: "Guardar", alPulsar: async () => {
-      const ses = aSesion(d, Object.assign({ id: idSesion(r.fecha, d.inicio) }, r));
+      // Id fijo por borrador, guardado antes que la sesión: un segundo toque, o un borrador que revive
+      // porque iOS cerró la app entre los dos pasos, sobrescribe la misma sesión en vez de duplicarla.
+      if (!d.idSesion) { d.idSesion = idSesion(r.fecha, d.inicio); await E.app.store.guardarBorrador(d); }
+      const ses = aSesion(d, Object.assign({ id: d.idSesion }, r));
       await E.app.store.guardarSesion(ses);
       if (actualizarRutina && cambioRutina && rutinaBase)
         await E.app.store.guardarRutinas(E.app.store.estado.rutinas.map((x) => (x.id === rutinaBase.id ? Object.assign({}, x, { ejercicios: cambioRutina.ejercicios }) : x)));
-          await E.app.store.guardarBorrador(null);
+      await E.app.store.guardarBorrador(null);
       cerrarModal(true);
       exito();
       mostrarResumen(ses);

@@ -63,7 +63,7 @@ export function abrirHoja(op) {
   const soltarFoco = atraparFoco(el, () => intentarCerrar());
 
   const offset = (a) => (a === "media" ? Math.max(0, el.offsetHeight - Math.round(window.innerHeight * 0.52)) : 0);
-  let y = 0;
+  let y = 0, enviando = false;
   const mover = (v, anim) => {
     y = v;
     if (!anim) { el.style.transform = `translateY(${v}px)`; return Promise.resolve(); }
@@ -77,7 +77,15 @@ export function abrirHoja(op) {
     poner(izq, op.cancelar === null ? null : h("button", { class: "btn-barra", onClick: () => intentarCerrar() }, op.cancelar || "Cancelar"));
     const acc = op.accion;
     poner(der, acc ? h("button", { class: "btn-barra fuerte", disabled: acc.deshabilitada ? !!acc.deshabilitada() : false,
-      onClick: async () => { const r = await acc.alPulsar(hoja); if (r !== false) cerrar(); } }, acc.texto) : null);
+      onClick: async (e) => {
+        // Bloqueado mientras la acción trabaja: un doble toque no la lanza dos veces
+        const b = e.currentTarget;
+        if (enviando) return;
+        enviando = true; b.disabled = true;
+        let r;
+        try { r = await acc.alPulsar(hoja); } finally { enviando = false; if (b.isConnected) b.disabled = acc.deshabilitada ? !!acc.deshabilitada() : false; }
+        if (r !== false) cerrar();
+      } }, acc.texto) : null);
     if (op.render) op.render(cuerpo, hoja);
   }
 
