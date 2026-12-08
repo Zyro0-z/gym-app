@@ -93,10 +93,11 @@ export function vistaSesion([id], app) {
       const nota = s.nota ? seccion({ cab: "Nota" }, h("div", { class: "celda-area" }, h("div", { class: "ej-nota", style: { margin: 0, padding: "12px 14px", fontSize: "var(--f-body)" } }, s.nota))) : null;
       const compartir = seccion({}, lista([celda({ icono: "compartir", colorIcono: "var(--g-azul)", titulo: "Compartir tarjeta", estilo: "accion", alPulsar: () => compartirTarjeta(app, datosTarjeta(s)) })], { iconos: true }));
       poner(c, cab, nota, ejs, compartir, seccion({}, lista([celda({ titulo: "Borrar sesión", estilo: "destructiva", alPulsar: async () => {
-        const ok = await app.confirmar("¿Borrar la sesión?", "Se borrará la sesión del " + fechaCorta(s.fecha, hoy) + ". No se puede deshacer.", "Borrar", true);
+        const ok = await app.confirmar("¿Borrar la sesión?", "Se borrará la sesión del " + fechaCorta(s.fecha, hoy) + ".", "Borrar", true);
         if (!ok) return;
+        const copia = JSON.parse(JSON.stringify(s));
         await store.borrarSesion(s.id);
-        app.toast("Sesión borrada", { icono: "papelera" });
+        app.toast("Sesión borrada", { icono: "papelera", accion: { texto: "Deshacer", alPulsar: () => store.restaurarSesion(copia) } });
         app.nav.atras();
       } })])));
     },

@@ -53,6 +53,11 @@ r = await respaldos();
 assert.deepEqual(r.map((x) => [x.clave, x.motivo, x.sesiones]), [["respaldo-auto-1", "importar", 20], ["respaldo-auto-2", "sesiones", 20], ["respaldo-auto-3", "sesiones", 15], ["respaldo-importacion", "importar", 20]]);
 assert.equal(await p.evaluate(() => window.__gym.store.estado.sesiones.length), 2);
 
+paso("borrar o renombrar un ejercicio guarda su copia aparte: no gasta la rotación ni el «deshacer importación»");
+await p.evaluate(() => window.__gym.store.borrarEjercicio("no-existe"));
+r = await respaldos();
+assert.deepEqual(r.map((x) => [x.clave, x.motivo, x.sesiones]), [["respaldo-auto-1", "importar", 20], ["respaldo-auto-2", "sesiones", 20], ["respaldo-auto-3", "sesiones", 15], ["respaldo-importacion", "importar", 20], ["respaldo-ejercicio", "ejercicio", 2]]);
+
 paso("Ajustes › Datos: restaurar una copia interna (con confirmación)");
 await p.evaluate(() => window.__gym.nav.ir("datos", { pestana: "ajustes" })); await espera(900);
 const txt = await p.locator(".pestana.activa .pantalla:not([hidden])").innerText();

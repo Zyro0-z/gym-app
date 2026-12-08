@@ -125,8 +125,9 @@ export async function guardarEdicion() {
   if (!ses.ejercicios.length) {
     const ok = await E.app.confirmar("La sesión se queda vacía", "Sin series no se puede guardar. ¿Borrar la sesión?", "Borrar sesión", true);
     if (!ok) return;
+    const copia = JSON.parse(JSON.stringify(E.M.original));
     await E.app.store.borrarSesion(E.M.id);
-    cerrarModal(); E.app.toast("Sesión borrada", { icono: "papelera" });
+    cerrarModal(); E.app.toast("Sesión borrada", { icono: "papelera", accion: { texto: "Deshacer", alPulsar: () => E.app.store.restaurarSesion(copia) } });
     if (E.app.nav.pantalla && E.app.nav.pantalla.nombre === "sesion") E.app.nav.atras();
     return;
   }

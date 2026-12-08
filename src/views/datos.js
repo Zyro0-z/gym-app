@@ -48,7 +48,7 @@ export function importarCopia(app) {
   input.click();
 }
 
-const MOTIVOS = { sesiones: "Automática", importar: "Antes de importar", restaurar: "Antes de restaurar", borrar: "Antes de borrar", migrar: "Antes de actualizar los datos" };
+const MOTIVOS = { sesiones: "Automática", importar: "Antes de importar", restaurar: "Antes de restaurar", borrar: "Antes de borrar", ejercicio: "Antes de cambiar ejercicios", migrar: "Antes de actualizar los datos" };
 const tamano = (b) => (b >= 1048576 ? fmt(b / 1048576, 1) + " MB" : fmt(Math.max(1, Math.round(b / 1024))) + " KB");
 
 /** Restaura una copia interna, tras confirmar; los datos actuales se guardan antes. */

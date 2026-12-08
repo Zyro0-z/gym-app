@@ -108,6 +108,11 @@ assert.equal(e.sesiones[0].ejercicios[0].series[1].reps, 9);
 await p.locator(".pestana.activa .celda", { hasText: "Borrar sesión" }).click(); await espera(500);
 await p.locator(".alerta button", { hasText: "Borrar" }).click(); await espera(900);
 assert.equal((await estado()).sesiones.length, 0);
+await p.locator(".toast .toast-accion", { hasText: "Deshacer" }).click(); await espera(700);
+e = await estado();
+assert.equal(e.sesiones.length, 1, "Deshacer devuelve la sesión borrada");
+assert.equal(e.sesiones[0].ejercicios[0].series[1].reps, 9);
+await p.evaluate(async (id) => { await window.__gym.store.borrarSesion(id); }, e.sesiones[0].id);
 
 paso("Ajustes: horario y renombrar la rutina");
 await p.evaluate(() => window.__gym.nav.ir("horario", { pestana: "ajustes" })); await espera(700);
