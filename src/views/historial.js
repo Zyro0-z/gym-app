@@ -1,4 +1,5 @@
 // Historial: «¿qué hice?». Calendario del mes: el número de cada día lleva el color de su rutina y lleva a la sesión.
+import { alinearAnteriores } from "../core/sesiones.js";
 import { esRpe, rpeTxt } from "../core/rpe.js";
 import { h, poner } from "../ui/dom.js";
 import { seccion, lista, celda, vacio } from "../ui/controles.js";
@@ -82,19 +83,21 @@ export function vistaSesion([id], app) {
         const ss = e.grupoId ? s.ejercicios.filter((x) => x.grupoId === e.grupoId) : [];
         const enSuperserie = ss.length > 1 ? " · superserie " + (ss.indexOf(e) + 1) + "/" + ss.length : "";
         let n = 0;
+        const previas = alinearAnteriores(e.series, p ? p.e.series : []);
         return seccion({ cab: (e.nombre || e.ejercicioId) + enSuperserie, pie: e.nota || (p ? "Comparado con el " + fechaCorta(p.x.fecha, hoy) : null) }, lista(e.series.map((x, i) => {
           if (x.tipo !== "calentamiento") n++;
           const etq = x.tipo === "calentamiento" ? "Calentamiento" : "Serie " + n + (x.tipo === "fallo" ? " · al fallo" : x.tipo === "descendente" ? " · descendente" : "");
-          return celda({ titulo: etq, estilo: "compacta", valor: h("span", null, (x.peso > 0 ? kg(x.peso) + " × " + x.reps : x.reps ? x.reps + " reps" : "—") + (esRpe(x.rpe) ? " @" + rpeTxt(x.rpe) : ""), delta(x, p && p.e.series[i])) });
+          return celda({ titulo: etq, estilo: "compacta", valor: h("span", null, (x.peso > 0 ? kg(x.peso) + " × " + x.reps : x.reps ? x.reps + " reps" : "—") + (esRpe(x.rpe) ? " @" + rpeTxt(x.rpe) : ""), delta(x, previas[i])) });
         })));
       });
       const nota = s.nota ? seccion({ cab: "Nota" }, h("div", { class: "celda-area" }, h("div", { class: "ej-nota", style: { margin: 0, padding: "12px 14px", fontSize: "var(--f-body)" } }, s.nota))) : null;
       const compartir = seccion({}, lista([celda({ icono: "compartir", colorIcono: "var(--g-azul)", titulo: "Compartir tarjeta", estilo: "accion", alPulsar: () => compartirTarjeta(app, datosTarjeta(s)) })], { iconos: true }));
       poner(c, cab, nota, ejs, compartir, seccion({}, lista([celda({ titulo: "Borrar sesión", estilo: "destructiva", alPulsar: async () => {
-        const ok = await app.confirmar("¿Borrar la sesión?", "Se borrará la sesión del " + fechaCorta(s.fecha, hoy) + ". No se puede deshacer.", "Borrar", true);
+        const ok = await app.confirmar("¿Borrar la sesión?", "Se borrará la sesión del " + fechaCorta(s.fecha, hoy) + ".", "Borrar", true);
         if (!ok) return;
+        const copia = JSON.parse(JSON.stringify(s));
         await store.borrarSesion(s.id);
-        app.toast("Sesión borrada", { icono: "papelera" });
+        app.toast("Sesión borrada", { icono: "papelera", accion: { texto: "Deshacer", alPulsar: () => store.restaurarSesion(copia) } });
         app.nav.atras();
       } })])));
     },

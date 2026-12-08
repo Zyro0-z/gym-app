@@ -27,7 +27,7 @@ await p.evaluate(async () => {
   for (const f of ["2026-11-09", "2026-11-12"])
     await s.guardarSesion({ id: f + "-x", rutina: "Torso", fecha: f, inicio: "18:00", fin: "19:00", duracion: 60, ejercicios: [
       { ejercicioId: "pressbanca", nombre: "Press banca", tipo: "peso", series: [0, 1, 2].map(() => ({ peso: 90, reps: 8, rpe: 8, tipo: "normal", hecha: true })) },
-      { ejercicioId: "remoconbarra", nombre: "Remo con barra", tipo: "peso", series: [{ peso: 60, reps: 8, tipo: "normal", hecha: true }, { peso: 60, reps: 8, tipo: "normal", hecha: true }] }] });
+      { ejercicioId: "remoconbarra", nombre: "Remo con barra", tipo: "peso", series: [{ peso: 40, reps: 10, tipo: "calentamiento", hecha: true }, { peso: 60, reps: 8, tipo: "normal", hecha: true }, { peso: 62.5, reps: 7, tipo: "normal", hecha: true }] }] });
 });
 await p.reload(); await p.waitForFunction(() => window.__gym); await espera(800);
 
@@ -37,6 +37,9 @@ const empezar = async () => {
 };
 await empezar();
 const press = p.locator(".modal-completo .ej").nth(0), remo = p.locator(".modal-completo .ej").nth(1);
+
+paso("«Anterior» compara series de trabajo con series de trabajo, sin los calentamientos");
+assert.deepEqual((await remo.locator(".serie .anterior").allInnerTexts()).map((t) => t.trim()), ["60 × 8", "62,5 × 7"]);
 
 paso("propagación: el peso de la serie 1 aparece como ayuda en las vacías sin escribirlo");
 await press.getByLabel("Repeticiones de la serie 1").fill("8");

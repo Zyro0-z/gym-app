@@ -1,6 +1,8 @@
 // Repositorios: cargar y guardar el modelo. Toda escritura de varias partes es atómica.
 import { abrir, tx, leerKV, todasSesiones, escribirKV, borrarKV, ponerSesion, quitarSesion, plano } from "./db.js";
 import { ESQUEMA, CLAVES_RESPALDO, completarAjustes, instantanea } from "./modelo.js";
+
+const CLAVE_EJERCICIO = "respaldo-ejercicio";
 import { guardarEspejo, leerEspejo } from "./espejo.js";
 
 /**
@@ -97,7 +99,7 @@ export async function contarSesionNueva() {
 /** Copias internas disponibles (sin los datos), de la más reciente a la más antigua. */
 export async function listarRespaldos() {
   const out = [];
-  for (const k of [...CLAVES_RESPALDO, "respaldo-importacion"]) {
+  for (const k of [...CLAVES_RESPALDO, "respaldo-importacion", CLAVE_EJERCICIO]) {
     const r = await leerKV(k);
     if (!r) continue;
     const datos = r.datos || r;      // respaldo-importacion de la versión 2 guarda los datos sueltos
@@ -121,13 +123,18 @@ export async function leerRespaldo(clave) {
 
 /**
  * Reemplaza todos los datos por los de una copia. Antes, en la misma transacción, guarda los
- * actuales en «respaldo-importacion» y en la rotación de copias internas.
+ * actuales en «respaldo-importacion» y en la rotación de copias internas (o en «respaldo-ejercicio» si
+ * el motivo es renombrar, unir o borrar un ejercicio).
  */
 export async function reemplazarTodo(m, actual, motivo = "importar") {
   await tx(["kv", "sesiones"], "readwrite", (s) => {
-    s.kv.put(plano({ fecha: new Date().toISOString(), sesiones: actual.sesiones, catalogo: actual.catalogo, rutinas: actual.rutinas,
-      pesajes: actual.pesajes, medidas: actual.medidas || [], molestias: actual.molestias || [], ajustes: actual.ajustes }), "respaldo-importacion");
-    rotarRespaldos(s.kv, instantanea(actual, motivo));
+    // Renombrar, unir o borrar un ejercicio guarda su copia en una ranura propia: no gasta la rotación ni el «deshacer importación»
+    if (motivo === "ejercicio") s.kv.put(plano(instantanea(actual, motivo)), CLAVE_EJERCICIO);
+    else {
+      s.kv.put(plano({ fecha: new Date().toISOString(), sesiones: actual.sesiones, catalogo: actual.catalogo, rutinas: actual.rutinas,
+        pesajes: actual.pesajes, medidas: actual.medidas || [], molestias: actual.molestias || [], ajustes: actual.ajustes }), "respaldo-importacion");
+      rotarRespaldos(s.kv, instantanea(actual, motivo));
+    }
     s.sesiones.clear();
     for (const ses of m.sesiones) s.sesiones.put(plano(ses));
     s.kv.put(plano(m.catalogo), "catalogo");

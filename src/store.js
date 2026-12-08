@@ -108,6 +108,12 @@ export function crearStore({ reloj = () => new Date(), usarWorker = true } = {})
         if (n >= cada) await repos.respaldoAuto(estado, "sesiones");
       } catch (e) { console.warn("Copia interna:", e); }
     },
+    /** Vuelve a poner una sesión borrada (Deshacer): no cuenta como sesión nueva para las copias internas. */
+    async restaurarSesion(s) {
+      await repos.guardarSesion(s);
+      estado.sesiones = estado.sesiones.filter((x) => x.id !== s.id).concat([copiar(s)]);
+      cambio("sesiones");
+    },
     async borrarSesion(id) {
       await repos.borrarSesion(id);
       estado.sesiones = estado.sesiones.filter((x) => x.id !== id);
@@ -143,10 +149,10 @@ export function crearStore({ reloj = () => new Date(), usarWorker = true } = {})
     /** Renombra o une ejercicios (Map: id viejo → { id, nombre }) en una sola operación; antes guarda una copia interna. */
     async unirEjercicios(mapa, catalogo) {
       const r = modeloConEjerciciosUnidos(estado, mapa, catalogo);
-      await store.importar(r.modelo, "unir", r.borrador);
+      await store.importar(r.modelo, "ejercicio", r.borrador);
     },
     async borrarEjercicio(id) {
-      await store.importar(modeloSinEjercicio(estado, id), "borrar", borradorSin(estado.borrador, id));
+      await store.importar(modeloSinEjercicio(estado, id), "ejercicio", borradorSin(estado.borrador, id));
     },
     /** Quita sesiones, pesajes, medidas, molestias y borrador. Conserva rutinas, catálogo y ajustes; antes guarda una copia interna. */
     async borrarHistorial() {

@@ -82,9 +82,10 @@ assert.equal(await p.getByLabel("Peso de la serie 1").first().inputValue(), "60,
 
 paso("terminar: revisión y resumen");
 await p.locator(".modal-completo .btn-barra.fuerte", { hasText: "Terminar" }).click(); await espera(700);
-await p.locator(".hoja .btn-barra.fuerte", { hasText: "Guardar" }).click(); await espera(1000);
+// Doble toque en Guardar: una sola sesión
+await p.locator(".hoja .btn-barra.fuerte", { hasText: "Guardar" }).dblclick(); await espera(1000);
 e = await estado();
-assert.equal(e.sesiones.length, 1);
+assert.equal(e.sesiones.length, 1, "un doble toque en Guardar no duplica la sesión");
 assert.equal(e.borrador, null);
 const s = e.sesiones[0];
 assert.equal(s.rutina, "Torso");
@@ -107,6 +108,11 @@ assert.equal(e.sesiones[0].ejercicios[0].series[1].reps, 9);
 await p.locator(".pestana.activa .celda", { hasText: "Borrar sesión" }).click(); await espera(500);
 await p.locator(".alerta button", { hasText: "Borrar" }).click(); await espera(900);
 assert.equal((await estado()).sesiones.length, 0);
+await p.locator(".toast .toast-accion", { hasText: "Deshacer" }).click(); await espera(700);
+e = await estado();
+assert.equal(e.sesiones.length, 1, "Deshacer devuelve la sesión borrada");
+assert.equal(e.sesiones[0].ejercicios[0].series[1].reps, 9);
+await p.evaluate(async (id) => { await window.__gym.store.borrarSesion(id); }, e.sesiones[0].id);
 
 paso("Ajustes: horario y renombrar la rutina");
 await p.evaluate(() => window.__gym.nav.ir("horario", { pestana: "ajustes" })); await espera(700);

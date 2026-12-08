@@ -118,20 +118,34 @@ export function superaRecord(e, peso, reps) {
   return { tipo: enE1rm ? "e1rm" : "rango", rango: r, previo: prev || null, e1rm: red(nuevoRM, 1), e1rmPrevio: red(maxRM, 1) };
 }
 
+/** RPE objetivo del top set cuando la rutina no lo fija: 1 repetición en reserva (Helms y cols., 2018). */
+export const RPE_TOP_DEFECTO = 9;
+
 /**
  * Ajusta la sugerencia de la doble progresión según el RPE real de la última sesión.
- *  · «sube» con RPE medio ≥ 9,5: se consolida (mismo peso, tope del rango) antes de subir.
- *  · «mantén» con el RPE medio claramente por debajo del objetivo: se avisa de que sobraba.
+ *  · Serie top: manda el RPE de la serie top (los back-offs, más ligeros por diseño, no lo diluyen).
+ *    Si llegó al tope del rango con RPE anotado, la carga sale de su e1RM: la que da esas reps al RPE
+ *    objetivo, sin subir más que el incremento ni bajar del peso de la vez pasada.
+ *  · «sube» con RPE ≥ 9,5: se consolida (mismo peso, tope del rango) antes de subir.
+ *  · «mantén» con el RPE claramente por debajo del objetivo: se avisa de que sobraba.
  * Sin RPE anotado devuelve la sugerencia tal cual.
  */
-export function ajustarPorRpe(sug, p, rpeObj = null) {
+export function ajustarPorRpe(sug, p, rpeObj = null, inc = null) {
   if (!sug || !p || !p.work) return sug;
-  const rs = p.work.map((s) => s.rpe).filter((v) => typeof v === "number");
+  const top = p.obj && p.obj.top ? p.work.find((s) => s.peso === p.pesoMax) : null;
+  const rs = (top ? [top] : p.work).map((s) => s.rpe).filter((v) => typeof v === "number");
   if (!rs.length) return sug;
   const media = red(rs.reduce((a, b) => a + b, 0) / rs.length, 1);
-  const txt = String(media).replace(".", ",");
-  if (p.clave === "sube" && media >= 9.5) return { peso: p.pesoMax, reps: p.obj.max, motivo: "Tope del rango, pero con RPE medio " + txt + ": consolida antes de subir", consolida: true };
-  if (p.clave === "mantén" && esRpe(rpeObj) && media <= rpeObj - 1.5) return Object.assign({}, sug, { motivo: sug.motivo + " · RPE medio " + txt + ", te sobraba", holgura: true });
+  const txt = String(media).replace(".", ","), que = top ? "RPE de la serie top " : "RPE medio ";
+  if (p.clave === "sube" && media >= 9.5) return { peso: p.pesoMax, reps: p.obj.max, motivo: "Tope del rango, pero con " + que + txt + ": consolida antes de subir", consolida: true };
+  if (top && p.clave === "sube" && inc && inc.kg > 0) {
+    const obj = esRpe(rpeObj) ? rpeObj : RPE_TOP_DEFECTO;
+    const w = cargaParaRpe(e1rmAjustado(top.peso, top.reps, media), p.obj.max, obj, inc.kg);
+    const peso = Math.min(red(p.pesoMax + inc.kg), Math.max(p.pesoMax, w));
+    if (peso <= p.pesoMax) return { peso: p.pesoMax, reps: p.obj.max, motivo: "Tope del rango con " + que + txt + ": repite antes de subir", consolida: true };
+    return Object.assign({}, sug, { peso, reps: p.obj.max, motivo: "Tope del rango con " + que + txt });
+  }
+  if (p.clave === "mantén" && esRpe(rpeObj) && media <= rpeObj - 1.5) return Object.assign({}, sug, { motivo: sug.motivo + " · " + que + txt + ", te sobraba", holgura: true });
   return sug;
 }
 

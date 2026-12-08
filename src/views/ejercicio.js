@@ -1,4 +1,5 @@
 // Detalle de ejercicio (e1RM, próxima vez, estado, récords y sesiones) y detalle de grupo muscular.
+import { proximaVezPara } from "../core/sugerencia.js";
 import { e1rmAjustado, esRpe, rpeTxt } from "../core/rpe.js";
 import { h, poner } from "../ui/dom.js";
 import { icono } from "../ui/iconos.js";
@@ -96,7 +97,7 @@ export function vistaEjercicio([k], app) {
             sec.length ? h("div", null, h("div", { class: "musc-et sec" }, "Secundarios"), h("div", { class: "musc-s" }, lista(sec))) : null))));
       }
       if (p) {
-        const txt = A.proximaVez(p);
+        const txt = proximaVezPara(A, p.k);
         if (txt) out.push(seccion({}, h("div", { class: "tarjeta tarjeta-prox" },
           h("div", null, h("div", { class: "tele-et acc" }, "Próxima sesión"), h("div", { class: "prox-txt" }, capital(txt))))));
       }

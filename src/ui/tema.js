@@ -54,7 +54,7 @@ export function aplicarApariencia(p) {
   if (pal) { const [a, t] = oscuro ? pal.d : pal.l; r.style.setProperty("--accent", a); r.style.setProperty("--accent-ink", t); }
   else { r.style.removeProperty("--accent"); r.style.removeProperty("--accent-ink"); }
   escalaMapa(pref).forEach((c, i) => r.style.setProperty("--mapa-" + (i + 1), c));
-  const fondo = oscuro ? "#000000" : "#F2F2F7";
+  const fondo = oscuro ? "#08090C" : "#F4F5F8";
   for (const m of document.querySelectorAll('meta[name="theme-color"]')) m.content = fondo;
   try { localStorage.setItem(CLAVE, JSON.stringify({ tema: pref.tema, acento: pref.acento, acentoColor: pref.acentoColor, mapa: pref.mapa, pal })); } catch (e) {}
   if (alCambiar) alCambiar();
