@@ -12,6 +12,7 @@ function aplicar(el, props) {
     if (v === false && (k === "spellcheck" || k === "draggable")) { el.setAttribute(k, "false"); continue; }   // atributos enumerados: «false» es un valor, no «sin atributo»
     if (v === undefined || v === null || v === false) continue;
     if (k === "class") el.setAttribute("class", Array.isArray(v) ? v.filter(Boolean).join(" ") : v);
+    else if (k === "style" && typeof v === "string") el.style.cssText = v;   // por CSSOM: la CSP (style-src 'self') bloquea el atributo style
     else if (k === "style" && typeof v === "object") { for (const p in v) if (v[p] !== null && v[p] !== undefined) { if (p.startsWith("--")) el.style.setProperty(p, v[p]); else el.style[p] = v[p]; } }
     else if (k === "dataset") Object.assign(el.dataset, v);
     else if (k.startsWith("on") && typeof v === "function") el.addEventListener(k.slice(2).toLowerCase(), v);
