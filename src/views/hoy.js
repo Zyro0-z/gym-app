@@ -16,6 +16,7 @@ import { mostrarInstalar, marcarVisto } from "../ui/instalar.js";
 import { sparkline } from "../ui/graficas.js";
 import { sugerenciaPara } from "../core/sugerencia.js";
 import { esRpe } from "../core/rpe.js";
+import { avisoDescarga } from "../core/fatiga.js";
 
 export function vistaHoy(_p, app) {
   const { store } = app;
@@ -39,7 +40,7 @@ export function vistaHoy(_p, app) {
         return;
       }
       const A = store.analisis();
-      poner(c, tarjetaHoy(A, est, app), avisoInstalar(def, c), semana(A, est), avisoCopia(app), lineas(A, est, app));
+      poner(c, tarjetaHoy(A, est, app), avisoInstalar(def, c), semana(A, est), avisoCopia(app), avisoFatiga(A, app), lineas(A, est, app));
       if (est.borrador) {
         const t = c.querySelector("[data-reloj-hoy]");
         reloj1 = setInterval(() => { if (t && store.estado.borrador) t.textContent = reloj((Date.now() - store.estado.borrador.inicio) / 1000); }, 1000);
@@ -225,4 +226,21 @@ function avisoCopia(app) {
     const r = await app.hojaAcciones({ mensaje: "Copia de seguridad", opciones: [{ texto: "Guardar copia", valor: "guardar" }, { texto: "Posponer 3 días", valor: "posponer" }] });
     if (r === "guardar") exportarCopia(app); else if (r === "posponer") app.store.posponerAvisoCopia(3);
   } }, h("span", { class: "ico" }, icono("aviso")), h("span", { class: "txt" }, h("b", null, "Copia pendiente"), h("span", null, texto)), h("span", { class: "acto" }, "Guardar")));
+}
+
+/** Fatiga acumulada: tira compacta; un toque propone una semana de descarga (todos los grupos) o posponer. */
+function avisoFatiga(A, app) {
+  const st = app.store, pos = st.estado.ajustes.avisoFatiga && st.estado.ajustes.avisoFatiga.pospuestoHasta;
+  if (pos && pos > A.hoy) return null;
+  let f = null;
+  try { f = avisoDescarga(A.C, A.ejercicios, A.hoy); } catch (_) { return null; }
+  if (!f) return null;
+  const texto = f.ejercicios.slice(0, 2).map((x) => x.nombre + " −" + fmt(x.caida, 1) + " %").join(" · ");
+  return h("div", { class: "seccion compacta" }, h("button", { class: "tira-aviso", "aria-label": "Fatiga acumulada. " + texto, onClick: async () => {
+    const r = await app.hojaAcciones({ mensaje: "Rendimiento por debajo de lo habitual dos sesiones seguidas", opciones: [{ texto: "Descarga 7 días", valor: "descarga" }, { texto: "Posponer 7 días", valor: "posponer" }] });
+    if (r === "descarga") {
+      await st.guardarAjustes((a) => { a.bloques = (a.bloques || []).concat([{ id: "b" + Date.now().toString(36), inicio: A.hoy, fin: masDias(A.hoy, 6), tipo: "deload", grupos: [] }]); });
+      app.toast("Descarga hasta el " + fechaCorta(masDias(A.hoy, 6), A.hoy));
+    } else if (r === "posponer") await st.guardarAjustes((a) => { a.avisoFatiga = { pospuestoHasta: masDias(A.hoy, 7) }; }, { analitico: false });
+  } }, h("span", { class: "ico" }, icono("aviso")), h("span", { class: "txt" }, h("b", null, "Fatiga acumulada"), h("span", null, texto)), h("span", { class: "acto" }, "Ver")));
 }

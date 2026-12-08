@@ -22,6 +22,7 @@ const FICHEROS = [
   "src/core/constantes.js",
   "src/core/contexto.js",
   "src/core/estancamiento.js",
+  "src/core/fatiga.js",
   "src/core/fechas.js",
   "src/core/formato.js",
   "src/core/nombres.js",
