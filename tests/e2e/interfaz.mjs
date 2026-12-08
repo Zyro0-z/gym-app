@@ -45,13 +45,13 @@ assert.ok(caja.width >= 44 && caja.height >= 44, "zona táctil de 44 × 44");
 
 paso("theme-color sigue al tema sin recargar");
 const color = () => p.evaluate(() => document.querySelector('meta[name="theme-color"]').content);
-assert.equal(await color(), "#F2F2F7");
+assert.equal(await color(), "#F4F5F8");
 await p.emulateMedia({ colorScheme: "dark" }); await p.waitForTimeout(200);
-assert.equal(await color(), "#000000", "cambio del sistema con tema automático");
+assert.equal(await color(), "#08090C", "cambio del sistema con tema automático");
 await p.evaluate(() => window.__gym.store.guardarAjustes((a) => { a.apariencia.tema = "claro"; }, { analitico: false })); await p.waitForTimeout(200);
-assert.equal(await color(), "#F2F2F7", "tema manual claro");
+assert.equal(await color(), "#F4F5F8", "tema manual claro");
 await p.evaluate(() => window.__gym.store.guardarAjustes((a) => { a.apariencia.tema = "oscuro"; }, { analitico: false })); await p.waitForTimeout(200);
-assert.equal(await color(), "#000000", "tema manual oscuro");
+assert.equal(await color(), "#08090C", "tema manual oscuro");
 
 console.log(motor, "errores:", errores.length ? errores : "ninguno");
 await b.close(); srv.close();
