@@ -42,7 +42,9 @@ export function vistaHistorial(_p, app) {
         alCambiarMes: (d) => { mes = claveMes(menosMeses(mes + "-01", -d)); this.render(c); },
         puedeAntes: mes > primero, puedeDespues: mes < ultimo,
       }));
-      poner(c, h("div", { class: "seccion" }, calor));
+      const listaMes = delMes.length ? seccion({}, lista(delMes.map((x) => celda({ titulo: x.rutina || "Entrenamiento", sub: capital(fechaCorta(x.fecha, hoy)) + " · " + lineaSesion(x),
+        alPulsar: () => abrirSesionDelDia(app, [x], capital(fechaCorta(x.fecha))) })))) : null;
+      poner(c, h("div", { class: "seccion" }, calor), listaMes);
     },
   };
 }
