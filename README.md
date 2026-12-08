@@ -10,7 +10,7 @@ Instalar: en Safari, Compartir → Añadir a pantalla de inicio.
 
 | Carpeta | Contenido |
 |---|---|
-| `src/core/` | Lógica de cálculo pura (progresión, estancamiento, ligas, peso, semanas, calidad). Sin DOM. |
+| `src/core/` | Lógica de cálculo pura (progresión, sugerencia, RPE, estancamiento, fatiga, peso, semanas, calidad). Sin DOM. |
 | `src/data/` | Modelo de datos, IndexedDB, migraciones versionadas y copias de seguridad. |
 | `src/ui/` | Sistema de diseño: tokens, iconos propios, navegación, hojas, listas, gráficas SVG. |
 | `src/views/` | Pantallas. |
@@ -29,29 +29,31 @@ contenido. Todo fichero nuevo va en `FICHEROS` (un test sigue los imports desde 
   `gym-copia-AAAA-MM-DD.json`; desde ahí, «Guardar en Archivos». Si la última copia exportada tiene
   más de 7 días o hay más de 5 sesiones nuevas, Hoy lo recuerda (se puede posponer 3 días).
 - **Copias internas**: la app guarda sola una copia en IndexedDB cada 5 sesiones nuevas (configurable)
-  y siempre antes de importar o restaurar; conserva las 3 últimas y la de la última importación. Se
-  pueden restaurar desde Ajustes › Datos. Viven en el mismo iPhone, así que no sustituyen a la copia
+  y siempre antes de importar o restaurar; conserva las 3 últimas y la de la última importación.
+  Renombrar, unir o borrar un ejercicio guarda su propia copia aparte, sin gastar esas. Se pueden
+  restaurar desde Ajustes › Datos. Borrar una sesión ofrece «Deshacer». Viven en el mismo iPhone, así que no sustituyen a la copia
   en Archivos.
-- **Importar** valida el archivo entero (tipos, rangos, fechas, ids repetidos) antes de tocar nada.
+- **Importar** valida el archivo entero (tipos, rangos, fechas, ids repetidos) antes de tocar nada,
+  y rechaza archivos de más de 50 MB.
+- **Guardar un entrenamiento** usa un id fijo por borrador: un doble toque o un cierre de iOS a mitad
+  no duplica la sesión.
 
 **Límites de la plataforma.** En iPhone, una web no puede escribir sola en iCloud Drive ni en Archivos.
 La app no sincroniza entre dispositivos: el camino soportado es la copia a mano en Archivos.
 
-## Análisis y registros
+## Progresión y análisis
 
-- **Rendimiento** (Progreso › Más análisis): el rendimiento de cada sesión es el mejor e1RM de cada
-  ejercicio frente a la mediana de sus 5 sesiones anteriores (hacen falta 3 y 2 ejercicios
-  comparables; los días de descarga no cuentan). Se agrupa por sueño, estrés y energía, con intervalo
-  del 95 % y **siempre el número de sesiones**. Una banda con menos de 5 sesiones sale en hueco; la
-  correlación de Spearman solo se llama concluyente con n ≥ 12 y |t| ≥ 2. Es una asociación, no una
-  causa.
-- **Intensidad (RPE)** (Progreso › Fatiga): reparto de las series de trabajo por franja de RPE en 8
-  semanas, con la cobertura (series con RPE anotado).
-- **Molestias** (Progreso › Más análisis; también desde el menú de un ejercicio al entrenar):
-  articulación, lado, nivel 1–5, ejercicio y nota. Resume 30 días y marca «persistente» con 3 o más
-  anotaciones de nivel 3+ en 14 días. Solo recoge lo que anotas; no diagnostica.
-- **Mesociclos** (Ajustes): N semanas con nombre y, si quieres, una última de descarga (se programa
-  también como bloque de descarga). El detalle compara semanas: series, RPE, volumen y e1RM.
+- **Doble progresión** por ejercicio con rango de reps (`src/core/progresion.js`). La sugerencia de
+  carga es una sola para Hoy, la Sala, «Próxima vez» y el detalle del ejercicio
+  (`sugerenciaPara` en `src/core/sugerencia.js`): progresión, ajuste por RPE y descarga.
+- **Serie top** (ejercicio marcado «top»): cuenta el RPE de la serie top, no el de los back-offs. Al
+  llegar al tope del rango con RPE apuntado, la carga siguiente sale del e1RM de esa serie y del RPE
+  objetivo de la rutina (9 si no lo fija), sin subir más que el incremento.
+- **Señal del día** (Sala): tras la serie top con RPE, si su e1RM se aleja un 5 % o más del de la
+  última sesión, propone los back-offs que salen de la serie de hoy.
+- **Semáforo** por ejercicio: «Progresa» solo si la mejora supera tu ruido personal del e1RM.
+- **Fatiga dentro de la sesión** (resumen): caída del e1RM de la primera a la última serie frente a
+  la tuya habitual; con serie top, solo entre back-offs.
 - **Tarjeta de sesión** (Historial y resumen): imagen PNG 1080 × 1350 con lo esencial, para compartir.
 
 ## Con la pantalla bloqueada
@@ -65,24 +67,12 @@ Un iPhone bloqueado congela el JavaScript de la app: ningún temporizador corre.
 
 ## Fatiga y descarga
 
-Al entrenar puedes anotar, si quieres, cómo llegas (horas de sueño, estrés y energía de 1 a 5) y el
-RPE de cada serie. Con eso y el e1RM, Progreso › Fatiga y descarga muestra las últimas 8 semanas
-completas (hacen falta sesiones en al menos 4).
-
-La propuesta de descarga (`src/core/descarga.js`) aparece en Hoy y en esa pantalla cuando:
-
-1. han pasado al menos **6 semanas** desde la última descarga (o desde la primera sesión), y
-2. al comparar las **2 últimas semanas completas** con las **2 anteriores** (sin contar días de
-   descarga) aparece alguna señal:
-   - el mejor e1RM baja un **3 %** o más en al menos **2** ejercicios hechos en los dos tramos;
-   - el RPE medio sube **1** punto o más (con al menos 6 series con RPE en cada tramo);
-   - la media de sueño queda por debajo de **7 h** (con al menos 2 anotaciones) y, si en las 2 semanas
-     anteriores también hay anotaciones, además baja 0,75 h o más respecto a ellas: dormir poco de forma
-     habitual no es una señal, bajar de tu normal sí.
-
-Los números en negrita se cambian en la propia pantalla. «Programar descarga» crea un bloque de
-descarga de lunes a domingo (esta semana si hoy es lunes; si no, la siguiente); «Ahora no» la calla
-7 días y «Descartar», 14. Durante una descarga no se propone otra.
+La descarga es reactiva, no cada N semanas (`src/core/fatiga.js`). Hoy muestra «Fatiga acumulada»
+cuando el e1RM (ajustado por RPE) de las **2 últimas sesiones** de un ejercicio queda por debajo de la
+media de las **4 anteriores** más allá de tu ruido personal (mínimo **2 %**), en una serie top o en dos
+ejercicios entrenados en los últimos 14 días. Un toque crea una descarga de 7 días para todos los
+grupos (un bloque de Ajustes › Bloques) o pospone el aviso 7 días. No aparece durante una descarga ni
+en los 21 días siguientes. En descarga, la app no pide subir carga y el semáforo no marca retroceso.
 
 ## Actualizar sin perder datos
 
@@ -123,7 +113,11 @@ el uso sin conexión y el aviso de versión nueva. Fallan con cualquier error de
 
 `.github/workflows/ci.yml` ejecuta en cada push y PR el núcleo, el bench, las e2e y la auditoría de accesibilidad en Chromium. En
 `main`, si pasan, publica en GitHub Pages con la versión del service worker estampada
-(`tools/estampar-version.mjs`). Las e2e en WebKit son un job manual (`workflow_dispatch`).
+(`tools/estampar-version.mjs`). Las e2e en WebKit corren en cada push, pero no bloquean la publicación.
+
+`index.html` lleva una CSP estricta (`style-src 'self'`, script en línea por hash). Los estilos desde JS
+van siempre por CSSOM (`el.style`), nunca por el atributo `style`; si tocas el script en línea,
+`tests/core/csp.test.mjs` te da el hash nuevo.
 
 ## Accesibilidad
 

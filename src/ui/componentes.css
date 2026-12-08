@@ -645,12 +645,6 @@ body.con-modal .aviso-actualizacion { display: none; }
 .progreso-cab span { background: var(--accent); box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 65%, transparent); }
 .modal-cuerpo { padding-top: 10px; }
 
-.checkin-pill { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: calc(100% - 2 * var(--gutter)); min-height: 44px; margin: 0 var(--gutter) 10px; padding: 8px 12px; border-radius: 12px; text-align: left; background: var(--cell); box-shadow: var(--borde-card); font-size: 12px; color: var(--label-2); }
-.checkin-pill .ci-txt { display: flex; align-items: center; gap: 6px; min-width: 0; }
-.checkin-pill .ci-txt svg { color: var(--accent-ink); flex: none; }
-.checkin-pill b { color: var(--label); font-weight: 600; white-space: nowrap; }
-.checkin-pill .ci-val { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.checkin-pill .ci-acto { flex: none; font-weight: 700; color: var(--label-2); }
 
 .ej { margin: 0 var(--gutter) 10px; padding: 13px 11px 11px; border-radius: 20px; background: var(--cell); box-shadow: var(--borde-card); }
 .ej.superserie { margin-left: calc(var(--gutter) + 10px); padding-left: 11px; }
