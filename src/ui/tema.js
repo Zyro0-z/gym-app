@@ -47,7 +47,6 @@ export const escalaMapa = (p) => ESCALAS_MAPA[p.mapa] || ESCALAS_MAPA.termico;
 /** Tonos claros suaves: tema claro con otras superficies (tokens.css). `fondo` es el de la barra de estado; `sup`, las superficies
  *  sobre las que va texto en acento (fondo agrupado, celda, celda secundaria), para oscurecer la tinta hasta 4,5:1. */
 export const TONOS = {
-  piedra: { fondo: "#E5E3DF", sup: ["#E5E3DF", "#F1EFEC", "#DEDBD6"] },
   niebla: { fondo: "#E3E7EC", sup: ["#E3E7EC", "#EFF2F5", "#DBE0E7"] },
 };
 /** Tinta del acento legible en un tono: también sobre el relleno tenue del acento (pestaña activa, chips). */
@@ -56,9 +55,10 @@ export function tintaEnTono(tinta, acento, tono) {
   return hex(ajustar(c, [...sup, mezcla(sup[1], rgb(acento), 0.2)], 4.6, [0, 0, 0]));
 }
 
-/** Aplica { tema: "auto" | "claro" | "piedra" | "niebla" | "oscuro", acento, acentoColor, mapa } a la raíz y a la barra de estado. */
+/** Aplica { tema: "auto" | "claro" | "niebla" | "oscuro", acento, acentoColor, mapa } a la raíz y a la barra de estado. */
 export function aplicarApariencia(p) {
   pref = Object.assign({}, pref, p);
+  if (pref.tema === "piedra") pref.tema = "niebla";   // Piedra se retiró: pasa a Niebla
   const r = document.documentElement, oscuro = temaEfectivo() === "dark", tono = TONOS[pref.tema] ? pref.tema : null;
   r.dataset.theme = oscuro ? "dark" : "light";
   if (tono) r.dataset.tono = tono; else delete r.dataset.tono;
@@ -74,9 +74,18 @@ export function aplicarApariencia(p) {
   }
   escalaMapa(pref).forEach((c, i) => r.style.setProperty("--mapa-" + (i + 1), c));
   const fondo = oscuro ? "#08090C" : tono ? TONOS[tono].fondo : "#F4F5F8";
-  for (const m of document.querySelectorAll('meta[name="theme-color"]')) m.content = fondo;
+  ponerColorBarra(fondo);
   try { localStorage.setItem(CLAVE, JSON.stringify({ tema: pref.tema, acento: pref.acento, acentoColor: pref.acentoColor, mapa: pref.mapa, pal, tinta, fondo })); } catch (e) {}
   if (alCambiar) alCambiar();
+}
+
+/** Color de la barra de estado. Safari en pantalla de inicio solo atiende bien a una etiqueta nueva: se sustituye en vez de editarla. */
+function ponerColorBarra(color) {
+  const vieja = document.querySelector('meta[name="theme-color"]');
+  if (vieja && vieja.content === color) return;
+  const m = document.createElement("meta"); m.name = "theme-color"; m.content = color;
+  if (vieja) vieja.replaceWith(m); else document.head.appendChild(m);
+  for (const x of document.querySelectorAll('meta[name="theme-color"]')) if (x !== m) x.remove();
 }
 
 /** Avisa cuando cambia el tema efectivo (p. ej. el sistema pasa a oscuro con «Automático»). */

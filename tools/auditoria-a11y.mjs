@@ -140,13 +140,13 @@ for (const tema of ["light", "dark"]) {
   if (solo !== "grande") for (const a of ACENTOS) await pasada(tema, false, a);
   if (solo !== "normal" && tema === "light") await pasada(tema, true);
 }
-for (const tono of ["piedra", "niebla"]) if (solo !== "grande") { await pasada("light", false, null, tono); for (const a of ACENTOS) await pasada("light", false, a, tono); }
+for (const tono of ["niebla"]) if (solo !== "grande") { await pasada("light", false, null, tono); for (const a of ACENTOS) await pasada("light", false, a, tono); }
 if (solo !== "normal") await pasada("dark", true);
 await b.close(); srv.close();
 
 const linea = (x) => "  · " + x.tipo + ": " + x.donde + (x.texto ? " — " + x.texto : "") + "\n      en " + x.pantallas.slice(0, 4).join(", ") + (x.pantallas.length > 4 ? " y " + (x.pantallas.length - 4) + " más" : "");
 const porTipo = (m) => [...m.values()].reduce((a, x) => ((a[x.tipo] = (a[x.tipo] || 0) + 1), a), {});
-console.log("Auditoría de accesibilidad · " + motor + " · 390×844 · claro, piedra, niebla y oscuro · texto normal y grande");
+console.log("Auditoría de accesibilidad · " + motor + " · 390×844 · claro, niebla y oscuro · texto normal y grande");
 console.log("Comprobado: " + cuenta.pantallas + " vistas · " + cuenta.nodos + " controles con nombre · " + cuenta.focos + " pasos de foco");
 console.log("Incumplimientos: " + fallos.size + (fallos.size ? " " + JSON.stringify(porTipo(fallos)) : ""));
 for (const x of fallos.values()) console.log(linea(x));

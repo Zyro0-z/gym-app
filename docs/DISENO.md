@@ -107,11 +107,15 @@ Elevación en oscuro por tono: fondo `#000` → celda `#1C1C1E` → control `#2C
 en oscuro. En claro, las hojas llevan una sombra suave y ningún borde. Nunca se combinan borde y
 sombra.
 
-**Tonos suaves** (Ajustes › Apariencia › Piedra / Niebla). Son el tema claro (`data-theme="light"`) con
-`data-tono` en la raíz: superficies sin blanco puro (Piedra, gris cálido `#E5E3DF`/`#F1EFEC`; Niebla, gris
-azulado `#E3E7EC`/`#EFF2F5`), textos, estados y colores de rutina reajustados a AA, y la barra de estado
-del color del fondo. La tinta del acento se oscurece al aplicarse (`tintaEnTono`, en `tema.js`) para
-llegar a 4,5:1 sobre esas superficies. El mapa corporal no cambia.
+**Niebla** (Ajustes › Apariencia). Es el tema claro (`data-theme="light"`) con `data-tono="niebla"` en la
+raíz: superficies gris azulado sin blanco puro (`#E3E7EC`/`#EFF2F5`), textos, estados y colores de rutina
+reajustados a AA, y la barra de estado del color del fondo. La tinta del acento se oscurece al aplicarse
+(`tintaEnTono`, en `tema.js`) para llegar a 4,5:1 sobre esas superficies. El mapa corporal no cambia.
+Piedra se retiró: quien lo tuviera pasa a Niebla.
+
+La etiqueta `theme-color` la crea el script en línea de `index.html` con el color del tema ya elegido (no
+hay una fija en el HTML) y `tema.js` la sustituye por otra nueva en cada cambio: Safari en pantalla de inicio
+pinta la barra de estado con la primera que lee y no siempre atiende a cambios de `content`.
 
 **Acentos** (Ajustes › Apariencia). Se aplican con `data-accent` en la raíz.
 

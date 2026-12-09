@@ -2,9 +2,8 @@
 <html lang="es" data-theme="light" data-accent="azul">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-J746wfWPftDGnZl71gWnpnTLDWFk+nBdEqN0e0ODS9k='; style-src 'self'; img-src 'self' data: blob:; worker-src 'self'; connect-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-SMr95zfNK6mYf2YnQtO6d9OKdJBlQWowTXSe5HNSYvU='; style-src 'self'; img-src 'self' data: blob:; worker-src 'self'; connect-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#F4F5F8">
 <meta name="color-scheme" content="light dark">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -23,10 +22,11 @@
 (function () { var p = {}; try { p = JSON.parse(localStorage.getItem("gym-apariencia") || "{}"); } catch (e) {}
   var t = p.tema || "auto", o = t === "oscuro" || (t === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
   var r = document.documentElement; r.dataset.theme = o ? "dark" : "light"; r.dataset.accent = p.acento || "azul";
-  if (!o && (t === "piedra" || t === "niebla")) r.dataset.tono = t;
+  if (!o && (t === "niebla" || t === "piedra")) r.dataset.tono = "niebla";
   if (p.pal) { var q = p.pal[o ? "d" : "l"]; r.style.setProperty("--accent", q[0]); r.style.setProperty("--accent-ink", q[1]); }
   if (p.tinta && r.dataset.tono) r.style.setProperty("--accent-ink", p.tinta);
-  document.querySelector('meta[name="theme-color"]').content = o ? "#08090C" : r.dataset.tono && p.fondo || "#F4F5F8"; })();</script>
+  var m = document.createElement("meta"); m.name = "theme-color"; m.content = o ? "#08090C" : r.dataset.tono ? "#E3E7EC" : "#F4F5F8";
+  document.head.appendChild(m); })();</script>
 </head>
 <body>
 <div id="app"></div>

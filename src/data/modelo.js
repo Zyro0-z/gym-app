@@ -78,6 +78,7 @@ export function completarAjustes(a) {
   // Acentos y escalas del mapa retirados: pasan al más parecido que queda
   const ap = out.apariencia, ACENTO_ANTIGUO = { cian: "turquesa", menta: "turquesa", lima: "verde", coral: "naranja", violeta: "morado", marron: "naranja" };
   if (ACENTO_ANTIGUO[ap.acento]) ap.acento = ACENTO_ANTIGUO[ap.acento];
+  if (ap.tema === "piedra") ap.tema = "niebla";
   if (!["termico", "hielo", "acento"].includes(ap.mapa)) ap.mapa = "termico";
   delete ap.mapaA; delete ap.mapaB;
   out.horario = Object.assign({}, b.horario, a.horario || {});
