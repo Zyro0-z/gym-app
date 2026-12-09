@@ -44,19 +44,38 @@ export const NOMBRES_ESCALA = { termico: "Térmico", hielo: "Hielo", acento: "Ac
 /** Los 4 colores del mapa según la preferencia (`mapa`). */
 export const escalaMapa = (p) => ESCALAS_MAPA[p.mapa] || ESCALAS_MAPA.termico;
 
-/** Aplica { tema: "auto" | "claro" | "oscuro", acento, acentoColor, mapa } a la raíz y a la barra de estado. */
+/** Tonos claros suaves: tema claro con otras superficies (tokens.css). `fondo` es el de la barra de estado; `sup`, las superficies
+ *  sobre las que va texto en acento (fondo agrupado, celda, celda secundaria), para oscurecer la tinta hasta 4,5:1. */
+export const TONOS = {
+  piedra: { fondo: "#E5E3DF", sup: ["#E5E3DF", "#F1EFEC", "#DEDBD6"] },
+  niebla: { fondo: "#E3E7EC", sup: ["#E3E7EC", "#EFF2F5", "#DBE0E7"] },
+};
+/** Tinta del acento legible en un tono: también sobre el relleno tenue del acento (pestaña activa, chips). */
+export function tintaEnTono(tinta, acento, tono) {
+  const c = rgb(tinta), sup = TONOS[tono].sup.map(rgb);
+  return hex(ajustar(c, [...sup, mezcla(sup[1], rgb(acento), 0.2)], 4.6, [0, 0, 0]));
+}
+
+/** Aplica { tema: "auto" | "claro" | "piedra" | "niebla" | "oscuro", acento, acentoColor, mapa } a la raíz y a la barra de estado. */
 export function aplicarApariencia(p) {
   pref = Object.assign({}, pref, p);
-  const r = document.documentElement, oscuro = temaEfectivo() === "dark";
+  const r = document.documentElement, oscuro = temaEfectivo() === "dark", tono = TONOS[pref.tema] ? pref.tema : null;
   r.dataset.theme = oscuro ? "dark" : "light";
+  if (tono) r.dataset.tono = tono; else delete r.dataset.tono;
   r.dataset.accent = pref.acento || "azul";
   const calc = acentoCalculado(pref), pal = calc ? paletaDe(calc) : null;
+  r.style.removeProperty("--accent"); r.style.removeProperty("--accent-ink");
   if (pal) { const [a, t] = oscuro ? pal.d : pal.l; r.style.setProperty("--accent", a); r.style.setProperty("--accent-ink", t); }
-  else { r.style.removeProperty("--accent"); r.style.removeProperty("--accent-ink"); }
+  let tinta = null;
+  if (tono) {
+    const cs = getComputedStyle(r), hexDe = (n) => cs.getPropertyValue(n).trim();
+    const a = hexDe("--accent"), t = hexDe("--accent-ink");
+    if (/^#[0-9a-f]{6}$/i.test(a) && /^#[0-9a-f]{6}$/i.test(t)) { tinta = tintaEnTono(t, a, tono); r.style.setProperty("--accent-ink", tinta); }
+  }
   escalaMapa(pref).forEach((c, i) => r.style.setProperty("--mapa-" + (i + 1), c));
-  const fondo = oscuro ? "#08090C" : "#F4F5F8";
+  const fondo = oscuro ? "#08090C" : tono ? TONOS[tono].fondo : "#F4F5F8";
   for (const m of document.querySelectorAll('meta[name="theme-color"]')) m.content = fondo;
-  try { localStorage.setItem(CLAVE, JSON.stringify({ tema: pref.tema, acento: pref.acento, acentoColor: pref.acentoColor, mapa: pref.mapa, pal })); } catch (e) {}
+  try { localStorage.setItem(CLAVE, JSON.stringify({ tema: pref.tema, acento: pref.acento, acentoColor: pref.acentoColor, mapa: pref.mapa, pal, tinta, fondo })); } catch (e) {}
   if (alCambiar) alCambiar();
 }
 

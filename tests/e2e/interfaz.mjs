@@ -52,6 +52,18 @@ await p.evaluate(() => window.__gym.store.guardarAjustes((a) => { a.apariencia.t
 assert.equal(await color(), "#F4F5F8", "tema manual claro");
 await p.evaluate(() => window.__gym.store.guardarAjustes((a) => { a.apariencia.tema = "oscuro"; }, { analitico: false })); await p.waitForTimeout(200);
 assert.equal(await color(), "#08090C", "tema manual oscuro");
+for (const [tono, fondo] of [["piedra", "#E5E3DF"], ["niebla", "#E3E7EC"]]) {
+  await p.evaluate((t) => window.__gym.store.guardarAjustes((a) => { a.apariencia.tema = t; }, { analitico: false }), tono); await p.waitForTimeout(200);
+  assert.equal(await color(), fondo, "theme-color del tono " + tono);
+  const r = await p.evaluate(() => ({ theme: document.documentElement.dataset.theme, tono: document.documentElement.dataset.tono, bg: getComputedStyle(document.body).backgroundColor }));
+  assert.equal(r.theme, "light", tono + " es un tema claro"); assert.equal(r.tono, tono);
+  await p.reload(); await p.waitForFunction(() => window.__gym);
+  assert.equal(await p.evaluate(() => document.documentElement.dataset.tono), tono, tono + " persiste al recargar");
+  assert.equal(await color(), fondo, "theme-color de " + tono + " antes del primer pintado");
+}
+await p.evaluate(() => window.__gym.store.guardarAjustes((a) => { a.apariencia.tema = "claro"; }, { analitico: false })); await p.waitForTimeout(200);
+assert.equal(await p.evaluate(() => document.documentElement.dataset.tono), undefined, "volver a claro quita el tono");
+assert.equal(await color(), "#F4F5F8");
 
 console.log(motor, "errores:", errores.length ? errores : "ninguno");
 await b.close(); srv.close();

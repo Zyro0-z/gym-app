@@ -55,7 +55,7 @@ function recorrido(ids) {
 const ACENTOS = ["azul", "indigo", "marino", "turquesa", "verde", "oro", "naranja", "rojo", "rosa", "fucsia", "morado", "grafito"];
 const PANTALLAS_ACENTO = new Set(["hoy", "progreso-resumen", "historial", "apariencia"]);
 
-async function pasada(tema, grande, acento = null) {
+async function pasada(tema, grande, acento = null, tono = null) {
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, colorScheme: tema, hasTouch: true, isMobile: motor === "chromium" });
   const p = await ctx.newPage();
   const errores = [];
@@ -72,7 +72,7 @@ async function pasada(tema, grande, acento = null) {
   await p.waitForFunction(() => window.__gym);
   await p.evaluate(async (t) => { const g = window.__gym; await g.store.importar(g.store.leerCopia(t)); }, datos);
   await p.reload(); await p.waitForFunction(() => window.__gym); await p.waitForTimeout(1200);
-  if (acento) { await p.evaluate(async (a) => { await window.__gym.store.guardarAjustes((x) => { x.apariencia.acento = a; }, { analitico: false }); }, acento); await p.waitForTimeout(500); }
+  if (acento || tono) { await p.evaluate(async ([a, t]) => { await window.__gym.store.guardarAjustes((x) => { if (a) x.apariencia.acento = a; if (t) x.apariencia.tema = t; }, { analitico: false }); }, [acento, tono]); await p.waitForTimeout(500); }
   const ids = await p.evaluate(() => {
     const g = window.__gym, A = g.store.analisis(), e = g.store.estado;
     return { ej: A.ejercicios[0] && A.ejercicios[0].k, ses: e.sesiones[0] && e.sesiones[0].id, rut: e.rutinas[0] && e.rutinas[0].id, cat: e.catalogo[0] && e.catalogo[0].id, grupo: e.ajustes.grupos[0].nombre };
@@ -89,9 +89,9 @@ async function pasada(tema, grande, acento = null) {
     if (acento && !PANTALLAS_ACENTO.has(nombre)) continue;
     const marca = await p.evaluate(() => performance.now());
     await abrir(g); await p.waitForTimeout(900);
-    const id = tema + (grande ? "-grande" : "") + (acento ? " · acento " + acento : "") + " · " + nombre;
+    const id = (tono || tema) + (grande ? "-grande" : "") + (acento ? " · acento " + acento : "") + " · " + nombre;
     cuenta.pantallas++;
-    if (fotos) await p.screenshot({ path: `${fotos}/${motor}-${tema}${grande ? "-grande" : ""}-${nombre}.png` });
+    if (fotos) await p.screenshot({ path: `${fotos}/${motor}-${tono || tema}${grande ? "-grande" : ""}-${nombre}.png` });
     if (grande) {
       for (const x of await p.evaluate(auditarGrande)) anotar(x.grave ? fallos : avisos, id, x);
       continue;
@@ -101,7 +101,7 @@ async function pasada(tema, grande, acento = null) {
     const cambios = await p.evaluate((m) => window.__cambios.filter((c) => c.t >= m), marca);
     const total = cambios.reduce((a, c) => a + c.v, 0);
     if (total > 0.01) anotar(fallos, id, { tipo: "salto de layout", donde: [...new Set(cambios.flatMap((c) => c.src))].join(", "), texto: "CLS " + total.toFixed(3) });
-    if (tema !== "light" || acento) continue;
+    if (tema !== "light" || acento || tono) continue;
     // Nombres accesibles (árbol de accesibilidad de Chromium)
     if (cdp) {
       const { nodes } = await cdp.send("Accessibility.getFullAXTree");
@@ -140,12 +140,13 @@ for (const tema of ["light", "dark"]) {
   if (solo !== "grande") for (const a of ACENTOS) await pasada(tema, false, a);
   if (solo !== "normal" && tema === "light") await pasada(tema, true);
 }
+for (const tono of ["piedra", "niebla"]) if (solo !== "grande") { await pasada("light", false, null, tono); for (const a of ACENTOS) await pasada("light", false, a, tono); }
 if (solo !== "normal") await pasada("dark", true);
 await b.close(); srv.close();
 
 const linea = (x) => "  · " + x.tipo + ": " + x.donde + (x.texto ? " — " + x.texto : "") + "\n      en " + x.pantallas.slice(0, 4).join(", ") + (x.pantallas.length > 4 ? " y " + (x.pantallas.length - 4) + " más" : "");
 const porTipo = (m) => [...m.values()].reduce((a, x) => ((a[x.tipo] = (a[x.tipo] || 0) + 1), a), {});
-console.log("Auditoría de accesibilidad · " + motor + " · 390×844 · claro y oscuro · texto normal y grande");
+console.log("Auditoría de accesibilidad · " + motor + " · 390×844 · claro, piedra, niebla y oscuro · texto normal y grande");
 console.log("Comprobado: " + cuenta.pantallas + " vistas · " + cuenta.nodos + " controles con nombre · " + cuenta.focos + " pasos de foco");
 console.log("Incumplimientos: " + fallos.size + (fallos.size ? " " + JSON.stringify(porTipo(fallos)) : ""));
 for (const x of fallos.values()) console.log(linea(x));

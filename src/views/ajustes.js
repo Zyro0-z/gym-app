@@ -17,7 +17,7 @@ export function vistaAjustes(_p, app) {
       const est = store.estado, ec = store.estadoCopia();
       let problemas = 0;
       try { problemas = store.analisis().calidad.problemas; } catch (e) {}
-      const ap = est.ajustes.apariencia || {}, TNOM = { auto: "Automático", claro: "Claro", oscuro: "Oscuro" }, ANOM = Object.fromEntries(ACENTOS);
+      const ap = est.ajustes.apariencia || {}, TNOM = { auto: "Automático", claro: "Claro", piedra: "Piedra", niebla: "Niebla", oscuro: "Oscuro" }, ANOM = Object.fromEntries(ACENTOS);
       let diasEnt = 0;
       try { const H = store.analisis().C.horario; diasEnt = [1, 2, 3, 4, 5, 6, 7].filter((d) => { const r = H.get(d); return r && canon(r) !== "descanso"; }).length; } catch (e) {}
       const pes = est.pesajes.length ? est.pesajes.slice().sort((a, b) => (a.fecha < b.fecha ? 1 : -1))[0] : null;
@@ -47,7 +47,7 @@ export function vistaAjustes(_p, app) {
   };
 }
 
-const TEMAS = [{ valor: "auto", texto: "Automático" }, { valor: "claro", texto: "Claro" }, { valor: "oscuro", texto: "Oscuro" }];
+const TEMAS = [{ valor: "auto", texto: "Auto" }, { valor: "claro", texto: "Claro" }, { valor: "piedra", texto: "Piedra" }, { valor: "niebla", texto: "Niebla" }, { valor: "oscuro", texto: "Oscuro" }];
 const ACENTOS = [["azul", "Azul"], ["indigo", "Índigo"], ["marino", "Marino"], ["turquesa", "Turquesa"], ["verde", "Verde"], ["oro", "Oro"],
   ["naranja", "Naranja"], ["rojo", "Rojo"], ["rosa", "Rosa"], ["fucsia", "Fucsia"], ["morado", "Morado"], ["grafito", "Grafito"]];
 const COLOR_ACENTO = {
