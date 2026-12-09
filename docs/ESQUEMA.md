@@ -117,7 +117,7 @@ opcionales; `id` único. Campo opcional de la copia (`molestias`): una copia sin
 ```js
 {
   version: 2,
-  apariencia: { tema: "auto" | "claro" | "piedra" | "niebla" | "oscuro", acento: "azul", haptica: true },
+  apariencia: { tema: "auto" | "claro" | "niebla" | "oscuro", acento: "azul", haptica: true },
   entreno: {
     descanso: 90, presets: [30, 60, 90, 120, 180], pasoPeso: 2.5, sonido: true,
     pantallaEncendida: true,            // Wake Lock durante el entreno

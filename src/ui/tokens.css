@@ -136,15 +136,7 @@
 /* En oscuro, las celdas de una hoja suben un nivel (la hoja ya es #1C1C1E) */
 :root[data-theme="dark"] .hoja { --cell: #191D27; --cell-2: #232836; --cell-pressed: #2E3547; }
 
-/* ── tonos claros suaves (Ajustes › Apariencia): sobre el claro, sin blanco puro. Contraste AA como el claro ── */
-:root[data-tono="piedra"] {
-  --bg: #F1EFEC; --bg-grouped: #E5E3DF; --cell: #F1EFEC; --cell-2: #DEDBD6; --cell-pressed: #D3D0CA;
-  --label: #262523; --label-2: #5E5A54; --label-3: #ADA9A2; --label-icono: #75716B;
-  --separator: rgba(50, 45, 40, .18); --bar-bg: rgba(234, 232, 228, .94); --sheet-bg: #E5E3DF;
-  --seg-pill: #F7F6F4; --chevron: #B3AFA8; --tab-off: #5F5B55; --alert-bg: rgba(234, 232, 228, .94);
-  --ok: #24873C; --warn: #AD6500; --bad: #D93229; --ok-ink: #1A602B; --warn-ink: #7A4700; --bad-ink: #9B241E;
-  --ruta-0: #1457A2; --ruta-1: #0D652A; --ruta-2: #894511; --ruta-3: #A41449; --ruta-4: #7D1FC0; --ruta-5: #0C6162; --ruta-6: #72530E; --ruta-7: #A61A15;
-}
+/* ── Niebla (Ajustes › Apariencia): el claro con superficies gris azulado, sin blanco puro. Contraste AA como el claro ── */
 :root[data-tono="niebla"] {
   --bg: #EFF2F5; --bg-grouped: #E3E7EC; --cell: #EFF2F5; --cell-2: #DBE0E7; --cell-pressed: #CFD5DD;
   --label: #1F242B; --label-2: #58606C; --label-3: #A9B0BA; --label-icono: #6C747E;
