@@ -3,7 +3,9 @@
 ## 1. Restricciones
 
 - PWA estática: HTML, CSS y JS vanilla con módulos ES, sin build, sin dependencias en tiempo de
-  ejecución, sin CDNs ni red, y sin analítica. Se publica en GitHub Pages desde `main`.
+  ejecución, sin CDNs, y sin analítica. La única conexión es opcional: el puente con el Dashboard habla con
+  `api.github.com` (único origen extra de `connect-src`; el service worker no toca peticiones de otro origen).
+  Se publica en GitHub Pages desde `main`.
 - Los datos viven solo en el dispositivo, en IndexedDB. Ninguna migración destruye datos: antes de
   cambiar de esquema se guarda una copia íntegra.
 - La lógica de cálculo tiene que dar los mismos resultados que el dashboard anterior. Lo garantiza un
@@ -88,6 +90,7 @@ src/
     csv.js            CSV con BOM, «;» y coma decimal (series, pesajes)
     estadistica.js    media, mediana, rangos, Spearman, media con IC 95 % (solo la usan las pruebas)
     tarjeta.js        datos de la tarjeta de sesión (el dibujo está en ui/tarjeta.js)
+    puente.js         resumen para el Dashboard (contrato v1): últimas 60 sesiones, solo totales; reutiliza volumen y prsDelDia
   worker/analisis.js  analizar en un Worker de módulo
   data/
     db.js             IndexedDB versionada (onupgradeneeded) y transacciones
@@ -95,6 +98,8 @@ src/
     esquema.js        validación de copias (docs/ESQUEMA.md)
     repos.js          cargar (migrando o rescatando), guardar, importar y restaurar con respaldo
     espejo.js         réplica en localStorage del borrador
+    puente.js         cliente de la API de contenidos de GitHub (gym/resumen.json) y cola de subidas; el token vive en kv.puente,
+                      aparte de los datos: no entra en copias, copias internas ni estado
   ui/
     tokens.css, base.css, componentes.css, analisis.css (bandas, miniaturas, tarjeta)
     dom.js, iconos.js, navegacion.js, controles.js, calor.js
@@ -106,7 +111,7 @@ src/
     tema.js, textos.js, teclado.js, haptica.js, sonido.js, version.js
   views/
     indice.js         pestañas, rutas y vistas que necesitan el análisis
-    hoy.js, progreso.js, historial.js, ajustes.js, ejercicio.js, musculos.js, datos.js, pesaje.js, selector.js, guia.js
+    hoy.js, progreso.js, historial.js, ajustes.js, ejercicio.js, musculos.js, datos.js, puente.js, pesaje.js, selector.js, guia.js
     entreno.js        API del entrenamiento; las piezas, en entreno/:
       estado.js         estado compartido (E.app, E.M) y utilidades
       pantalla.js       modal a pantalla completa, barra minimizada, Wake Lock, guardado, cabecera

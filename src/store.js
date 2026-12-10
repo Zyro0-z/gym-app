@@ -14,6 +14,8 @@ import { modeloSinEjercicio, borradorSin, modeloConEjerciciosUnidos } from "./co
 import { analizar } from "./core/analisis.js";
 import { rehidratar } from "./core/rehidratar.js";
 import { hoyISO } from "./core/fechas.js";
+import { resumenDashboard } from "./core/puente.js";
+import { crearCliente, crearCola } from "./data/puente.js";
 
 const copiar = (x) => (x === undefined ? x : JSON.parse(JSON.stringify(x)));
 
@@ -74,6 +76,18 @@ export function crearStore({ reloj = () => new Date(), usarWorker = true } = {})
     poner(analizar(m, hoy), v, hoy);
   }
 
+  // Puente con el Dashboard: el resumen sale del análisis; si el Worker no responde en 10 s, la subida queda pendiente
+  const puente = crearCola({
+    cliente: crearCliente(), leer: repos.leerPuente, escribir: repos.guardarPuente, avisar: () => avisar("puente"), ahora: () => reloj(),
+    generar: async () => {
+      let t;
+      const A = await Promise.race([store.analisisFresco(), new Promise((_, no) => { t = setTimeout(() => no(new Error("El análisis tarda demasiado; se reintentará.")), 10000); })]);
+      clearTimeout(t);
+      return JSON.stringify(resumenDashboard(A, reloj().toISOString()), null, 1);
+    },
+  });
+  const marcarPuente = () => { try { puente.marcar(); } catch (e) { /* el puente nunca afecta al guardado */ } };
+
   const store = {
     get estado() { return estado; },
     hoy: () => hoyISO(reloj()),
@@ -101,7 +115,7 @@ export function crearStore({ reloj = () => new Date(), usarWorker = true } = {})
       await repos.guardarSesion(s);
       const i = estado.sesiones.findIndex((x) => x.id === s.id);
       if (i >= 0) estado.sesiones[i] = copiar(s); else estado.sesiones.push(copiar(s));
-      cambio("sesiones");
+      cambio("sesiones"); marcarPuente();
       // Copia interna cada N sesiones nuevas (si falla, la sesión ya está guardada)
       if (i < 0) try {
         const n = await repos.contarSesionNueva(), cada = (estado.ajustes.copiasInternas && estado.ajustes.copiasInternas.cada) || 5;
@@ -112,12 +126,12 @@ export function crearStore({ reloj = () => new Date(), usarWorker = true } = {})
     async restaurarSesion(s) {
       await repos.guardarSesion(s);
       estado.sesiones = estado.sesiones.filter((x) => x.id !== s.id).concat([copiar(s)]);
-      cambio("sesiones");
+      cambio("sesiones"); marcarPuente();
     },
     async borrarSesion(id) {
       await repos.borrarSesion(id);
       estado.sesiones = estado.sesiones.filter((x) => x.id !== id);
-      cambio("sesiones");
+      cambio("sesiones"); marcarPuente();
     },
     async guardarPesajes(p) { await repos.guardarPesajes(p); estado.pesajes = copiar(p); cambio("pesajes"); },
     async guardarMedidas(m) { await repos.guardarMedidas(m); estado.medidas = copiar(m); cambio("medidas", false); },
@@ -138,7 +152,7 @@ export function crearStore({ reloj = () => new Date(), usarWorker = true } = {})
       await repos.reemplazarTodo(m, estado, motivo);
       await store.guardarBorrador(borrador);
       estado = Object.assign({}, estado, { sesiones: copiar(m.sesiones), catalogo: copiar(m.catalogo), rutinas: copiar(m.rutinas), pesajes: copiar(m.pesajes), medidas: copiar(m.medidas || []), molestias: copiar(m.molestias || []), ajustes: copiar(m.ajustes) });
-      cambio("todo");
+      cambio("todo"); marcarPuente();
     },
     /** Deja la app sin sesiones, pesajes, medidas, rutinas ni borrador. Conserva ajustes y catálogo; antes guarda una copia interna. */
     async borrarTodo() {
@@ -164,6 +178,13 @@ export function crearStore({ reloj = () => new Date(), usarWorker = true } = {})
       if (!r) throw new Error("La copia ya no existe.");
       await store.importar(store.leerCopia(JSON.stringify(r)), "restaurar");
     },
+    // ── puente con el Dashboard (el token vive aparte de los datos y no sale de aquí) ──
+    /** { conectado, ultima, pendiente, error, subiendo }: sin el token. */
+    puenteEstado: () => puente.estado(),
+    /** Lee el estado guardado y, si quedó algo pendiente, programa la subida (al arrancar y al volver a la app). */
+    reanudarPuente: () => puente.reanudar(),
+    conectarPuente: (token) => puente.conectar(token),
+    desconectarPuente: () => puente.desconectar(),
     estadoAlmacen: () => repos.estadoAlmacen(),
     pedirPersistencia: () => repos.pedirPersistencia(),
   };

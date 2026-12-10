@@ -127,6 +127,18 @@ export function porEjercicio(C, TODAS) {
   return lista;
 }
 
+/** Récords de un día: ejercicios cuyo mejor e1RM o mayor peso (de todo el historial) se hizo ese día. Para la última sesión son los «récords nuevos». */
+export function prsDelDia(EJERCICIOS, dia) {
+  const out = [];
+  for (const e of EJERCICIOS) {
+    if (!e.rmMax || !e.rmMax.dia) continue;
+    const esRM = e.rmMax.dia === dia;
+    const esPeso = e.pesoMax && e.pesoMax.dia === dia;
+    if (esRM || esPeso) out.push({ e, peso: esPeso ? e.pesoMax.st.peso : null, rm: esRM ? e.rmMax.st.oneRM : null, reps: e.rmMax.st.reps });
+  }
+  return out;
+}
+
 /**
  * Empareja cada serie de hoy con la de la vez anterior del mismo tipo: calentamientos con calentamientos y series de
  * trabajo con series de trabajo, en orden. Devuelve un array del largo de `actuales` (null donde no hay pareja).

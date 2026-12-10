@@ -6,6 +6,7 @@ import { exito } from "../ui/haptica.js";
 import { fmt, plural } from "../core/formato.js";
 import { fechaCorta, capital } from "../ui/textos.js";
 import { csvSeries, csvPesajes } from "../core/csv.js";
+import { celdaPuente } from "./puente.js";
 
 /** Guarda un archivo: hoja Compartir (en iPhone, «Guardar en Archivos») o descarga. false si se cancela o falla. */
 export async function guardarArchivo(app, texto, nombre, tipo) {
@@ -111,6 +112,7 @@ export function vistaDatos(_p, app) {
             valor: ec.avisar ? h("span", { class: "chip bad" }, h("span", { class: "punto" }), "Pendiente") : null }),
           celda({ icono: "descargar", colorIcono: "var(--g-verde)", titulo: "Importar copia", estilo: "accion", alPulsar: () => importarCopia(app) }),
         ], { iconos: true })),
+        seccion({ cab: "Dashboard", pie: "Opcional: sube a tu repositorio dashboard-data un resumen de tus últimas sesiones al terminar cada entreno." }, lista([celdaPuente(app)], { iconos: true })),
         seccion({ cab: "Copias internas", pie: "Se guardan solas en este iPhone cada " + plural(cada, "sesión nueva", "sesiones nuevas") + " y antes de importar o restaurar; se conservan las 3 últimas. No sustituyen a la copia en Archivos: si se borran los datos de la app, se borran con ellas." },
           lista([
             ...(internas === null ? [celda({ titulo: "Cargando…" })] : !internas.length ? [celda({ titulo: "Aún no hay copias internas" })]
@@ -134,7 +136,7 @@ export function vistaDatos(_p, app) {
           celda({ titulo: "Borrar historial (conserva rutinas y tablas)", estilo: "destructiva", alPulsar: async () => { if (await borrarHistorial(app)) recargar(); } }),
           celda({ titulo: "Borrar todos los datos", estilo: "destructiva", alPulsar: async () => { if (await borrarTodo(app)) recargar(); } }),
         ])),
-        seccion({ cab: "Sincronización", pie: "Los datos viven solo en este iPhone. Para pasarlos a otro dispositivo, importa allí una copia guardada en Archivos." }),
+        seccion({ cab: "Sincronización", pie: "Los datos viven solo en este iPhone (salvo el resumen del Dashboard, si lo conectas). Para pasarlos a otro dispositivo, importa allí una copia guardada en Archivos." }),
       );
     },
   };

@@ -1,6 +1,6 @@
 // Punto de entrada del análisis: modelo + fecha de hoy → todo lo que enseñan las pantallas.
 import { crearContexto } from "./contexto.js";
-import { leerSesiones, todasLasSeries, porEjercicio } from "./sesiones.js";
+import { leerSesiones, todasLasSeries, porEjercicio, prsDelDia } from "./sesiones.js";
 import { diagnosticar } from "./estancamiento.js";
 import { evaluarProgresion, incrementoDe, proximaVez, avisosProgresion } from "./progresion.js";
 import { analizarPeso, resumenPeso } from "./peso.js";
@@ -24,14 +24,7 @@ export function analizar(modelo, hoy) {
   const pesoA = analizarPeso(C);
   const semanas = ultimasSemanas(C, SESIONES);
   const ultima = SESIONES[0] || null;
-  const nuevosPR = [];
-  if (ultima && ultima.dia)
-    for (const e of EJERCICIOS) {
-      if (!e.rmMax || !e.rmMax.dia) continue;
-      const esRM = e.rmMax.dia === ultima.dia;
-      const esPeso = e.pesoMax && e.pesoMax.dia === ultima.dia;
-      if (esRM || esPeso) nuevosPR.push({ e, peso: esPeso ? e.pesoMax.st.peso : null, rm: esRM ? e.rmMax.st.oneRM : null, reps: e.rmMax.st.reps });
-    }
+  const nuevosPR = ultima && ultima.dia ? prsDelDia(EJERCICIOS, ultima.dia) : [];
   return {
     hoy, C, sesiones: SESIONES, series: TODAS, ejercicios: EJERCICIOS, diagnostico, progresion, progresionDe,
     incrementoDe: (p) => incrementoDe(C, SESIONES, p), proximaVez: (p) => proximaVez(C, SESIONES, p), avisosProgresion,
