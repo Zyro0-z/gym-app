@@ -596,7 +596,7 @@ sesión» en rojo con una confirmación.
 | Decisión | Por qué |
 |---|---|
 | Ajustes guarda al momento, sin botón «Guardar» | Es el patrón de Ajustes de iOS. Solo las altas (rutina, grupo, fase, bloque) y los nombres usan una hoja o un botón explícito, porque crean algo nuevo. |
-| Raíz de Ajustes en cuatro grupos (entrenar, planificar, aspecto, datos) | Las HIG piden listas agrupadas por tarea. Los avisos aparecen como chip rojo en la celda afectada («Copia pendiente», «N avisos»), no como insignia en otra parte. |
+| Raíz de Ajustes en cuatro grupos (entrenar, planificar, aspecto, datos) | Las HIG piden listas agrupadas por tarea. Los avisos aparecen como chip rojo en la celda afectada («N avisos»), no como insignia en otra parte. |
 | Cambiar el nombre de un ejercicio o rutina reescribe las sesiones | El análisis agrupa por nombre canónico; sin reescribir, el historial quedaría partido en dos. Se pide confirmación con el número de sesiones afectadas. Si el nombre nuevo ya existe, se ofrece unirlos. |
 | Un ejercicio con sesiones no se puede borrar | Borrarlo dejaría series huérfanas. El pie explica cómo unirlo con otro. |
 | Reordenar con asa y arrastre; quitar deslizando | Igual que las listas editables de iOS. El asa ocupa 44 pt y tiene `touch-action: none` para que el desplazamiento de la página no interfiera. |

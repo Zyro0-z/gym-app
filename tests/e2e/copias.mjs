@@ -37,15 +37,6 @@ r = await respaldos();
 assert.deepEqual(r.map((x) => [x.clave, x.sesiones]), [["respaldo-auto-1", 20], ["respaldo-auto-2", 15], ["respaldo-auto-3", 10]], "se conservan las 3 últimas");
 assert.equal(await p.evaluate(() => window.__gym.store.estado.sesiones.length), 20, "editar una sesión no cuenta como nueva");
 
-paso("Hoy avisa de la copia sin exportar; «Posponer 3 días» la quita");
-await p.locator(".tabbar [data-tab=hoy]").click(); await espera(600);
-const filaCopia = p.locator(".tira-aviso", { hasText: "Copia pendiente" });
-assert.equal(await filaCopia.count(), 1);
-await filaCopia.click(); await espera(400);
-await p.getByRole("button", { name: "Posponer 3 días" }).click(); await espera(500);
-assert.equal(await filaCopia.count(), 0);
-assert.ok(await p.evaluate(() => window.__gym.store.estado.ajustes.avisoCopia.pospuestoHasta));
-
 paso("importar guarda antes los datos en la rotación y en respaldo-importacion");
 const copia = await p.evaluate(() => window.__gym.store.textoCopia());
 await p.evaluate(async (t) => { const s = window.__gym.store; const o = JSON.parse(t); o.sesiones = o.sesiones.slice(0, 2); await s.importar(s.leerCopia(JSON.stringify(o))); }, copia);

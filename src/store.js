@@ -131,7 +131,6 @@ export function crearStore({ reloj = () => new Date(), usarWorker = true } = {})
     textoCopia() { return JSON.stringify(crearCopia(estado, reloj().toISOString()), null, 1); },
     async marcarCopia() { await store.guardarAjustes((a) => { a.copia = { at: reloj().toISOString(), sesiones: estado.sesiones.length }; a.avisoCopia = { pospuestoHasta: null }; }, { analitico: false }); },
     estadoCopia() { const a = estado.ajustes; return estadoCopia(a.copia, estado.sesiones.length, reloj().getTime(), a.avisoCopia && a.avisoCopia.pospuestoHasta); },
-    async posponerAvisoCopia(dias = 3) { await store.guardarAjustes((a) => { a.avisoCopia = { pospuestoHasta: new Date(reloj().getTime() + dias * 864e5).toISOString() }; }, { analitico: false }); },
     /** Lee una copia (lanza Error con el motivo) sin aplicarla. */
     leerCopia(texto) { return leerCopia(texto, { ahora: reloj().toISOString() }); },
     /** Sustituye todo por la copia `m`; los datos actuales quedan en «respaldo-importacion» y en las copias internas. */

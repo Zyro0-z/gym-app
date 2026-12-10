@@ -63,10 +63,10 @@ async function arrancar() {
 
 /** Preferencia de tema de la versión anterior, para conservarla al migrar. */
 
-/** Punto rojo en Ajustes si hay problemas en los datos o toca hacer copia. */
+/** Punto rojo en Ajustes si hay problemas en los datos. */
 function marcarAvisos(nav) {
   let aviso = false;
-  try { aviso = store.estadoCopia().avisar || store.analisis().calidad.problemas > 0; } catch (e) {}
+  try { aviso = store.analisis().calidad.problemas > 0; } catch (e) {}
   nav.marcarPestana("ajustes", aviso);
 }
 

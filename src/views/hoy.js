@@ -10,7 +10,7 @@ import { canon } from "../core/nombres.js";
 import { lineaSesion, sesionesOrdenadas, totalesSesion } from "./comun.js";
 import { empezarEntreno, abrirEntreno, mostrarResumen } from "./entreno.js";
 import { abrirPesaje } from "./pesaje.js";
-import { importarCopia, exportarCopia } from "./datos.js";
+import { importarCopia } from "./datos.js";
 import { nuevaRutina } from "./editores.js";
 import { mostrarInstalar, marcarVisto } from "../ui/instalar.js";
 import { sparkline } from "../ui/graficas.js";
@@ -40,7 +40,7 @@ export function vistaHoy(_p, app) {
         return;
       }
       const A = store.analisis();
-      poner(c, tarjetaHoy(A, est, app), avisoInstalar(def, c), semana(A, est), avisoCopia(app), avisoFatiga(A, app), lineas(A, est, app));
+      poner(c, tarjetaHoy(A, est, app), avisoInstalar(def, c), semana(A, est), avisoFatiga(A, app), lineas(A, est, app));
       if (est.borrador) {
         const t = c.querySelector("[data-reloj-hoy]");
         reloj1 = setInterval(() => { if (t && store.estado.borrador) t.textContent = reloj((Date.now() - store.estado.borrador.inicio) / 1000); }, 1000);
@@ -213,19 +213,6 @@ function avisoInstalar(def, c) {
   return h("div", { class: "seccion" }, avisoCompacto({ icono: "compartir", tono: "accent", titulo: "Añade la app a la pantalla de inicio", etiqueta: "Instalar la app",
     texto: "En Safari: Compartir › Añadir a pantalla de inicio.",
     acciones: [{ texto: "Entendido", alPulsar: () => { marcarVisto(); def.render(c); } }] }));
-}
-
-/** Copia pendiente: una tira compacta; un toque abre «guardar» o «posponer». */
-function avisoCopia(app) {
-  const ec = app.store.estadoCopia();
-  if (!ec.tarjeta) return null;
-  const texto = ec.nunca ? "Sin copia fuera de este iPhone"
-    : ec.nuevas > 5 ? plural(ec.nuevas, "sesión nueva", "sesiones nuevas") + " desde tu última copia"
-    : "Última copia hace " + plural(ec.dias, "día", "días");
-  return h("div", { class: "seccion compacta" }, h("button", { class: "tira-aviso", "aria-label": "Copia de seguridad pendiente. " + texto, onClick: async () => {
-    const r = await app.hojaAcciones({ mensaje: "Copia de seguridad", opciones: [{ texto: "Guardar copia", valor: "guardar" }, { texto: "Posponer 3 días", valor: "posponer" }] });
-    if (r === "guardar") exportarCopia(app); else if (r === "posponer") app.store.posponerAvisoCopia(3);
-  } }, h("span", { class: "ico" }, icono("aviso")), h("span", { class: "txt" }, h("b", null, "Copia pendiente"), h("span", null, texto)), h("span", { class: "acto" }, "Guardar")));
 }
 
 /** Fatiga acumulada: tira compacta; un toque propone una semana de descarga (todos los grupos) o posponer. */
