@@ -2,7 +2,7 @@
 // Uso: node e2e/asignar-musculos.mjs [chromium|webkit]
 import { chromium, webkit } from "playwright";
 import assert from "node:assert/strict";
-import { servir } from "../serve.mjs";
+import { servir, recargar } from "../serve.mjs";
 
 const motor = process.argv[2] || "chromium", nav = { chromium, webkit }[motor];
 const PUERTO = 8798;
@@ -26,7 +26,7 @@ await p.evaluate(async () => {
   await s.guardarCatalogo([ej("pressplano(manc)", "Press Plano (Manc)"), ej("pressinclinado(manc)", "Press Inclinado (Manc)"), ej("raro", "Ejercicio raro")]);
   await s.importar({ sesiones: [ses(1, "pressplano(manc)", "Press Plano (Manc)"), ses(2, "pressinclinado(manc)", "Press Inclinado (Manc)")], catalogo: s.estado.catalogo, rutinas: [], pesajes: [], medidas: [], molestias: [], ajustes: s.estado.ajustes }, "borrar");
 });
-await p.reload(); await p.waitForFunction(() => window.__gym); await espera(800);
+await recargar(p); await p.waitForFunction(() => window.__gym); await espera(800);
 await p.getByRole("tab", { name: /Progreso/ }).click(); await espera();
 await p.getByText("Músculos", { exact: true }).first().click(); await espera();
 await p.getByRole("button", { name: "Músculos", exact: true }).click(); await espera();

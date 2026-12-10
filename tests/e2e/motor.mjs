@@ -2,7 +2,7 @@
 // Uso: node e2e/motor.mjs [chromium|webkit]
 import { chromium, webkit } from "playwright";
 import assert from "node:assert/strict";
-import { servir } from "../serve.mjs";
+import { servir, recargar } from "../serve.mjs";
 
 const motor = process.argv[2] || "chromium", nav = { chromium, webkit }[motor];
 const PUERTO = 8793;
@@ -37,7 +37,7 @@ await p.evaluate(async () => {
       { ejercicioId: "remoconbarra", nombre: "Remo con barra", tipo: "peso", series: [{ peso: 60, reps: 8, tipo: "normal", hecha: true }] }] });
   }
 });
-await p.reload(); await p.waitForFunction(() => window.__gym); await espera(800);
+await recargar(p); await p.waitForFunction(() => window.__gym); await espera(800);
 
 paso("Series por músculo: principales cuentan 1, secundarios 0,5 y el ejercicio sin músculos se avisa");
 await p.evaluate(() => window.__gym.nav.ir("musculos", { pestana: "progreso" })); await espera(1000);

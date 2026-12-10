@@ -3,7 +3,7 @@
 import { chromium, webkit } from "playwright";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { servir } from "../serve.mjs";
+import { servir, recargar } from "../serve.mjs";
 
 const motor = process.argv[2] || "chromium", nav = { chromium, webkit }[motor];
 let version = null;   // si se fija, el servidor sirve sw.js con otra versión de caché
@@ -59,9 +59,9 @@ assert.equal((await estado()).sesiones.length, 3);
 
 paso("sin conexión: la app arranca desde la caché con los datos");
 await p.evaluate(() => navigator.serviceWorker.ready);
-await p.reload(); await p.waitForFunction(() => window.__gym && navigator.serviceWorker.controller); await espera();
+await recargar(p); await p.waitForFunction(() => window.__gym && navigator.serviceWorker.controller); await espera();
 await ctx.setOffline(true);
-await p.reload(); await p.waitForFunction(() => window.__gym); await espera(800);
+await recargar(p); await p.waitForFunction(() => window.__gym); await espera(800);
 assert.equal((await estado()).sesiones.length, 3);
 await p.locator(".tabbar [data-tab=historial]").click(); await espera(600);
 assert.ok(await p.locator(".pestana.activa .calor button.dia").count(), "el historial se ve sin conexión");

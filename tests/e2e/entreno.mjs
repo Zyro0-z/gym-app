@@ -2,7 +2,7 @@
 // Uso: node e2e/entreno.mjs [chromium|webkit]
 import { chromium, webkit } from "playwright";
 import assert from "node:assert/strict";
-import { servir } from "../serve.mjs";
+import { servir, recargar } from "../serve.mjs";
 
 const motor = process.argv[2] || "chromium", nav = { chromium, webkit }[motor];
 const srv = await servir(8768);
@@ -75,7 +75,7 @@ assert.equal(e.borrador.ejercicios[0].series.filter((s) => s.hecha).length, 2);
 paso("minimizar, recargar y recuperar el entrenamiento");
 await p.getByLabel("Minimizar").click(); await espera(600);
 assert.equal(await p.locator(".barra-entreno:not([hidden])").count(), 1);
-await p.reload(); await p.waitForFunction(() => window.__gym); await espera(800);
+await recargar(p); await p.waitForFunction(() => window.__gym); await espera(800);
 assert.equal(await p.locator(".barra-entreno:not([hidden])").count(), 1, "la barra sobrevive a la recarga");
 await p.locator(".barra-entreno").click(); await espera(700);
 assert.equal(await p.getByLabel("Peso de la serie 1").first().inputValue(), "60,5");

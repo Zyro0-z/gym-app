@@ -2,7 +2,7 @@
 // Uso: node e2e/fatiga.mjs [chromium|webkit]
 import { chromium, webkit } from "playwright";
 import assert from "node:assert/strict";
-import { servir } from "../serve.mjs";
+import { servir, recargar } from "../serve.mjs";
 
 const motor = process.argv[2] || "chromium", nav = { chromium, webkit }[motor];
 const PUERTO = 8811;
@@ -28,7 +28,7 @@ await p.evaluate(async () => {
     await s.guardarSesion({ id: dias[i] + "-x", rutina: "Torso", fecha: dias[i], inicio: "18:00", fin: "19:00", duracion: 60, ejercicios: [
       { ejercicioId: "pressbanca", nombre: "Press banca", tipo: "peso", series: [{ peso: pesos[i], reps: 4, rpe: 9, tipo: "normal", hecha: true }, { peso: pesos[i] - 5, reps: 4, rpe: 8, tipo: "normal", hecha: true }] }] });
 });
-await p.reload(); await p.waitForFunction(() => window.__gym); await espera(900);
+await recargar(p); await p.waitForFunction(() => window.__gym); await espera(900);
 
 paso("Hoy avisa de fatiga acumulada y propone una descarga de 7 días");
 const aviso = p.locator(".tira-aviso", { hasText: "Fatiga acumulada" });
@@ -41,7 +41,7 @@ assert.equal(await aviso.count(), 0, "con la descarga en curso el aviso desapare
 
 paso("señal del día: serie top un 5 % por encima de lo esperado propone los back-offs de hoy");
 await p.evaluate(() => window.__gym.store.guardarAjustes((a) => { a.bloques = []; a.avisoFatiga = { pospuestoHasta: "2026-12-20" }; }));
-await p.reload(); await p.waitForFunction(() => window.__gym); await espera(800);
+await recargar(p); await p.waitForFunction(() => window.__gym); await espera(800);
 await p.getByRole("button", { name: /Empezar/ }).first().click(); await espera(600);
 if (await p.locator(".hoja").count()) { await p.locator(".hoja .celda", { hasText: "Torso" }).click(); await espera(800); }
 const press = p.locator(".modal-completo .ej").nth(0);

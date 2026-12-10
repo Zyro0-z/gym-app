@@ -2,7 +2,7 @@
 // Uso: node e2e/equivalentes.mjs [chromium|webkit]
 import { chromium, webkit } from "playwright";
 import assert from "node:assert/strict";
-import { servir } from "../serve.mjs";
+import { servir, recargar } from "../serve.mjs";
 
 const motor = process.argv[2] || "chromium", nav = { chromium, webkit }[motor];
 const PUERTO = 8797;
@@ -26,7 +26,7 @@ await p.evaluate(async () => {
   await s.guardarRutinas([{ id: "torso", nombre: "Torso", ejercicios: [{ ejercicioId: "pressbanca", series: 3 }] }]);
   await s.guardarAjustes((a) => { a.entreno.descanso = 90; });
 });
-await p.reload(); await p.waitForFunction(() => window.__gym); await espera(800);
+await recargar(p); await p.waitForFunction(() => window.__gym); await espera(800);
 await p.evaluate(() => window.__gym.entreno.empezar("Torso")); await espera(900);
 const press = p.locator(".modal-completo .ej").nth(0);
 

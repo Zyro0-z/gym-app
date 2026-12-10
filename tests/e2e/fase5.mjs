@@ -1,7 +1,7 @@
 // Fase 5: exportación CSV de series. Uso: node e2e/fase5.mjs [chromium|webkit]
 import { chromium, webkit } from "playwright";
 import assert from "node:assert/strict";
-import { servir } from "../serve.mjs";
+import { servir, recargar } from "../serve.mjs";
 
 const motor = process.argv[2] || "chromium", nav = { chromium, webkit }[motor];
 const PUERTO = 8778;
@@ -40,7 +40,7 @@ await p.evaluate(async () => {
       ejercicios: [{ ejercicioId: "pressbanca", nombre: "Press banca", tipo: "peso", series: [serie(kg), serie(kg)] }, { ejercicioId: "remo", nombre: "Remo", tipo: "peso", series: [serie(kg - 20)] }] });
   }
 });
-await p.reload(); await p.waitForFunction(() => window.__gym); await espera(1000);
+await recargar(p); await p.waitForFunction(() => window.__gym); await espera(1000);
 
 paso("Ajustes › Datos: CSV de series");
 await ir("datos", "ajustes");

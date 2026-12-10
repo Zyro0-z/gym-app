@@ -2,7 +2,7 @@
 // Uso: node e2e/sala.mjs [chromium|webkit]
 import { chromium, webkit } from "playwright";
 import assert from "node:assert/strict";
-import { servir } from "../serve.mjs";
+import { servir, recargar } from "../serve.mjs";
 
 const motor = process.argv[2] || "chromium", nav = { chromium, webkit }[motor];
 const PUERTO = 8791;
@@ -32,7 +32,7 @@ await p.evaluate(async () => {
       { ejercicioId: "pressbanca", nombre: "Press banca", tipo: "peso", series: [{ peso: kg, reps: 10, tipo: "normal", hecha: true }, { peso: kg, reps: 10, tipo: "normal", hecha: true }] },
       { ejercicioId: "remoconbarra", nombre: "Remo con barra", tipo: "peso", series: [{ peso: 60, reps: 8, tipo: "normal", hecha: true }] }] });
 });
-await p.reload(); await p.waitForFunction(() => window.__gym); await espera(800);
+await recargar(p); await p.waitForFunction(() => window.__gym); await espera(800);
 
 paso("empezar Torso");
 await p.getByRole("button", { name: /Empezar/ }).first().click(); await espera(600);

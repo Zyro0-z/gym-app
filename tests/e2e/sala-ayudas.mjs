@@ -2,7 +2,7 @@
 // Uso: node e2e/sala-ayudas.mjs [chromium|webkit]
 import { chromium, webkit } from "playwright";
 import assert from "node:assert/strict";
-import { servir } from "../serve.mjs";
+import { servir, recargar } from "../serve.mjs";
 
 const motor = process.argv[2] || "chromium", nav = { chromium, webkit }[motor];
 const PUERTO = 8802;
@@ -29,7 +29,7 @@ await p.evaluate(async () => {
       { ejercicioId: "pressbanca", nombre: "Press banca", tipo: "peso", series: [0, 1, 2].map(() => ({ peso: 90, reps: 8, rpe: 8, tipo: "normal", hecha: true })) },
       { ejercicioId: "remoconbarra", nombre: "Remo con barra", tipo: "peso", series: [{ peso: 40, reps: 10, tipo: "calentamiento", hecha: true }, { peso: 60, reps: 8, tipo: "normal", hecha: true }, { peso: 62.5, reps: 7, tipo: "normal", hecha: true }] }] });
 });
-await p.reload(); await p.waitForFunction(() => window.__gym); await espera(800);
+await recargar(p); await p.waitForFunction(() => window.__gym); await espera(800);
 
 const empezar = async () => {
   await p.getByRole("button", { name: /Empezar/ }).first().click(); await espera(600);
@@ -65,7 +65,7 @@ assert.equal(await press.locator(".chip-sugerencia").count(), 0, "con las series
 
 paso("semana de descarga: sin «Próxima vez» ni petición de subir, solo mantener");
 await p.evaluate(async () => { await window.__gym.store.guardarBorrador(null); await window.__gym.store.guardarAjustes((a) => { a.bloques = [{ inicio: "2026-11-16", fin: "2026-11-22", tipo: "Deload", grupos: [] }]; }); });
-await p.reload(); await p.waitForFunction(() => window.__gym); await espera(800);
+await recargar(p); await p.waitForFunction(() => window.__gym); await espera(800);
 await empezar();
 const press2 = p.locator(".modal-completo .ej").nth(0);
 assert.ok(!/Próxima vez/.test(await press2.locator(".ej-info").innerText()), "sin «Próxima vez» en descarga");
@@ -75,7 +75,7 @@ assert.match(await sug.innerText(), /90/);
 assert.match(await sug.getAttribute("aria-label"), /descarga/i);
 
 paso("el ✓ guarda el RPE objetivo sin abrir la tira; «Editar objetivo» cambia series y RPE en la sesión y en la rutina");
-await p.evaluate(() => window.__gym.store.guardarBorrador(null)); await p.reload(); await p.waitForFunction(() => window.__gym); await espera(800);
+await p.evaluate(() => window.__gym.store.guardarBorrador(null)); await recargar(p); await p.waitForFunction(() => window.__gym); await espera(800);
 await empezar();
 const press3 = p.locator(".modal-completo .ej").nth(0);
 await press3.getByLabel("Repeticiones de la serie 1").fill("8"); await press3.getByLabel("Peso de la serie 1").fill("80");

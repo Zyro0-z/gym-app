@@ -2,7 +2,7 @@
 // theme-color en vivo. Uso: node e2e/interfaz.mjs [chromium|webkit]
 import { chromium, webkit } from "playwright";
 import assert from "node:assert/strict";
-import { servir } from "../serve.mjs";
+import { servir, recargar } from "../serve.mjs";
 
 const motor = process.argv[2] || "chromium", nav = { chromium, webkit }[motor];
 const srv = await servir(8774);
@@ -57,7 +57,7 @@ for (const [tono, fondo] of [["niebla", "#E3E7EC"]]) {
   assert.equal(await color(), fondo, "theme-color del tono " + tono);
   const r = await p.evaluate(() => ({ theme: document.documentElement.dataset.theme, tono: document.documentElement.dataset.tono, bg: getComputedStyle(document.body).backgroundColor }));
   assert.equal(r.theme, "light", tono + " es un tema claro"); assert.equal(r.tono, tono);
-  await p.reload(); await p.waitForFunction(() => window.__gym);
+  await recargar(p); await p.waitForFunction(() => window.__gym);
   assert.equal(await p.evaluate(() => document.documentElement.dataset.tono), tono, tono + " persiste al recargar");
   assert.equal(await color(), fondo, "theme-color de " + tono + " antes del primer pintado");
 }

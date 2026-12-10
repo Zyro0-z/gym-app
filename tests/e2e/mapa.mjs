@@ -2,7 +2,7 @@
 // Uso: node e2e/mapa.mjs [chromium|webkit]
 import { chromium, webkit } from "playwright";
 import assert from "node:assert/strict";
-import { servir } from "../serve.mjs";
+import { servir, recargar } from "../serve.mjs";
 
 const motor = process.argv[2] || "chromium", nav = { chromium, webkit }[motor];
 const PUERTO = 8803;
@@ -27,7 +27,7 @@ await p.evaluate(async () => {
     { ejercicioId: "remoconbarra", nombre: "Remo con barra", tipo: "peso", series: [0, 1, 2, 3].map(() => ({ peso: 60, reps: 8, tipo: "normal", hecha: true })) }] });
   localStorage.setItem("gym-periodo-musculos", "all");
 });
-await p.reload(); await p.waitForFunction(() => window.__gym); await espera(800);
+await recargar(p); await p.waitForFunction(() => window.__gym); await espera(800);
 await p.locator(".tabbar [data-tab=progreso]").click(); await espera(800);
 await p.locator(".pestana.activa .segmentado [role=radio]", { hasText: "Músculos" }).click(); await espera(900);
 await p.locator(".pestana.activa .mapa-filtros button", { hasText: /^Músculos$/ }).click(); await espera(1200);

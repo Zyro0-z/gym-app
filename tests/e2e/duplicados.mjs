@@ -2,7 +2,7 @@
 // Uso: node e2e/duplicados.mjs [chromium|webkit]
 import { chromium, webkit } from "playwright";
 import assert from "node:assert/strict";
-import { servir } from "../serve.mjs";
+import { servir, recargar } from "../serve.mjs";
 
 const motor = process.argv[2] || "chromium", nav = { chromium, webkit }[motor];
 const PUERTO = 8799;
@@ -28,7 +28,7 @@ await p.evaluate(async () => {
   await s.importar({ sesiones: [ses(1, [["pressbanca(barra)", "Press Banca (Barra)"], ["raro", "Ejercicio raro"]]), ses(2, [["raro", "Ejercicio raro"]])], catalogo: cat,
     rutinas: [{ id: "push", nombre: "Push", ejercicios: [{ ejercicioId: "pressbanca(barra)", series: 3 }, { ejercicioId: "raro", series: 3 }] }], pesajes: [], medidas: [], molestias: [], ajustes: s.estado.ajustes }, "borrar");
 });
-await p.reload(); await p.waitForFunction(() => window.__gym); await espera(800);
+await recargar(p); await p.waitForFunction(() => window.__gym); await espera(800);
 await p.evaluate(() => window.__gym.nav.ir("ejercicios")); await espera(700);
 
 paso("unir duplicados conserva el nombre del catálogo base, el historial y el rango");

@@ -4,7 +4,7 @@ import { chromium, webkit } from "playwright";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { servir } from "../serve.mjs";
+import { servir, recargar } from "../serve.mjs";
 
 const motor = process.argv[2] || "chromium", nav = { chromium, webkit }[motor];
 const RAIZ = fileURLToPath(new URL("../..", import.meta.url));
@@ -39,7 +39,7 @@ paso("versión A instalada y con datos");
 await p.goto(URL0);
 await p.waitForFunction(() => window.__gym);
 await p.evaluate(() => navigator.serviceWorker.ready);
-await p.reload(); await p.waitForFunction(() => window.__gym && navigator.serviceWorker.controller);
+await recargar(p); await p.waitForFunction(() => window.__gym && navigator.serviceWorker.controller);
 await p.evaluate(async () => {
   const s = window.__gym.store;
   await s.guardarSesion({ id: "2026-11-02-x", rutina: null, fecha: "2026-11-02", inicio: "18:00", fin: "19:00", duracion: 60,
@@ -57,7 +57,7 @@ await p.evaluate(() => window.__gym.store.guardarBorrador(null));
 await p.locator(".aviso-actualizacion").waitFor({ timeout: 15000 });
 paso("mientras no se pulse Recargar, todo sigue siendo A (varias recargas)");
 for (let i = 0; i < 3; i++) {
-  await p.reload(); await p.waitForFunction(() => window.__gym);
+  await recargar(p); await p.waitForFunction(() => window.__gym);
   await p.waitForTimeout(400);
   unaSola(await versiones(), "A");
 }

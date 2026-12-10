@@ -1,7 +1,7 @@
 // Anillo de Hoy, tarjeta PNG y guardado al ocultarse la página. Uso: node e2e/fase7.mjs [chromium|webkit]
 import { chromium, webkit } from "playwright";
 import assert from "node:assert/strict";
-import { servir } from "../serve.mjs";
+import { servir, recargar } from "../serve.mjs";
 
 const motor = process.argv[2] || "chromium", nav = { chromium, webkit }[motor];
 const PUERTO = 8795;
@@ -40,7 +40,7 @@ await p.evaluate(async () => {
       ejercicios: [{ ejercicioId: "pressbanca", nombre: "Press banca", tipo: "peso", series: [serie(kg), serie(kg)] }, { ejercicioId: "remo", nombre: "Remo", tipo: "peso", series: [serie(kg - 20)] }] });
   }
 });
-await p.reload(); await p.waitForFunction(() => window.__gym); await espera(1000);
+await recargar(p); await p.waitForFunction(() => window.__gym); await espera(1000);
 
 paso("Hoy: anillo de la semana con el porcentaje en el centro");
 await limpio();

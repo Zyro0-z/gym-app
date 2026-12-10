@@ -2,7 +2,7 @@
 // Uso: node e2e/solo-reps.mjs [chromium|webkit]
 import { chromium, webkit } from "playwright";
 import assert from "node:assert/strict";
-import { servir } from "../serve.mjs";
+import { servir, recargar } from "../serve.mjs";
 
 const motor = process.argv[2] || "chromium", nav = { chromium, webkit }[motor];
 const PUERTO = 8794;
@@ -25,7 +25,7 @@ await p.evaluate(async () => {
   await s.guardarCatalogo([ej("pressbanca", "Press banca", "Pecho", "peso"), ej("flexiones", "Flexiones", "Pecho", "reps")]);
   await s.guardarRutinas([{ id: "torso", nombre: "Torso", ejercicios: [{ ejercicioId: "pressbanca", series: 1 }, { ejercicioId: "flexiones", series: 2 }] }]);
 });
-await p.reload(); await p.waitForFunction(() => window.__gym); await espera(800);
+await recargar(p); await p.waitForFunction(() => window.__gym); await espera(800);
 
 paso("empezar Torso");
 await p.getByRole("button", { name: /Empezar/ }).first().click(); await espera(600);

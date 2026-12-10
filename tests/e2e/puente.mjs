@@ -3,14 +3,16 @@
 // que el guardado no espera a GitHub y que el token no está en ningún sitio salvo su almacén. Uso: node e2e/puente.mjs [chromium|webkit]
 import { chromium, webkit } from "playwright";
 import assert from "node:assert/strict";
-import { servir } from "../serve.mjs";
+import { servir, recargar } from "../serve.mjs";
 
 const PUERTO = 8796, ORIGEN = "http://127.0.0.1:" + PUERTO;
 const TOKEN = "ghp_FALSO0000000000000000000000000000TEST";
 const motor = process.argv[2] || "chromium", nav = { chromium, webkit }[motor];
 const srv = await servir(PUERTO);
 const b = await nav.launch();
-const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: motor === "chromium" });
+// Sin service worker: en WebKit, ctx.route no intercepta las peticiones de una página controlada por uno y el PUT
+// saldría a la red de verdad (github.com responde 401 al token falso). El puente no depende del service worker.
+const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: motor === "chromium", serviceWorkers: "block" });
 const p = await ctx.newPage();
 const errores = [], consola = [];
 p.on("pageerror", (e) => errores.push(e.message));
@@ -51,7 +53,7 @@ await p.evaluate(async () => {
   await s.guardarRutinas([{ id: "torso", nombre: "Torso", ejercicios: [{ ejercicioId: "pressbanca", series: 2 }] }]);
   await s.guardarAjustes((a) => { a.entreno.descanso = 0; }, { analitico: false });
 });
-await p.reload(); await p.waitForFunction(() => window.__gym); await espera(800);
+await recargar(p); await p.waitForFunction(() => window.__gym); await espera(800);
 
 /** Un entrenamiento completo por la interfaz: 2 series de press banca, terminar y guardar. */
 async function entrenar(peso, reps) {
@@ -138,7 +140,7 @@ gh.sinRed = true;
 await entrenar(65, 8);
 await hasta(async () => (await estadoPuente()).error, 12000, "segundo error");
 gh.sinRed = false;
-await p.reload(); await p.waitForFunction(() => window.__gym);
+await recargar(p); await p.waitForFunction(() => window.__gym);
 await hasta(() => gh.puts.length === 4, 12000, "PUT al reabrir");
 assert.equal(gh.puts[3].json.sesiones.length, 3);
 

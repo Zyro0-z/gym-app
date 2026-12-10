@@ -24,3 +24,13 @@ export function servir(puerto = 8765, { sinSeed = false, transformar = null } = 
   return new Promise((ok) => srv.listen(puerto, "127.0.0.1", () => ok(srv)));
 }
 if (process.argv[1] === fileURLToPath(import.meta.url)) servir(+process.argv[2] || 8765).then(() => console.log("http://127.0.0.1:" + (+process.argv[2] || 8765)));
+
+/**
+ * Recarga la página cuando el Worker de análisis ya ha cargado sus módulos. En WebKit, recargar mientras ese Worker
+ * importa src/core/*.js cancela la carga y la consola anota «Cannot load … due to access control checks», que las
+ * pruebas cuentan como error. Si el análisis no termina en 5 s, recarga igualmente.
+ */
+export async function recargar(p) {
+  await p.waitForFunction(() => !document.documentElement.classList.contains("calculando"), null, { timeout: 5000 }).catch(() => {});
+  await p.reload();
+}

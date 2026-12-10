@@ -20,7 +20,15 @@ const soportaSwitch = () => typeof navigator !== "undefined" && /iP(hone|ad|od)|
 function toque() {
   if (!activa) return;
   try {
-    if (soportaSwitch()) interruptor().click();
+    if (soportaSwitch()) {
+      // El clic en la etiqueta enfoca el interruptor (WebKit enfoca un control con tabindex explícito): se devuelve
+      // el foco a donde estaba para no cerrar el teclado ni la barra de teclado mientras se escribe una serie.
+      const antes = document.activeElement, l = interruptor();
+      l.click();
+      if (document.activeElement === l.firstChild) {
+        if (antes && antes !== document.body && antes.isConnected) antes.focus({ preventScroll: true }); else l.firstChild.blur();
+      }
+    }
     else if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) navigator.vibrate(8);
   } catch (e) { /* sin háptica */ }
 }

@@ -2,7 +2,7 @@
 // interna, tarjeta de copia pendiente en Hoy con «Posponer». Uso: node e2e/copias.mjs [motor]
 import { chromium, webkit } from "playwright";
 import assert from "node:assert/strict";
-import { servir } from "../serve.mjs";
+import { servir, recargar } from "../serve.mjs";
 
 const motor = process.argv[2] || "chromium", nav = { chromium, webkit }[motor];
 const srv = await servir(8775);
@@ -84,7 +84,7 @@ const e = await p.evaluate(() => { const s = window.__gym.store.estado; return [
 assert.deepEqual(e, [0, 0, 0, 0, null, 1]);
 r = await respaldos();
 assert.equal(r[0].motivo, "borrar"); assert.equal(r[0].sesiones, 20, "los datos borrados quedan en una copia interna");
-await p.reload(); await p.waitForFunction(() => window.__gym); await espera(800);
+await recargar(p); await p.waitForFunction(() => window.__gym); await espera(800);
 assert.equal(await p.evaluate(() => window.__gym.store.estado.sesiones.length), 0, "sigue vacío tras recargar");
 await p.evaluate(() => window.__gym.nav.ir("datos", { pestana: "ajustes" })); await espera(900);
 await p.locator(".pestana.activa .pantalla:not([hidden]) .celda", { hasText: "Antes de borrar" }).first().click(); await espera(500);

@@ -4,7 +4,7 @@
 // Uso: node e2e/fase6.mjs [chromium|webkit]
 import { chromium, webkit } from "playwright";
 import assert from "node:assert/strict";
-import { servir } from "../serve.mjs";
+import { servir, recargar } from "../serve.mjs";
 
 const motor = process.argv[2] || "chromium", nav = { chromium, webkit }[motor];
 const PUERTO = 8779;
@@ -36,7 +36,7 @@ await p.evaluate(async () => {
       { ejercicioId: "pressbanca", nombre: "Press banca", tipo: "peso", series: [{ peso: kg, reps: 8, tipo: "normal", hecha: true, rpe: 8 }, { peso: kg, reps: 7, tipo: "normal", hecha: true }] },
       { ejercicioId: "remo", nombre: "Remo", tipo: "peso", series: [{ peso: 60, reps: 10, tipo: "normal", hecha: true }, { peso: 60, reps: 9, tipo: "normal", hecha: false }] }] });
 });
-await p.reload(); await p.waitForFunction(() => window.__gym); await espera(900);
+await recargar(p); await p.waitForFunction(() => window.__gym); await espera(900);
 
 paso("Safari sin instalar: la tarjeta de instalación aparece una vez");
 const inst = p.locator("[aria-label='Instalar la app']");
@@ -44,7 +44,7 @@ await inst.waitFor({ timeout: 4000 });
 assert.match(await inst.innerText(), /Añadir a pantalla de inicio/);
 await inst.getByRole("button", { name: "Entendido" }).click(); await espera(500);
 assert.equal(await inst.count(), 0);
-await p.reload(); await p.waitForFunction(() => window.__gym); await espera(900);
+await recargar(p); await p.waitForFunction(() => window.__gym); await espera(900);
 assert.equal(await inst.count(), 0, "no vuelve a salir");
 
 paso("Hoy: un solo botón relleno (Empezar) y «Repetir última» con la última sesión de la rutina");
