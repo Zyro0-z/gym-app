@@ -72,13 +72,19 @@ export function pintarDescanso() {
   if (el.hidden || !el.firstChild) {
     el.hidden = false;
     poner(el,
-      h("button", { class: "tiempo", "aria-label": "Cambiar descanso", onClick: elegirDescanso }, h("span", { class: "etq" }, "Descanso"), h("span", { class: "valor num" })),
       h("div", { class: "pista" }, barrita(0)),
-      h("button", { class: "btn-redondo txt", "aria-label": "Quitar 15 segundos", onClick: () => { seleccion(); moverDescanso(-15); } }, "−15"),
-      h("button", { class: "btn-redondo txt", "aria-label": "Añadir 15 segundos", onClick: () => { seleccion(); moverDescanso(15); } }, "+15"),
-      h("button", { class: "btn-barra", onClick: saltarDescanso }, "Saltar"));
+      h("button", { class: "tiempo", "aria-label": "Cambiar descanso", onClick: elegirDescanso },
+        h("span", { class: "valor num" }),
+        h("span", { class: "sig" })),
+      h("div", { class: "controles-descanso" },
+        h("button", { class: "btn-redondo txt", "aria-label": "Quitar 15 segundos", onClick: () => { seleccion(); moverDescanso(-15); } }, "−15"),
+        h("button", { class: "btn-redondo txt", "aria-label": "Añadir 15 segundos", onClick: () => { seleccion(); moverDescanso(15); } }, "+15"),
+        h("button", { class: "btn-barra", onClick: saltarDescanso }, "Saltar")));
   }
   el.querySelector(".valor").textContent = reloj(resto);
+  const sig = siguienteSerie(E.M.d);
+  const sigEl = el.querySelector(".sig");
+  if (sigEl) sigEl.textContent = sig ? sig.nombre + " · " + sig.serie + "/" + sig.de : "Descanso";
   el.querySelector(".barrita > i").style.width = (Math.max(0, Math.min(1, resto / ds.total)) * 100).toFixed(1) + "%";
 }
 

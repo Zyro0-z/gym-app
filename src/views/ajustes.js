@@ -4,38 +4,48 @@ import { seccion, lista, celda, segmentado, interruptor } from "../ui/controles.
 import { icono } from "../ui/iconos.js";
 import { plural } from "../core/formato.js";
 import { temaEfectivo } from "../ui/tema.js";
+import { kg, reloj } from "../ui/textos.js";
 
 export const VERSION = "3.0";
+
+const NOM_TEMA = { auto: "Auto", claro: "Claro", oscuro: "Oscuro" };
+const NOM_ACENTO = { azul: "Azul", indigo: "Índigo", morado: "Morado", rosa: "Rosa", rojo: "Rojo", naranja: "Naranja", verde: "Verde", grafito: "Grafito" };
 
 export function vistaAjustes(_p, app) {
   const { store } = app;
   return {
     titulo: "Ajustes",
     render(c) {
-      const est = store.estado, ec = store.estadoCopia();
+      const est = store.estado, ec = store.estadoCopia(), aj = est.ajustes;
       let problemas = 0;
       try { problemas = store.analisis().calidad.problemas; } catch (e) {}
+      const diasEnt = Object.values(aj.horario || {}).filter((v) => v && !/^descanso$/i.test(v)).length;
+      const ultPeso = est.pesajes && est.pesajes.length ? est.pesajes.slice().sort((a, b) => (a.fecha < b.fecha ? 1 : -1))[0] : null;
+      const nObj = (aj.objetivos && aj.objetivos.seriesSemana || []).length;
+      const nBloq = (aj.bloques || []).length, nMeso = (aj.mesociclos || []).length, nGrupos = (aj.grupos || []).length;
+      const ap = aj.apariencia || {}, desc = aj.entreno && aj.entreno.descanso != null ? aj.entreno.descanso : 90;
+      const nTablas = Object.keys(aj.estandares || {}).length;
       poner(c, 
-        seccion({}, lista([
-          celda({ icono: "lista", colorIcono: "var(--tab-off)", titulo: "Rutinas", valor: est.rutinas.length ? String(est.rutinas.length) : null, chevron: true, alPulsar: () => app.nav.ir("rutinas") }),
-          celda({ icono: "calendario", colorIcono: "var(--tab-off)", titulo: "Horario", chevron: true, alPulsar: () => app.nav.ir("horario") }),
-          celda({ icono: "pesa", colorIcono: "var(--tab-off)", titulo: "Ejercicios", valor: est.catalogo.length ? String(est.catalogo.length) : null, chevron: true, alPulsar: () => app.nav.ir("ejercicios") }),
-          celda({ icono: "cronometro", colorIcono: "var(--tab-off)", titulo: "Entrenamiento", chevron: true, alPulsar: () => app.nav.ir("entrenamiento") }),
+        seccion({ cab: "Entrenamiento" }, lista([
+          celda({ icono: "lista", colorIcono: "var(--accent)", titulo: "Rutinas", valor: String(est.rutinas.length), chevron: true, alPulsar: () => app.nav.ir("rutinas") }),
+          celda({ icono: "calendario", colorIcono: "var(--g-indigo)", titulo: "Horario", valor: diasEnt ? diasEnt + " días/sem" : "Sin plan", chevron: true, alPulsar: () => app.nav.ir("horario") }),
+          celda({ icono: "pesa", colorIcono: "var(--g-azul)", titulo: "Ejercicios", valor: String(est.catalogo.length), chevron: true, alPulsar: () => app.nav.ir("ejercicios") }),
+          celda({ icono: "cronometro", colorIcono: "var(--warn-ink)", titulo: "Entrenamiento", valor: desc > 0 ? reloj(desc) : "Sin descanso", chevron: true, alPulsar: () => app.nav.ir("entrenamiento") }),
         ], { iconos: true })),
-        seccion({}, lista([
-          celda({ icono: "diana", colorIcono: "var(--tab-off)", titulo: "Objetivos", chevron: true, alPulsar: () => app.nav.ir("objetivos") }),
-          celda({ icono: "bascula", colorIcono: "var(--tab-off)", titulo: "Peso corporal", chevron: true, alPulsar: () => app.nav.ir("cuerpo") }),
-          celda({ icono: "capas", colorIcono: "var(--tab-off)", titulo: "Bloques", chevron: true, alPulsar: () => app.nav.ir("bloques") }),
-          celda({ icono: "calendario", colorIcono: "var(--tab-off)", titulo: "Mesociclos", valor: (est.ajustes.mesociclos || []).length ? String(est.ajustes.mesociclos.length) : null, chevron: true, alPulsar: () => app.nav.ir("mesociclos") }),
-          celda({ icono: "cuerpo", colorIcono: "var(--tab-off)", titulo: "Grupos musculares", chevron: true, alPulsar: () => app.nav.ir("grupos") }),
+        seccion({ cab: "Planificación y cuerpo" }, lista([
+          celda({ icono: "diana", colorIcono: "var(--ok-ink)", titulo: "Objetivos", valor: nObj ? nObj + " grupos" : "Ninguno", chevron: true, alPulsar: () => app.nav.ir("objetivos") }),
+          celda({ icono: "bascula", colorIcono: "var(--g-morado)", titulo: "Peso corporal", valor: ultPeso ? kg(ultPeso.kg) : "Sin datos", chevron: true, alPulsar: () => app.nav.ir("cuerpo") }),
+          celda({ icono: "capas", colorIcono: "var(--g-cian)", titulo: "Bloques", valor: nBloq ? String(nBloq) : "Ninguno", chevron: true, alPulsar: () => app.nav.ir("bloques") }),
+          celda({ icono: "calendario", colorIcono: "var(--g-rosa)", titulo: "Mesociclos", valor: nMeso ? String(nMeso) : "Ninguno", chevron: true, alPulsar: () => app.nav.ir("mesociclos") }),
+          celda({ icono: "cuerpo", colorIcono: "var(--g-azul)", titulo: "Grupos musculares", valor: String(nGrupos), chevron: true, alPulsar: () => app.nav.ir("grupos") }),
         ], { iconos: true })),
-        seccion({}, lista([
-          celda({ icono: "apariencia", colorIcono: "var(--tab-off)", titulo: "Apariencia", chevron: true, alPulsar: () => app.nav.ir("apariencia") }),
+        seccion({ cab: "Personalización" }, lista([
+          celda({ icono: "apariencia", colorIcono: "var(--g-morado)", titulo: "Apariencia", valor: (NOM_TEMA[ap.tema || "auto"] || "Auto") + " · " + (NOM_ACENTO[ap.acento || "azul"] || "Azul"), chevron: true, alPulsar: () => app.nav.ir("apariencia") }),
         ], { iconos: true })),
-        seccion({}, lista([
-          celda({ icono: "datos", colorIcono: "var(--tab-off)", titulo: "Datos", valor: ec.avisar ? h("span", { class: "chip bad" }, h("span", { class: "punto" }), "Copia pendiente") : null, chevron: true, alPulsar: () => app.nav.ir("datos") }),
-          celda({ icono: "escudo", colorIcono: "var(--tab-off)", titulo: "Calidad de los datos", valor: problemas ? h("span", { class: "chip bad" }, h("span", { class: "punto" }), plural(problemas, "aviso", "avisos")) : null, chevron: true, alPulsar: () => app.nav.ir("calidad") }),
-          celda({ icono: "ajustar", colorIcono: "var(--tab-off)", titulo: "Avanzado", chevron: true, alPulsar: () => app.nav.ir("avanzado") }),
+        seccion({ cab: "Datos y sistema" }, lista([
+          celda({ icono: "datos", colorIcono: "var(--g-azul)", titulo: "Datos", valor: ec.avisar ? h("span", { class: "chip bad" }, h("span", { class: "punto" }), "Copia pendiente") : "Al día", chevron: true, alPulsar: () => app.nav.ir("datos") }),
+          celda({ icono: "escudo", colorIcono: "var(--ok-ink)", titulo: "Calidad de los datos", valor: problemas ? h("span", { class: "chip bad" }, h("span", { class: "punto" }), plural(problemas, "aviso", "avisos")) : "Sin avisos", chevron: true, alPulsar: () => app.nav.ir("calidad") }),
+          celda({ icono: "ajustar", colorIcono: "var(--tab-off)", titulo: "Avanzado", valor: nTablas ? plural(nTablas, "tabla", "tablas") : "Ligas", chevron: true, alPulsar: () => app.nav.ir("avanzado") }),
         ], { iconos: true })),
         h("p", { class: "pie-app" }, "Versión " + VERSION + " · " + plural(est.sesiones.length, "sesión", "sesiones")),
       );

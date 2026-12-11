@@ -74,14 +74,20 @@ export function vistaEjercicio([k], app) {
         banda: ruido && hist.length > 2 ? bandaRuido(e.hist, ruido.sd).filter((b) => b.dia >= desde).map((b) => ({ x: numDia(b.dia), lo: b.lo, hi: b.hi })) : null }) : h("p", { class: "etiqueta", style: { padding: "24px 0", textAlign: "center" } }, "Sin sesiones en este periodo.");
       const out = [
         seccion({}, h("div", { class: "tarjeta" },
-          h("div", { class: "fila entre" }, h("div", null, h("div", { class: "etiqueta" }, "e1RM de la última sesión"), h("div", { class: "cifra t-title1 c-accent" }, fmt(actual, 1), h("span", { class: "ud" }, " kg"))),
-            t && ic ? chip(pctTxt(t.pct), ic === "sube" ? "ok" : ic === "baja" ? "bad" : null, { icono: ic }) : null),
-          ajustado ? h("div", { class: "etiqueta", style: { marginTop: "4px" } }, "Ajustado por RPE: ", h("span", { class: "num", style: { color: "var(--label)", fontWeight: "600" } }, fmt(ajustado.kg, 1) + " kg"),
-            " (" + fmt(ajustado.st.peso, Number.isInteger(ajustado.st.peso) ? 0 : 1) + " × " + ajustado.st.reps + " @" + rpeTxt(ajustado.st.rpe) + ")") : null,
-          fiabilidad ? h("div", { class: "etiqueta", style: { marginTop: "4px" } }, fiabilidad) : null,
+          h("div", { class: "ej-kpis" },
+            h("div", null,
+              h("div", { class: "fila entre", style: { gap: "6px" } },
+                h("div", { class: "etiqueta" }, "e1RM"),
+                t && ic ? chip(pctTxt(t.pct), ic === "sube" ? "ok" : ic === "baja" ? "bad" : null, { icono: ic }) : null),
+              h("div", { class: "cifra t-title1 c-accent" }, fmt(actual, 1), h("span", { class: "ud" }, " kg"))),
+            ajustado ? h("div", { class: "ej-kpi-sec" },
+              h("div", { class: "etiqueta" }, "Ajustado por RPE"),
+              h("div", { class: "cifra t-title2" }, fmt(ajustado.kg, 1), h("span", { class: "ud" }, " kg")),
+              h("div", { class: "etiqueta num" }, fmt(ajustado.st.peso, Number.isInteger(ajustado.st.peso) ? 0 : 1) + " × " + ajustado.st.reps + " @" + rpeTxt(ajustado.st.rpe))) : null),
+          fiabilidad ? h("div", { class: "etiqueta", style: { marginTop: "8px" } }, fiabilidad) : null,
           h("div", { style: { margin: "12px 0 4px" } }, segmentado(RANGOS, rango, (v) => { rango = v; this.render(c); }, { etiqueta: "Rango" })),
           grafica,
-          ruido && hist.length > 2 ? h("div", { class: "etiqueta", style: { marginTop: "6px" } }, "Franja: tu ruido de ±" + fmt(ruido.sd, 1) + " kg alrededor de la media de las últimas 5 sesiones. Un punto dentro de la franja no es un cambio real.") : null,
+          ruido && hist.length > 2 ? h("div", { class: "etiqueta num", style: { marginTop: "6px" } }, "Franja ±" + fmt(ruido.sd, 1) + " kg (media 5 ses.)") : null,
           e.hist.length < 3 ? h("div", { class: "etiqueta", style: { marginTop: "6px" } }, "Con 3 sesiones o más se calcula la tendencia.") : null)),
       ];
       const mc = cat() && cat().musculos;

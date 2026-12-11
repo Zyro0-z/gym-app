@@ -1,14 +1,14 @@
 // Progreso: «¿voy bien?». Segmentado Resumen · Ejercicios · Músculos · Cuerpo.
 import { h, poner } from "../ui/dom.js";
 import { icono } from "../ui/iconos.js";
-import { seccion, lista, celda, vacio, chip, segmentado } from "../ui/controles.js";
+import { seccion, lista, celda, vacio, chip, segmentado, barrita } from "../ui/controles.js";
 import { graficaBarras, graficaLinea, sparkline } from "../ui/graficas.js";
 import { diagramaCuerpo } from "../ui/cuerpo.js";
 import { insignia } from "../ui/insignias.js";
 import { colorGrupo } from "../ui/tema.js";
 import { fmt, plural, conSigno } from "../core/formato.js";
 import { canon, sinTildes } from "../core/nombres.js";
-import { deNum, masDias, claveSemana, menosMeses } from "../core/fechas.js";
+import { deNum, masDias, claveSemana, menosMeses, diaSemana } from "../core/fechas.js";
 import { ultimasSemanasRapido } from "../core/semanal.js";
 import { ESTADOS } from "../core/estancamiento.js";
 import { compararPeriodo, estadoObjetivoSemana, fraccionSemana } from "../core/presentacion.js";
@@ -78,7 +78,12 @@ function semanasDe(A, k) {
 function resumen(A, app, semVol, cambiarSem) {
   const r = A.resumen, grupos = app.store.estado.ajustes.grupos;
   const fr = fraccionSemana(A.hoy), cmp = compararPeriodo(r.act.vol, r.prev.vol, fr);
-  const delta = cmp.tipo === "pct" ? chip(cmp.texto, cmp.mejora ? "ok" : "warn", { icono: cmp.mejora ? "sube" : "baja" }) : null;
+  const parcial = diaSemana(A.hoy) < 7;
+  const avancePct = r.prev.vol > 0 ? Math.round((r.act.vol / r.prev.vol) * 100) : null;
+  const esParcialNegativo = cmp.tipo === "pct" && parcial && !cmp.mejora;
+  const delta = esParcialNegativo
+    ? chip(avancePct + " % de la anterior", null)
+    : cmp.tipo === "pct" ? chip(cmp.texto, cmp.mejora ? "ok" : "warn", { icono: cmp.mejora ? "sube" : "baja" }) : null;
   // Sin preferencia guardada, el primer periodo con volumen (para no abrir con una gráfica vacía)
   const deN = (k) => (k === 8 ? A.semanas.slice(-8) : semanasDe(A, k));
   let n = PERIODOS_VOL.some((p) => p.valor === semVol) ? +semVol : null, semanas;
@@ -90,6 +95,7 @@ function resumen(A, app, semVol, cambiarSem) {
     h("div", { class: "fila entre" }, h("div", { class: "etiqueta" }, "Volumen esta semana"), delta),
     h("div", { class: "cifra t-title1 c-accent" }, kgTotal(r.act.vol)),
     h("div", { class: "t-subhead c-2", style: { marginTop: "2px" } }, [plural(r.act.ser, "serie", "series"), plural(r.act.n, "sesión", "sesiones"), r.mediaDur ? "media " + minutos(r.mediaDur) : null].filter(Boolean).join(" · ")),
+    esParcialNegativo ? h("div", { class: "progreso-sem-parcial", "aria-hidden": "true" }, barrita(Math.min(1, r.act.vol / r.prev.vol))) : null,
     h("div", { style: { margin: "14px 0 2px" } }, segmentado(PERIODOS_VOL, String(n), cambiarSem, { etiqueta: "Periodo de la gráfica" })),
     semanas.some((x) => x.vol > 0)
       ? graficaBarras({ datos: semanas.map((s, i) => ({ etiqueta: s.etiqueta, valor: s.vol, ser: s.ser, activa: i === semanas.length - 1 })), formato: (v) => kgTotal(v),
@@ -180,8 +186,9 @@ function porMusculo(A, app, periodo, cambiar, modo, cambiarModo) {
   const V = A.volumenMusculos(), k = periodo === "sem" ? 1 : periodo === "30d" ? 4 : V.semanas.length;
   const filas = V.filas.map((f) => ({ ...f, v: Math.round(f.porSemana.slice(-k).reduce((a, b) => a + b, 0) * 100) / 100 })).filter((f) => f.v > 0).sort((a, z) => z.v - a.v);
   const txt = (v) => n1(v) + (v === 1 ? " serie" : " series");
-  const cab = [h("div", { class: "seccion junta" }, segmentado(MODOS_M, modo, cambiarModo, { etiqueta: "Detalle del mapa" })),
-    h("div", { class: "seccion junta" }, segmentado(PERIODOS_MM, periodo, cambiar, { etiqueta: "Periodo" }))];
+  const segPer = segmentado(PERIODOS_MM, periodo, cambiar, { etiqueta: "Periodo" });
+  segPer.classList.add("filtro-periodo");
+  const cab = [h("div", { class: "barra-filtros" }, segmentado(MODOS_M, modo, cambiarModo, { etiqueta: "Detalle del mapa" }), segPer)];
   const asignar = seccionAsignarMusculos(app, () => app.nav.repintarActual());
   if (!filas.length) {
     const sinMus = V.sinMusculos.length > 0;
@@ -215,9 +222,10 @@ function musculos(A, app, periodo, cambiar, modo, cambiarModo) {
   const semanas = A.semanas.slice(-8);
   const vpg = A.volumenPorGrupo;
   const datos = semanas.map((s, i) => ({ etiqueta: s.etiqueta, partes: vpg.map((g) => ({ valor: g.semanas[g.semanas.length - semanas.length + i] || 0, color: colorGrupo(grupos, g.grupo) })) }));
+  const segPer = segmentado(PERIODOS_M, periodo, cambiar, { etiqueta: "Periodo" });
+  segPer.classList.add("filtro-periodo");
   return [
-    h("div", { class: "seccion junta" }, segmentado(MODOS_M, modo, cambiarModo, { etiqueta: "Detalle del mapa" })),
-    h("div", { class: "seccion junta" }, segmentado(PERIODOS_M, periodo, cambiar, { etiqueta: "Periodo" })),
+    h("div", { class: "barra-filtros" }, segmentado(MODOS_M, modo, cambiarModo, { etiqueta: "Detalle del mapa" }), segPer),
     seccion({ pie: plural(b.total, "serie", "series") + " en el periodo" }, h("div", { class: "tarjeta" }, diagrama)),
     seccion({ cab: "Grupos, de más a menos series" }, lista(filas.sort((a, z) => z.ser - a.ser).map((f) => { const c = celda({ punto: colorGrupo(grupos, f.nombre), titulo: f.nombre, sub: f.vol ? kgTotal(f.vol) : null,
       valor: h("span", { class: "num" }, plural(f.ser, "serie", "series")), chevron: true, alPulsar: () => app.nav.ir("grupo/" + encodeURIComponent(f.nombre)) }); filasEl.set(f.nombre, c); return c; }))),

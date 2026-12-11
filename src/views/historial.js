@@ -30,14 +30,27 @@ export function vistaHistorial(_p, app) {
       if (!ses.length) { poner(c, vacio({ icono: "historial", titulo: "Sin entrenamientos", texto: "Aquí aparecerá cada sesión que registres.", acciones: [{ texto: "Empezar", alPulsar: () => elegirRutina(app) }] })); return; }
       if (!mes) mes = claveMes(ses[0].fecha);
       const porDia = new Map();
-      for (const s of ses) porDia.set(s.fecha, (porDia.get(s.fecha) || 0) + totalesSesion(s).series);
+      for (const s of ses) {
+        const t = totalesSesion(s), prev = porDia.get(s.fecha) || { vol: 0, ser: 0 };
+        prev.vol += t.vol; prev.ser += t.series;
+        porDia.set(s.fecha, prev);
+      }
+      const vols = [...porDia.values()].map((x) => x.vol).filter((v) => v > 0).sort((a, b) => a - b);
+      const q = (p) => (vols.length ? vols[Math.min(vols.length - 1, Math.floor((vols.length - 1) * p))] : 0);
+      const [q1, q2, q3] = [q(0.25), q(0.5), q(0.75)];
       const primero = claveMes(ses[ses.length - 1].fecha), ultimo = claveMes(hoy > ses[0].fecha ? hoy : ses[0].fecha);
       const A = store.analisis();
-      const nivel = (iso) => { const n = porDia.get(iso) || 0; return n ? (n < 10 ? 1 : n < 18 ? 2 : n < 26 ? 3 : 4) : 0; };
+      const esDescarga = (iso) => A.C.bloquesActivos(iso).some((b) => b.esDeload);
+      const nivel = (iso) => {
+        const d = porDia.get(iso);
+        if (!d) return 0;
+        if (d.vol > 0 && vols.length >= 4) return d.vol <= q1 ? 1 : d.vol <= q2 ? 2 : d.vol <= q3 ? 3 : 4;
+        return d.ser < 10 ? 1 : d.ser < 18 ? 2 : d.ser < 26 ? 3 : 4;
+      };
       const enMes = ses.filter((s) => claveMes(s.fecha) === mes).length;
       const calor = h("div", { class: "tarjeta" }, mapaCalor({
-        mes, nivel, hoy, deload: (iso) => A.C.bloquesActivos(iso).some((b) => b.esDeload),
-        etiquetaDia: (iso, n) => fechaCorta(iso) + (n ? ", entrenado" : ""),
+        mes, nivel, hoy, deload: esDescarga,
+        etiquetaDia: (iso, n) => fechaCorta(iso) + (n ? ", entrenado" : "") + (esDescarga(iso) ? ", descarga" : ""),
         alPulsar: (iso) => abrirSesionDelDia(app, ses.filter((x) => x.fecha === iso), capital(fechaCorta(iso))),
         alCambiarMes: (d) => { mes = claveMes(menosMeses(mes + "-01", -d)); this.render(c); },
         puedeAntes: mes > primero, puedeDespues: mes < ultimo,

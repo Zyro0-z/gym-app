@@ -60,8 +60,12 @@ export function vistaLigas(_p, app) {
         h("div", { class: "seccion" }, cabecera(L, g, L.faltaGrupoTxt(g), vg)),
         seccion({ cab: "Escalera" }, h("div", { class: "tarjeta" }, h("div", { class: "escalera" }, nombresLigas().map((n, i) =>
           h("div", { class: i + 1 === actual ? "actual" : i + 1 > actual ? "lejos" : null, "aria-current": i + 1 === actual ? "true" : null }, insignia({ insignia: i + 1, div: "" }, 32), h("span", null, n)))))),
-        gruposL.length ? seccion({ cab: "Por grupo" }, lista(gruposL.map(({ x, v }) => celda({ punto: colorGrupo(grupos, x.grupo), titulo: x.grupo,
-          valor: valor(v), chevron: true, alPulsar: () => app.nav.ir("liga/grupo/" + encodeURIComponent(x.k)) })))) : null,
+        gruposL.length ? seccion({ cab: "Por grupo" }, lista(gruposL.map(({ x, v }) => {
+          const pr = L.progreso(v.p);
+          return celda({ punto: colorGrupo(grupos, x.grupo), titulo: x.grupo,
+            sub: h("span", { class: "liga-fila-prog" }, barrita(pr.frac), h("span", { class: "num" }, L.pct(v.p.sc))),
+            valor: valor(v), chevron: true, alPulsar: () => app.nav.ir("liga/grupo/" + encodeURIComponent(x.k)) });
+        }))) : null,
         ejs.length ? seccion({ cab: "Por ejercicio" }, lista(ejs.map(({ x, v }) => celda({ titulo: x.nombre,
           valor: valor(v), chevron: true, alPulsar: () => app.nav.ir("liga/ejercicio/" + encodeURIComponent(x.k)) })))) : null,
         L.cambios.length ? seccion({ cab: "Cambios esta semana" }, lista(L.cambios.map((x) => celda({

@@ -82,23 +82,25 @@ export function filaSerie(e, i, s, j, ant, paso, antSeries = []) {
     placeholder: ant && ant.reps ? String(ant.reps) : "", "aria-label": "Repeticiones de la serie " + (j + 1), dataset: { teclado: "1", paso: "1" },
     onInput: (ev) => { s.reps = ev.target.value; guardarPronto(); } });
   const nombreTipo = (TIPOS.find((x) => x[0] === s.tipo) || TIPOS[0])[1];
+  const zonaRpe = (v) => (v <= 7 ? "bajo" : v <= 8.5 ? "medio" : v <= 9.5 ? "alto" : "max");
+  const rirCorto = (v) => "RIR " + String(10 - v).replace(".", ",");
   const rpeBtn = h("button", { class: "rpe-serie num" });
   const pintarRpe = () => {
     const obj = esRpe(e.rpeObjetivo) ? e.rpeObjetivo : null;
     rpeBtn.textContent = esRpe(s.rpe) ? rpeTxt(s.rpe) : obj ? "@" + rpeTxt(obj) : "RPE";
     rpeBtn.classList.toggle("sin-rpe", !esRpe(s.rpe));
-    rpeBtn.setAttribute("aria-label", "RPE de la serie " + (j + 1) + ": " + (esRpe(s.rpe) ? rpeTxt(s.rpe) : "sin anotar") + (obj ? ", objetivo " + rpeTxt(obj) : ""));
+    if (esRpe(s.rpe)) rpeBtn.dataset.zona = zonaRpe(s.rpe); else delete rpeBtn.dataset.zona;
+    rpeBtn.setAttribute("aria-label", "RPE de la serie " + (j + 1) + ": " + (esRpe(s.rpe) ? rpeTxt(s.rpe) + ", " + rirCorto(s.rpe) : "sin anotar") + (obj ? ", objetivo " + rpeTxt(obj) : ""));
   };
   pintarRpe();
   const obj = esRpe(e.rpeObjetivo) ? e.rpeObjetivo : null;
   const tira = h("div", { class: "tira-rpe", hidden: true, role: "radiogroup", "aria-label": "RPE de la serie " + (j + 1) },
-    CHIPS_RPE.map((v) => h("button", { class: ["chip-rpe", v === obj && "objetivo"], role: "radio", dataset: { v: String(v) },
-      "aria-label": "RPE " + rpeTxt(v) + (v === obj ? ", objetivo" : ""), onClick: () => {
+    CHIPS_RPE.map((v) => h("button", { class: ["chip-rpe", v === obj && "objetivo"], role: "radio", dataset: { v: String(v), zona: zonaRpe(v), rir: rirCorto(v) },
+      "aria-label": "RPE " + rpeTxt(v) + ", " + rirCorto(v) + (v === obj ? ", objetivo" : ""), onClick: () => {
         if (s.rpe === v) delete s.rpe; else s.rpe = v;
         seleccion(); pintarRpe(); pintarTira(); cerrarTira(); rpeBtn.setAttribute("aria-expanded", "false"); guardarYa(); resaltarActual();
         if (s.hecha && s === e.series.find((x) => x.tipo !== "calentamiento")) pintarCuerpo();   // la primera serie de trabajo puede ajustar el peso de las demás
-      } }, rpeTxt(v))),
-    h("p", { class: "tira-pie" }, "10 es el fallo; cada punto menos, una repetición en reserva." + (obj ? " Objetivo: " + rpeTxt(obj) + "." : "")));
+      } }, rpeTxt(v))));
   const pintarTira = () => { for (const b of tira.querySelectorAll(".chip-rpe")) { const act = esRpe(s.rpe) && Number(b.dataset.v) === s.rpe; b.classList.toggle("activo", act); b.setAttribute("aria-checked", String(act)); } };
   const abrirTira = () => { if (tiraAbierta !== tira) cerrarTira(); tira.hidden = false; tiraAbierta = tira; pintarTira(); rpeBtn.setAttribute("aria-expanded", "true"); setTimeout(() => { if (tira.isConnected && !tira.hidden) tira.scrollIntoView({ block: "nearest", behavior: "smooth" }); }, 60); };
   rpeBtn.setAttribute("aria-expanded", "false");
@@ -164,7 +166,7 @@ export function resaltarActual() {
     const completo = !!b.querySelector(".serie") && !b.querySelector(".serie:not(.hecha)");
     b.classList.toggle("completo", completo);
     const e = E.M.d.ejercicios[Number(b.dataset.ej)];
-    if (completo && e) { const t = resumenDe(e), r = b.querySelector(".ej-resumen"); if (r) { r.querySelector("span").textContent = t; r.setAttribute("aria-label", "Ejercicio terminado, " + t + ". Toca para desplegar"); } }
+    if (completo && e) { const t = resumenDe(e), r = b.querySelector(".ej-resumen"), nom = e.nombre || ""; if (r) { const tx = r.querySelector(".ej-resumen-txt") || r.querySelector("span"); if (tx) tx.textContent = t; r.setAttribute("aria-label", (nom ? nom + ", terminado, " : "Ejercicio terminado, ") + t + ". Toca para desplegar"); } }
     b.classList.toggle("plegado", completo && !!e && !E.M.abiertos.has(e) && !(tiraAbierta && b.contains(tiraAbierta)));
   }
 }

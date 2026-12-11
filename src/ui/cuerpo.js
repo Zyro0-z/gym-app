@@ -143,7 +143,7 @@ export function diagramaCuerpo(grupos, { etiqueta = "Diagrama muscular", unidad 
     h("span", { class: "etq" }, "Menos"),
     rangosNiveles(max).map((r) => h("span", { class: "nivel" }, h("i", { "data-nivel": String(r.nivel) }), r.desde === r.hasta ? String(r.desde) : r.desde + "–" + r.hasta)),
     h("span", { class: "etq" }, "Más")) : null;
-  const raiz = h("div", { class: "diagrama" + (mini ? " compacto" : "") }, sel, h("div", { class: "diagrama-lienzo" }, el, info), leyenda);
+  const raiz = h("div", { class: "diagrama" + (mini ? " compacto" : "") }, h("div", { class: "diagrama-lienzo" }, el, info), sel, leyenda);
   raiz.foco = (nombre) => foco(nombre ? grupos.find((g) => g.nombre === nombre) || null : null, false);
   return raiz;
 }
