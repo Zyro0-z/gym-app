@@ -1,0 +1,137 @@
+/* Pantalla de resumen al terminar un entrenamiento (hoja .hoja-cuerpo.resumen). */
+
+.hoja:has(.resumen) .hoja-cab { padding-bottom: 0; }
+.hoja-cuerpo.resumen { padding: 12px 0 calc(var(--safe-b) + 36px); }
+.resumen > .seccion { margin-bottom: 30px; animation: resumen-entra var(--dur-3) var(--spring) both; }
+.resumen > .seccion:last-child { margin-bottom: 0; }
+.resumen > .seccion:nth-child(2) { animation-delay: 45ms; }
+.resumen > .seccion:nth-child(3) { animation-delay: 90ms; }
+.resumen > .seccion:nth-child(4) { animation-delay: 135ms; }
+.resumen > .seccion:nth-child(5) { animation-delay: 180ms; }
+.resumen > .seccion:nth-child(6) { animation-delay: 225ms; }
+
+/* ── cabecera principal: titular protagonista, métricas discretas debajo ── */
+.resumen-cab { padding: 4px 2px 0; margin-bottom: 26px; }
+.resumen-cab-fila { gap: 14px; align-items: center; }
+.resumen-check {
+  width: 42px; height: 42px; border-radius: 50%; flex: none;
+  display: grid; place-items: center;
+  background: color-mix(in srgb, var(--ok) 13%, var(--cell));
+  color: var(--ok-ink);
+}
+.resumen-check svg { width: 24px; height: 24px; animation: pop var(--dur-3) var(--muelle) both; animation-delay: 60ms; }
+.resumen-titulo {
+  font-size: var(--f-large); font-weight: 800; line-height: 1.15; letter-spacing: -.022em;
+  color: var(--label); min-width: 0; overflow-wrap: anywhere;
+}
+.resumen-meta {
+  margin-top: 10px; font-size: var(--f-subhead); font-weight: 500; line-height: 1.4;
+  color: var(--label-2); font-variant-numeric: tabular-nums; letter-spacing: -.01em;
+}
+
+/* ── tarjeta de récords: acento de la app, sombra suave y marca destacada como chip ── */
+.resumen-pr-tarjeta {
+  position: relative; overflow: hidden;
+  border-radius: 20px; padding: 18px 18px 12px;
+  background: var(--cell);
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, .04),
+    0 6px 20px color-mix(in srgb, var(--accent) 7%, rgba(0, 0, 0, .05)),
+    inset 0 0 0 1px color-mix(in srgb, var(--accent) 16%, transparent);
+}
+.resumen-pr-tarjeta::before {
+  content: ""; position: absolute; top: 0; left: 20px; right: 20px; height: 3px;
+  border-radius: 0 0 3px 3px; background: var(--accent); opacity: .88;
+}
+.resumen-pr-cab { gap: 10px; margin-bottom: 12px; }
+.resumen-pr-ico {
+  width: 32px; height: 32px; border-radius: 10px; flex: none;
+  display: grid; place-items: center;
+  background: color-mix(in srgb, var(--accent) 12%, var(--cell));
+  color: var(--accent-ink);
+}
+.resumen-pr-ico svg { width: 18px; height: 18px; }
+.resumen-pr-titulo { font-weight: 700; letter-spacing: -.018em; color: var(--label); }
+
+.fila-pr {
+  min-height: 44px; padding: 10px 0; gap: 12px; flex-wrap: wrap;
+  font-size: var(--f-body);
+  animation: resumen-entra var(--dur-3) var(--spring) both;
+  animation-delay: calc(80ms + var(--i, 0) * var(--dur-1) / 3);
+}
+.fila-pr + .fila-pr { border-top: .5px solid color-mix(in srgb, var(--separator) 55%, transparent); }
+.pr-nombre { font-weight: 500; color: var(--label); flex: 1 1 140px; min-width: 0; overflow-wrap: anywhere; }
+.pr-marca {
+  display: inline-flex; align-items: center; padding: 4px 10px; border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 10%, var(--cell));
+  color: var(--accent-ink);
+  font-size: var(--f-footnote); font-weight: 600; line-height: 1.3;
+  font-variant-numeric: tabular-nums; white-space: nowrap; flex: none;
+}
+
+/* ── secciones, listas y celdas con más aire y menos bordes ── */
+.resumen .seccion-cab {
+  padding: 0 4px 10px; font-weight: 600; font-size: var(--f-footnote);
+  letter-spacing: .005em; color: var(--label-2);
+}
+.resumen .seccion-pie { padding: 9px 4px 0; line-height: 1.45; }
+.resumen .lista {
+  border-radius: 16px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .03), 0 4px 14px rgba(0, 0, 0, .04);
+}
+.resumen .celda { padding: 0 18px; min-height: 52px; gap: 14px; }
+.resumen .celda-texto { padding: 13px 0; }
+.resumen .celda-texto.dos { padding: 11px 0; }
+.resumen .celda-titulo { font-weight: 500; }
+.resumen .celda-sub { margin-top: 2px; font-size: var(--f-footnote); font-variant-numeric: tabular-nums; }
+.resumen .celda-valor { font-variant-numeric: tabular-nums; }
+.resumen .celda + .celda::before { left: 18px; right: 18px; opacity: .55; }
+.resumen .lista.con-iconos .celda + .celda::before { left: 60px; }
+
+/* ── chips de estado coherentes con los chips de récord ── */
+.resumen .chip {
+  padding: 4px 10px; border-radius: 999px; background: var(--fill-2);
+  font-size: var(--f-footnote); font-weight: 600; font-variant-numeric: tabular-nums;
+}
+.resumen .chip.ok { background: color-mix(in srgb, var(--ok) 11%, var(--cell)); }
+.resumen .chip.warn { background: color-mix(in srgb, var(--warn) 11%, var(--cell)); }
+.resumen .chip.bad { background: color-mix(in srgb, var(--bad) 10%, var(--cell)); }
+
+.resumen-liga .celda-valor { font-weight: 600; color: var(--accent-ink); }
+.resumen-compartir .celda { min-height: 54px; }
+.resumen-compartir .celda-icono { border-radius: 9px; }
+.resumen-compartir .celda-titulo { font-weight: 600; }
+
+/* ── modo oscuro: contraste alto y separación sutil sobre la hoja ── */
+:root[data-theme="dark"] .resumen-check {
+  background: color-mix(in srgb, var(--ok) 16%, var(--sheet-bg));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ok) 28%, transparent);
+}
+:root[data-theme="dark"] .resumen-pr-tarjeta {
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--accent) 30%, rgba(255, 255, 255, .08)),
+    0 10px 28px rgba(0, 0, 0, .32);
+}
+:root[data-theme="dark"] .resumen-pr-ico {
+  background: color-mix(in srgb, var(--accent) 18%, var(--sheet-bg));
+}
+:root[data-theme="dark"] .pr-marca {
+  background: color-mix(in srgb, var(--accent) 16%, var(--sheet-bg));
+  box-shadow: inset 0 0 0 .5px color-mix(in srgb, var(--accent) 32%, transparent);
+}
+:root[data-theme="dark"] .resumen .lista {
+  box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .09), 0 4px 16px rgba(0, 0, 0, .22);
+}
+:root[data-theme="dark"] .resumen .chip.ok { background: color-mix(in srgb, var(--ok) 16%, var(--sheet-bg)); }
+:root[data-theme="dark"] .resumen .chip.warn { background: color-mix(in srgb, var(--warn) 16%, var(--sheet-bg)); }
+:root[data-theme="dark"] .resumen .chip.bad { background: color-mix(in srgb, var(--bad) 14%, var(--sheet-bg)); }
+
+/* ── animaciones sutiles de entrada ── */
+@keyframes resumen-entra {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .resumen > .seccion, .fila-pr, .resumen-check svg { animation: none; animation-delay: 0ms; }
+}

@@ -12,9 +12,9 @@ name = "AVISOS"
 class_name = "Avisos"
 
 # Copias cifradas (opcional). Crea el espacio con «npx wrangler kv namespace create COPIAS», descomenta este bloque y pega su id.
-# [[kv_namespaces]]
-# binding = "COPIAS"
-# id = "PEGA_AQUI_EL_ID_DEL_KV"
+[[kv_namespaces]]
+binding = "COPIAS"
+id = "e04d8b1e30bc481d8e5a923cba86a338"
 
 [[migrations]]
 tag = "v1"

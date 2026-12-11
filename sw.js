@@ -69,6 +69,7 @@ const FICHEROS = [
   "src/ui/calor.js",
   "src/ui/capas.js",
   "src/ui/componentes.css",
+  "src/ui/resumen.css",
   "src/ui/controles.js",
   "src/ui/cuerpo.js",
   "src/ui/dom.js",

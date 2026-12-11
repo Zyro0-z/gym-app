@@ -63,21 +63,22 @@ export async function mostrarResumen(ses) {
     titulo: "", cancelar: null, alturas: ["grande"],
     accion: { texto: "Hecho", alPulsar: () => {} },
     render(c) {
+      c.classList.add("resumen");
       contar(nSeries, series, (v) => plural(Math.round(v), "serie", "series"));
       if (nVol) contar(nVol, vol, kgTotal);
       poner(c,
         h("div", { class: "seccion resumen-cab" },
-          h("div", { class: "fila", style: { gap: "10px" } }, h("span", { class: "c-ok", style: { display: "flex" } }, icono("check", { tam: 30, grosor: 2.6 })), h("div", { class: "t-title1" }, ses.rutina || "Entrenamiento")),
-          h("div", { class: "t-subhead c-2 num", style: { marginTop: "4px" } }, ...[ses.duracion ? minutos(ses.duracion) : null, nSeries, nVol].filter(Boolean).flatMap((x, i) => (i ? [" · ", x] : [x])))),
-        prs.length ? h("div", { class: "seccion" }, h("div", { class: "tarjeta" },
-          h("div", { class: "fila", style: { gap: "8px", marginBottom: "8px" } }, h("span", { class: "c-accent", style: { display: "flex" } }, icono("trofeo", { tam: 22 })),
-            h("span", { class: "t-headline" }, prs.length === 1 ? "1 récord nuevo" : prs.length + " récords nuevos")),
-          prs.map((p, i) => h("div", { class: "fila entre fila-pr", style: { "--i": Math.min(i, 6) } }, h("span", null, p.e.nombre), h("span", { class: "num c-2" }, p.rm ? "e1RM " + kg(p.rm) : kg(p.peso)))))) : null,
-        ascensos.length ? seccion({ cab: "Ascenso de liga", pie: "Respecto a hace una semana." }, lista(ascensos.map((x) => celda({ izquierda: insignia(x.nivel, 32), titulo: x.nombre, valor: x.nivel.txt })))) : null,
-        deriva.length ? seccion({ cab: "Fatiga dentro de la sesión", pie: "Caída del e1RM de la primera a la última serie. Umbral: el tuyo (mediana + 1,5 desviaciones); con menos de 4 sesiones, " + UMBRAL_GENERICO_PCT + " %." },
+          h("div", { class: "fila resumen-cab-fila" }, h("span", { class: "c-ok resumen-check" }, icono("check", { tam: 30, grosor: 2.6 })), h("div", { class: "t-title1 resumen-titulo" }, ses.rutina || "Entrenamiento")),
+          h("div", { class: "t-subhead c-2 num resumen-meta" }, ...[ses.duracion ? minutos(ses.duracion) : null, nSeries, nVol].filter(Boolean).flatMap((x, i) => (i ? [" · ", x] : [x])))),
+        prs.length ? h("div", { class: "seccion resumen-prs" }, h("div", { class: "tarjeta resumen-pr-tarjeta" },
+          h("div", { class: "fila resumen-pr-cab" }, h("span", { class: "c-accent resumen-pr-ico" }, icono("trofeo", { tam: 22 })),
+            h("span", { class: "t-headline resumen-pr-titulo" }, prs.length === 1 ? "1 récord nuevo" : prs.length + " récords nuevos")),
+          prs.map((p, i) => h("div", { class: "fila entre fila-pr", style: { "--i": Math.min(i, 6) } }, h("span", { class: "pr-nombre" }, p.e.nombre), h("span", { class: "num pr-marca" }, p.rm ? "e1RM " + kg(p.rm) : kg(p.peso)))))) : null,
+        ascensos.length ? seccion({ cab: "Ascenso de liga", pie: "Respecto a hace una semana.", clase: "resumen-liga" }, lista(ascensos.map((x) => celda({ izquierda: insignia(x.nivel, 32), titulo: x.nombre, valor: x.nivel.txt })))) : null,
+        deriva.length ? seccion({ cab: "Fatiga dentro de la sesión", pie: "Caída del e1RM de la primera a la última serie. Umbral: el tuyo (mediana + 1,5 desviaciones); con menos de 4 sesiones, " + UMBRAL_GENERICO_PCT + " %.", clase: "resumen-deriva" },
           lista(deriva.map(({ nombre, d }) => celda({ titulo: nombre, sub: d.personal ? "Tu mediana " + fmt(d.personal.mediana, 1) + " % · umbral " + fmt(d.umbral, 1) + " %" : "Umbral genérico " + d.umbral + " %",
             valor: chip((d.caida > 0 ? "−" : "+") + fmt(Math.abs(d.caida), 1) + " %", d.alta ? "warn" : "ok") })))) : null,
-        seccion({ cab: "Por ejercicio" }, lista(ses.ejercicios.map((e) => {
+        seccion({ cab: "Por ejercicio", clase: "resumen-ejercicios" }, lista(ses.ejercicios.map((e) => {
           const carga = cargaDe(e.ejercicioId, ses.fecha), cat = store.estado.catalogo.find((x) => x.id === e.ejercicioId), modo = (cat && cat.modoCarga) || "total";
           const mejor = e.series.filter(cuenta).reduce((m, s) => (!m || epley(carga(s.peso), s.reps) > epley(carga(m.peso), m.reps) ? s : m), null);
           const txtMejor = !mejor ? "" : " · mejor " + (mejor.peso > 0 ? (modo === "lastre" ? "+" : modo === "asistido" ? "−" : "") + fmt(mejor.peso, Number.isInteger(mejor.peso) ? 0 : 1) : modo === "total" ? "" : "peso corporal") + (mejor.peso > 0 || modo !== "total" ? " × " + mejor.reps : "");
@@ -87,7 +88,7 @@ export async function mostrarResumen(ses) {
           return celda({ titulo: e.nombre, sub: plural(e.series.length, "serie", "series") + txtMejor,
             valor: dir ? chip(dir === "sube" ? "Mejor" : dir === "baja" ? "Peor" : "Igual", dir === "sube" ? "ok" : dir === "baja" ? "bad" : null, { icono: dir }) : null });
         }))),
-        seccion({}, lista([celda({ icono: "compartir", colorIcono: "var(--g-azul)", titulo: "Compartir tarjeta", estilo: "accion",
+        seccion({ clase: "resumen-compartir" }, lista([celda({ icono: "compartir", colorIcono: "var(--g-azul)", titulo: "Compartir tarjeta", estilo: "accion",
           alPulsar: () => compartirTarjeta(E.app, datosTarjeta(ses, prs.map((p) => p.e.nombre))) })], { iconos: true })));
     },
   });
