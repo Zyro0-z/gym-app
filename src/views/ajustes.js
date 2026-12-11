@@ -36,13 +36,19 @@ export function vistaAjustes(_p, app) {
           celda({ icono: "cuerpo", colorIcono: "var(--g-naranja)", titulo: "Grupos musculares", chevron: true, alPulsar: () => app.nav.ir("grupos") })),
         grupo("Sistema y datos",
           celda({ icono: "apariencia", colorIcono: "var(--g-azul)", titulo: "Apariencia", valor: (TNOM[ap.tema || "auto"] || "Automático") + " · " + (ANOM[ap.acento || "azul"] || "Azul"), chevron: true, alPulsar: () => app.nav.ir("apariencia") }),
-          celda({ icono: "datos", colorIcono: "var(--g-rojo, var(--bad))", titulo: "Datos", chevron: true, alPulsar: () => app.nav.ir("datos") }),
+          celda({ icono: "datos", colorIcono: "var(--g-rojo, var(--bad))", titulo: "Datos", sub: lineaCopia(store.estadoCopia()), chevron: true, alPulsar: () => app.nav.ir("datos") }),
           celda({ icono: "escudo", colorIcono: "var(--g-naranja)", titulo: "Calidad de los datos", valor: problemas ? h("span", { class: "chip warn" }, h("span", { class: "punto" }), plural(problemas, "aviso", "avisos")) : null, chevron: true, alPulsar: () => app.nav.ir("calidad") }),
           celda({ icono: "ajustar", colorIcono: "var(--tab-off)", titulo: "Avanzado", chevron: true, alPulsar: () => app.nav.ir("avanzado") })),
         h("p", { class: "pie-app" }, "Versión " + VERSION + " · " + plural(est.sesiones.length, "sesión", "sesiones")),
       );
     },
   };
+}
+
+// Línea gris bajo «Datos»: cuánto hace de la última copia exportada (sin punto rojo ni tarjeta en Hoy).
+export function lineaCopia(ec) {
+  if (ec.nunca) return ec.nuevas ? "Sin copia fuera del iPhone" : null;
+  return "Última copia: " + (ec.dias <= 0 ? "hoy" : ec.dias === 1 ? "ayer" : "hace " + plural(ec.dias, "día", "días"));
 }
 
 const TEMAS = [{ valor: "auto", texto: "Auto" }, { valor: "claro", texto: "Claro" }, { valor: "niebla", texto: "Niebla" }, { valor: "oscuro", texto: "Oscuro" }];
