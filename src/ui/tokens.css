@@ -186,22 +186,27 @@
    filo fino y halo interior) + brillo bajo el dedo (src/ui/cristal.js). Sin refracción real: Safari no admite filtros SVG
    en backdrop-filter. */
 :root {
-  --glass-fill: color-mix(in srgb, var(--bar-bg) 52%, transparent);
-  --glass-filter: blur(16px) saturate(210%) brightness(1.05);
-  --glass-sheen: rgba(255, 255, 255, .3);
-  --glass-edge: rgba(255, 255, 255, .95);
-  --glass-edge-soft: rgba(255, 255, 255, .4);
-  --glass-lens: rgba(255, 255, 255, .22);
+  --glass-fill: color-mix(in srgb, var(--bar-bg) 34%, transparent);
+  --glass-filter: blur(10px) saturate(240%) brightness(1.08);
+  --glass-sheen: rgba(255, 255, 255, .4);
+  --glass-edge: rgba(255, 255, 255, 1);
+  --glass-edge-soft: rgba(255, 255, 255, .6);
+  --glass-lens: rgba(255, 255, 255, .35);
   --glass-glow: .55;
-  --glass-shadow: 0 10px 30px rgba(0, 0, 0, .14), 0 1px 3px rgba(0, 0, 0, .06);
+  --glass-shadow: 0 10px 30px rgba(0, 0, 0, .12), 0 0 0 .5px rgba(0, 0, 0, .06);
   --glass-specular:
-    inset 1.5px 1.5px .5px -.5px var(--glass-edge),
-    inset -1px -1.5px .5px -.5px var(--glass-edge-soft),
+    inset 2px 2px 1px -1px var(--glass-edge),
+    inset -1.5px -2px 1px -1px var(--glass-edge-soft),
     inset 0 0 0 .5px var(--glass-edge-soft),
-    inset 0 0 14px var(--glass-lens);
+    inset 0 0 20px var(--glass-lens),
+    inset 0 -8px 16px -10px rgba(40, 60, 100, .16);
+  /* píldora activa en reposo: cristal teñido del acento */
+  --glass-pill: linear-gradient(to bottom, rgba(255, 255, 255, .35), transparent 60%), color-mix(in srgb, var(--accent) 16%, rgba(255, 255, 255, .25));
+  --glass-pill-shadow: inset 1.5px 1.5px .5px -.5px var(--glass-edge), inset -1px -1px .5px -.5px var(--glass-edge-soft), inset 0 0 10px var(--glass-lens), 0 2px 8px rgba(0, 0, 0, .08);
 }
 :root[data-theme="dark"] {
-  --glass-fill: color-mix(in srgb, var(--bar-bg) 50%, transparent);
+  --glass-fill: color-mix(in srgb, var(--bar-bg) 42%, transparent);
+  --glass-pill: linear-gradient(to bottom, rgba(255, 255, 255, .12), transparent 60%), color-mix(in srgb, var(--accent) 24%, rgba(255, 255, 255, .06));
   --glass-filter: blur(16px) saturate(180%) brightness(.94);
   --glass-sheen: rgba(255, 255, 255, .08);
   --glass-edge: rgba(255, 255, 255, .34);

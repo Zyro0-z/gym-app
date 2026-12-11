@@ -896,3 +896,9 @@ label.circulo-acento input[type=color] { position: absolute; inset: -7px; width:
 .hoja { box-shadow: inset 0 1px .5px var(--glass-edge), var(--shadow-sheet); }
 /* Filas deslizables: el scroll vertical es del navegador; el horizontal, del gesto. */
 .celda-desliza { touch-action: pan-y; }
+/* píldora del segmentado en reposo: cristal teñido del acento, con el texto en el acento */
+.segmentado:not([data-arrastre]) .pildora { background: var(--glass-pill); box-shadow: var(--glass-pill-shadow); }
+.segmentado button[aria-checked="true"] { color: var(--accent-ink); }
+@media (prefers-reduced-transparency: reduce) {
+  .tabbar:not([data-arrastre]) .pildora-tab, .segmentado:not([data-arrastre]) .pildora { background: color-mix(in srgb, var(--accent) 16%, var(--bar-bg)); }
+}

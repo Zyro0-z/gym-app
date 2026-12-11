@@ -174,3 +174,5 @@ body.sin-tabbar .tabbar { transform: translateY(calc(100% + 48px)); }
   .tabbar { background: var(--bar-bg); }
   .tabbar[data-arrastre] .pildora-tab { background: color-mix(in srgb, var(--accent) 16%, var(--bar-bg)); -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
+/* píldora en reposo: cristal teñido del acento */
+.tabbar:not([data-arrastre]) .pildora-tab { background: var(--glass-pill); box-shadow: var(--glass-pill-shadow); }
