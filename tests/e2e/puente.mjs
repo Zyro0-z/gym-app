@@ -20,23 +20,27 @@ const espera = (ms = 450) => p.waitForTimeout(ms);
 const hasta = async (cond, ms = 12000, que = "condición") => { const t0 = Date.now(); while (!(await cond())) { if (Date.now() - t0 > ms) throw new Error("Tiempo agotado: " + que); await p.waitForTimeout(100); } };
 
 // ── GitHub simulado: el archivo y las peticiones que recibe ──
-const gh = { archivo: null, puts: [], gets: 0, fallos: [], sinRed: false, puerta: null, n: 0 };
+const gh = { archivos: {}, puts: [], copias: [], gets: 0, fallos: [], sinRed: false, puerta: null, n: 0 };
+const BASE = "https://api.github.com/repos/Zyro0-z/dashboard-data/contents/";
 const cors = { "access-control-allow-origin": ORIGEN, "access-control-allow-headers": "authorization,content-type,accept,x-github-api-version", "access-control-allow-methods": "GET,PUT,OPTIONS" };
 await ctx.route("https://api.github.com/**", async (route) => {
   const r = route.request(), h = r.headers();
   if (r.method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
   if (gh.sinRed) return route.abort("internetdisconnected");
-  if (r.url() !== "https://api.github.com/repos/Zyro0-z/dashboard-data/contents/gym/resumen.json") gh.fallos.push("URL inesperada: " + r.url());
+  const ruta = r.url().startsWith(BASE) ? r.url().slice(BASE.length) : null;
+  if (ruta !== "gym/resumen.json" && ruta !== "gym/copia.json") gh.fallos.push("URL inesperada: " + r.url());
   if (h.authorization !== "Bearer " + TOKEN) gh.fallos.push("cabecera Authorization incorrecta");
   const json = (status, o) => route.fulfill({ status, headers: { ...cors, "content-type": "application/json" }, body: JSON.stringify(o) });
   if (gh.puerta) await gh.puerta;
-  if (r.method() === "GET") { gh.gets++; return gh.archivo ? json(200, { sha: gh.archivo.sha }) : json(404, { message: "Not Found" }); }
+  const actual = gh.archivos[ruta];
+  if (r.method() === "GET") { if (ruta === "gym/resumen.json") gh.gets++; return actual ? json(200, { sha: actual.sha }) : json(404, { message: "Not Found" }); }
   const c = JSON.parse(r.postData());
-  if (gh.archivo && c.sha !== gh.archivo.sha) return json(409, { message: "gym/resumen.json does not match " + gh.archivo.sha });
+  if (actual && c.sha !== actual.sha) return json(409, { message: ruta + " does not match " + actual.sha });
   if (c.message !== "gym sync") gh.fallos.push("mensaje de commit: " + c.message);
-  gh.archivo = { sha: "sha" + ++gh.n };
-  gh.puts.push({ sha: c.sha || null, json: JSON.parse(Buffer.from(c.content, "base64").toString("utf8")) });
-  return json(gh.puts.length === 1 ? 201 : 200, { content: { sha: gh.archivo.sha } });
+  const nuevo = !actual;
+  gh.archivos[ruta] = { sha: (ruta === "gym/resumen.json" ? "sha" : "copia") + (ruta === "gym/resumen.json" ? ++gh.n : gh.copias.length + 1) };
+  (ruta === "gym/resumen.json" ? gh.puts : gh.copias).push({ sha: c.sha || null, json: JSON.parse(Buffer.from(c.content, "base64").toString("utf8")) });
+  return json(nuevo ? 201 : 200, { content: { sha: gh.archivos[ruta].sha } });
 });
 
 await p.goto(ORIGEN + "/");
@@ -98,6 +102,17 @@ assert.match(id, new RegExp("^" + hoy));
 assert.deepEqual(resto, { fecha: hoy, rutina: "Torso", duracion_min: resto.duracion_min, ejercicios: 1, series: 2, volumen_kg: 960, records: 1 });
 assert.ok(resto.duracion_min === null || Number.isInteger(resto.duracion_min));
 assert.ok(!JSON.stringify(r.json).includes("Press banca") && !/peso|reps/.test(JSON.stringify(r.json)), "sin ejercicios ni pesos");
+
+paso("con el resumen sube la copia completa (gym/copia.json) y Ajustes la muestra");
+await hasta(() => gh.copias.length === 2, 12000, "copia completa tras la sesión");
+const copia = gh.copias[1].json;
+assert.equal(copia.app, "gym");
+assert.equal(copia.sesiones.length, 1);
+assert.equal(copia.sesiones[0].ejercicios[0].ejercicioId, "pressbanca", "la copia sí lleva el detalle");
+assert.equal(gh.copias[1].sha, "copia1", "la copia se sustituye con su sha");
+await hasta(async () => !(await estadoPuente()).pendiente, 5000, "sincronizado con copia");
+const ec = await p.evaluate(() => window.__gym.store.estadoCopia());
+assert.equal(ec.nube, true); assert.equal(ec.dias, 0); assert.equal(ec.nuevas, 0); assert.equal(ec.avisar, false);
 
 paso("sin red: la sesión se guarda, queda pendiente y se avisa del error");
 gh.sinRed = true;

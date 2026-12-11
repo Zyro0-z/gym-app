@@ -103,7 +103,7 @@ export function vistaDatos(_p, app) {
     render(c) {
       const ec = store.estadoCopia(), est = store.estado, hoy = store.hoy();
       const pieCopia = ec.nunca ? "Aún no has guardado ninguna copia fuera de este iPhone."
-        : "Última copia exportada: " + fechaCorta(ec.fecha, hoy) + (ec.nuevas ? " · " + plural(ec.nuevas, "sesión nueva", "sesiones nuevas") + " desde entonces" : "") + ".";
+        : (ec.nube ? "Última copia completa en GitHub (dashboard-data): " : "Última copia exportada: ") + fechaCorta(ec.fecha, hoy) + (ec.nuevas ? " · " + plural(ec.nuevas, "sesión nueva", "sesiones nuevas") + " desde entonces" : "") + ".";
       const mb = almacen && almacen.usado != null ? tamano(almacen.usado) : "—";
       const cada = (est.ajustes.copiasInternas && est.ajustes.copiasInternas.cada) || 5;
       poner(c,

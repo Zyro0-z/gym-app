@@ -46,7 +46,7 @@ export function abrirPuente(app) {
     poner(c,
       seccion({ cab: "Estado" }, lista([celda({ titulo: textoPuente(e, store.hoy()) })])),
       e.conectado ? null : seccion({ cab: "Token", pie: "Crea un token de acceso fino en GitHub, solo para el repositorio dashboard-data y con permiso Contents: lectura y escritura. Se guarda solo en este iPhone y no va en las copias." }, h("div", { class: "tarjeta" }, campo)),
-      seccion({ pie: "Al terminar un entreno se sube un resumen de las últimas 60 sesiones: fecha, rutina, duración, series, volumen y récords. Sin series, pesos por ejercicio, notas ni medidas." }, lista(e.conectado
+      seccion({ pie: "Al terminar un entreno se sube un resumen de las últimas 60 sesiones para el Dashboard (fecha, rutina, duración, series, volumen y récords) y una copia completa de tus datos, gym/copia.json, al mismo repositorio privado. Esa copia se restaura con «Importar copia»." }, lista(e.conectado
         ? [celda({ titulo: "Desconectar", estilo: "destructiva", alPulsar: desconectar })]
         : [celda({ titulo: "Conectar", estilo: "accion", alPulsar: conectar })])));
   } });

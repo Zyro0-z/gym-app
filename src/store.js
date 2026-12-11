@@ -15,7 +15,7 @@ import { analizar } from "./core/analisis.js";
 import { rehidratar } from "./core/rehidratar.js";
 import { hoyISO } from "./core/fechas.js";
 import { resumenDashboard } from "./core/puente.js";
-import { crearCliente, crearCola } from "./data/puente.js";
+import { crearCliente, crearCola, RUTA, RUTA_COPIA } from "./data/puente.js";
 
 const copiar = (x) => (x === undefined ? x : JSON.parse(JSON.stringify(x)));
 
@@ -83,7 +83,9 @@ export function crearStore({ reloj = () => new Date(), usarWorker = true } = {})
       let t;
       const A = await Promise.race([store.analisisFresco(), new Promise((_, no) => { t = setTimeout(() => no(new Error("El análisis tarda demasiado; se reintentará.")), 10000); })]);
       clearTimeout(t);
-      return JSON.stringify(resumenDashboard(A, reloj().toISOString()), null, 1);
+      // Copia completa (la misma que «Guardar copia en Archivos») junto al resumen: el historial no vive solo en el iPhone
+      return { archivos: [{ ruta: RUTA, texto: JSON.stringify(resumenDashboard(A, reloj().toISOString()), null, 1) }, { ruta: RUTA_COPIA, texto: store.textoCopia() }],
+        copia: { at: reloj().toISOString(), sesiones: estado.sesiones.length } };
     },
   });
   const marcarPuente = () => { try { puente.marcar(); } catch (e) { /* el puente nunca afecta al guardado */ } };
@@ -144,7 +146,11 @@ export function crearStore({ reloj = () => new Date(), usarWorker = true } = {})
     // ── copias ──
     textoCopia() { return JSON.stringify(crearCopia(estado, reloj().toISOString()), null, 1); },
     async marcarCopia() { await store.guardarAjustes((a) => { a.copia = { at: reloj().toISOString(), sesiones: estado.sesiones.length }; a.avisoCopia = { pospuestoHasta: null }; }, { analitico: false }); },
-    estadoCopia() { const a = estado.ajustes; return estadoCopia(a.copia, estado.sesiones.length, reloj().getTime(), a.avisoCopia && a.avisoCopia.pospuestoHasta); },
+    /** La copia más reciente: la exportada a Archivos o la que sube el puente a GitHub (`nube: true`). */
+    estadoCopia() {
+      const a = estado.ajustes, pc = puente.estado().copia, nube = !!(pc && pc.at && (!a.copia || !a.copia.at || pc.at > a.copia.at));
+      return Object.assign(estadoCopia(nube ? pc : a.copia, estado.sesiones.length, reloj().getTime(), a.avisoCopia && a.avisoCopia.pospuestoHasta), { nube });
+    },
     /** Lee una copia (lanza Error con el motivo) sin aplicarla. */
     leerCopia(texto) { return leerCopia(texto, { ahora: reloj().toISOString() }); },
     /** Sustituye todo por la copia `m`; los datos actuales quedan en «respaldo-importacion» y en las copias internas. */

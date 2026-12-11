@@ -7,7 +7,7 @@ import vm from "node:vm";
 import { analizar } from "../../src/core/analisis.js";
 import { resumenDashboard, MAX_SESIONES } from "../../src/core/puente.js";
 import { crearCopia, instantanea } from "../../src/data/modelo.js";
-import { crearCliente, crearCola, URL_ARCHIVO, normalizarToken } from "../../src/data/puente.js";
+import { crearCliente, crearCola, URL_ARCHIVO, normalizarToken, RUTA_COPIA, urlDe } from "../../src/data/puente.js";
 
 const TOKEN = "ghp_FALSO0000000000000000000000000000TEST";
 const RAIZ = new URL("../..", import.meta.url);
@@ -149,7 +149,7 @@ function montar({ subidas = [], inicial = null, generar = async () => '{"v":1}' 
   const cola = crearCola({ cliente, generar, leer: async () => almacen.v, escribir: async (c) => { almacen.v = c; }, avisar: () => avisos.push(cola.estado()),
     ahora: () => new Date("2026-12-01T10:00:00Z"), poner: (fn, ms) => { tick = { fn, ms }; return ++n; }, quitar: () => { tick = null; } });
   const disparar = async () => { const t = tick; tick = null; assert.ok(t, "hay un temporizador"); t.fn(); await new Promise((ok) => setImmediate(ok)); await new Promise((ok) => setImmediate(ok)); };
-  return { cola, almacen, envios, avisos, disparar, hayTick: () => !!tick, espera: () => tick && tick.ms };
+  return { cola, cliente, almacen, envios, avisos, disparar, hayTick: () => !!tick, espera: () => tick && tick.ms };
 }
 const reposo = () => new Promise((ok) => setImmediate(ok));
 
@@ -162,7 +162,7 @@ test("cola: conectar valida, guarda y sube tras 3 s; queda sincronizado con hora
   assert.equal(m.cola.estado().pendiente, true);
   await m.disparar();
   assert.equal(m.envios.length, 1);
-  assert.deepEqual(m.cola.estado(), { conectado: true, ultima: "2026-12-01T10:00:00.000Z", pendiente: false, error: null, subiendo: false });
+  assert.deepEqual(m.cola.estado(), { conectado: true, ultima: "2026-12-01T10:00:00.000Z", pendiente: false, error: null, subiendo: false, copia: null });
 });
 
 test("cola: varias sesiones seguidas se agrupan en una sola subida", async () => {
@@ -215,7 +215,7 @@ test("cola: desconectar borra el token, y sin conectar marcar no hace nada", asy
   m.cola.marcar(); await reposo(); assert.equal(m.hayTick(), false);
   await m.cola.conectar(TOKEN); await m.cola.desconectar();
   assert.equal(m.almacen.v, null); assert.equal(m.hayTick(), false);
-  assert.deepEqual(m.cola.estado(), { conectado: false, ultima: null, pendiente: false, error: null, subiendo: false });
+  assert.deepEqual(m.cola.estado(), { conectado: false, ultima: null, pendiente: false, error: null, subiendo: false, copia: null });
 });
 
 test("cola: ningún fallo del puente llega a quien guarda la sesión", async () => {
@@ -265,4 +265,22 @@ test("CSP: api.github.com en connect-src, y el service worker no toca peticiones
     manejador({ request: { method, url: URL_ARCHIVO, mode: "cors" }, respondWith: () => { respondio = true; } });
     assert.equal(respondio, false, method + " a api.github.com pasa de largo (no se cachea)");
   }
+});
+
+test("cola: con varios archivos los sube en orden y guarda cuándo fue la copia completa", async () => {
+  const copia = { at: "2026-12-01T10:00:00.000Z", sesiones: 3 };
+  const m = montar({ generar: async () => ({ archivos: [{ ruta: "gym/resumen.json", texto: "{\"v\":1}" }, { ruta: "gym/copia.json", texto: "{\"app\":\"gym\"}" }], copia }) });
+  m.cliente.subir = async (t, texto, ruta) => { m.envios.push({ t, texto, ruta }); };
+  await m.cola.conectar(TOKEN);
+  await m.disparar();
+  assert.deepEqual(m.envios.map((e) => e.ruta), ["gym/resumen.json", "gym/copia.json"]);
+  assert.deepEqual(m.cola.estado().copia, copia);
+  assert.deepEqual(m.almacen.v.copia, copia);
+});
+
+test("cliente: subir a otra ruta usa su URL", async () => {
+  const urls = [];
+  const fetchFn = async (url, o) => { urls.push(o.method + " " + url); return { ok: o.method === "PUT", status: o.method === "PUT" ? 201 : 404, json: async () => ({}) }; };
+  await crearCliente({ fetchFn }).subir(TOKEN, "{}", RUTA_COPIA);
+  assert.deepEqual(urls, ["GET " + urlDe(RUTA_COPIA), "PUT " + urlDe(RUTA_COPIA)]);
 });
