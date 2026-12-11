@@ -6,6 +6,7 @@ import { configurarHaptica } from "./ui/haptica.js";
 import { prepararSonido } from "./ui/sonido.js";
 import { abrirHoja, cerrarHojaAbierta, hayCapaAbierta, alerta, confirmar, hojaAcciones, toast } from "./ui/capas.js";
 import { h } from "./ui/dom.js";
+import { iniciarCristal } from "./ui/cristal.js";
 import { VISTAS, PESTANAS } from "./views/indice.js";
 import { iniciarEntreno, modalAbierto, minimizarSiAbierto, empezarEntreno, guardarEntrenoYa } from "./views/entreno.js";
 
@@ -38,6 +39,7 @@ async function arrancar() {
 
   const nav = crearNavegacion({ app: document.getElementById("app"), tabbar: document.getElementById("tabbar"), pestanas: PESTANAS, vistas: VISTAS, ctx });
   ctx.nav = nav;
+  iniciarCristal();
   alCambiarTema(() => nav.refrescar());
   store.suscribir((tema) => {
     if (tema === "ajustes") { const ap = store.estado.ajustes.apariencia; aplicarApariencia(ap); configurarHaptica(ap.haptica !== false); }

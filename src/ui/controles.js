@@ -3,6 +3,7 @@
 import { h, s } from "./dom.js";
 import { icono } from "./iconos.js";
 import { seleccion } from "./haptica.js";
+import { PILL_DRAG_START, pillDragX, nearestSegment, rowGestureIntent, startsAtEdge } from "./gestos.js";
 
 /** Sección: cabecera opcional (texto o nodo), contenido y pie de una línea. */
 export function seccion({ cab = null, pie = null, accion = null, grande = false, clase = null } = {}, ...hijos) {
@@ -58,22 +59,30 @@ export function deslizable(celdaEl, alBorrar, texto = "Borrar") {
   let g = null, abierta = false;
   // El fondo rojo solo existe mientras la celda se desplaza: si no, asoma por las esquinas redondeadas
   const fijar = (x, anim) => { celdaEl.style.transition = anim ? "" : "none"; celdaEl.style.transform = x ? `translateX(${x}px)` : ""; if (x) cont.classList.add("desplazada"); else if (!anim) cont.classList.remove("desplazada"); else setTimeout(() => { if (!abierta) cont.classList.remove("desplazada"); }, 260); };
-  cont.addEventListener("pointerdown", (e) => { if (e.target.closest(".borrar")) return; g = { id: e.pointerId, x0: e.clientX, y0: e.clientY, base: abierta ? -ANCHO : 0, decidido: false, x: 0 }; });
+  cont.addEventListener("pointerdown", (e) => {
+    if (g || !e.isPrimary || e.target.closest(".borrar") || (e.pointerType !== "mouse" && startsAtEdge(e.clientX))) return;   // el borde izquierdo es el gesto de atrás
+    g = { id: e.pointerId, x0: e.clientX, y0: e.clientY, base: abierta ? -ANCHO : 0, decidido: false, x: 0 };
+  });
   cont.addEventListener("pointermove", (e) => {
     if (!g || e.pointerId !== g.id) return;
     const dx = e.clientX - g.x0, dy = e.clientY - g.y0;
     if (!g.decidido) {
-      if (Math.abs(dy) > 8 && Math.abs(dy) > Math.abs(dx)) { g = null; return; }
-      if (Math.abs(dx) < 8) return;
+      // misma decisión que las filas del Dashboard: horizontal solo a ≤ 30°; si no, es scroll
+      const intencion = rowGestureIntent(dx, dy);
+      if (intencion === null) return;
+      if (intencion === "vertical") { g = null; return; }
       g.decidido = true; try { cont.setPointerCapture(e.pointerId); } catch (_) {}
     }
+    e.preventDefault();
     g.x = Math.min(0, g.base + dx);
-    const w = cont.clientWidth;
-    fijar(g.x < -ANCHO ? -ANCHO + (g.x + ANCHO) * (g.x < -w * 0.6 ? 1 : 0.9) : g.x);
+    const w = cont.clientWidth, armada = g.x < -w * 0.6;
+    if (armada !== !!g.armada) { g.armada = armada; cont.classList.toggle("armada", armada); seleccion(); }   // pasado el umbral, soltar borra
+    fijar(g.x < -ANCHO ? -ANCHO + (g.x + ANCHO) * (armada ? 1 : 0.9) : g.x);
   });
   const soltar = (e) => {
     if (!g || e.pointerId !== g.id) return;
     const { x, decidido } = g; g = null;
+    cont.classList.remove("armada");
     if (!decidido) { if (abierta) { e.preventDefault(); abierta = false; fijar(0, true); } return; }
     const w = cont.clientWidth;
     if (x < -w * 0.6) { fijar(-w, true); setTimeout(alBorrar, 200); return; }
@@ -82,6 +91,8 @@ export function deslizable(celdaEl, alBorrar, texto = "Borrar") {
   };
   cont.addEventListener("pointerup", soltar);
   cont.addEventListener("pointercancel", soltar);
+  // Al capturar la fila, el hijo tocado suelta su captura implícita y ese evento sube hasta aquí: solo cuenta el de la fila.
+  cont.addEventListener("lostpointercapture", (e) => { if (e.target === cont && g && g.decidido && e.pointerId === g.id) soltar(e); });
   // un toque con la celda abierta la cierra sin activarla
   cont.addEventListener("click", (e) => { if (abierta && !e.target.closest(".borrar")) { e.stopPropagation(); e.preventDefault(); abierta = false; fijar(0, true); } }, true);
   return cont;
@@ -114,8 +125,51 @@ export function segmentado(opciones, valor, alCambiar, { etiqueta = "" } = {}) {
     if (!anim) requestAnimationFrame(() => { pildora.style.transition = ""; });
   }
   marcar(false);
+  arrastrarPildora(el, pildora, botones);
   el.poner = (v) => { actual = v; marcar(true); };   // cambiar la opción desde fuera, sin avisar a alCambiar
   return el;
+}
+
+/** Píldora arrastrable (como en el Dashboard): un arrastre horizontal la lleva bajo el dedo y al soltar elige la opción
+ *  más cercana con un click(); en vertical es scroll. Mientras dura, `data-arrastre` y `.previo` en la opción bajo ella. */
+function arrastrarPildora(el, pildora, botones) {
+  let g = null, suprimir = 0;
+  el.addEventListener("pointerdown", (e) => {
+    if (g || !e.isPrimary || (e.pointerType === "mouse" && e.button !== 0) || pildora.style.visibility === "hidden") return;
+    g = { id: e.pointerId, x0: e.clientX, y0: e.clientY, mov: false, sobre: -1 };
+  });
+  el.addEventListener("pointermove", (e) => {
+    if (!g || e.pointerId !== g.id) return;
+    if (!g.mov) {
+      const dx = e.clientX - g.x0, dy = e.clientY - g.y0;
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < PILL_DRAG_START) return;
+      if (Math.abs(dy) > Math.abs(dx)) { g = null; return; }
+      g.mov = true; g.sg = botones.map((b) => ({ x: b.offsetLeft, w: b.offsetWidth })); g.w = pildora.offsetWidth; g.base = pildora.offsetLeft;
+      g.izq = el.getBoundingClientRect().left + el.clientLeft;
+      try { el.setPointerCapture(e.pointerId); } catch (_) {}
+      el.setAttribute("data-arrastre", "");
+    }
+    const ult = g.sg[g.sg.length - 1], x = pillDragX(e.clientX - g.izq, g.w, g.sg[0].x, ult.x + ult.w - g.w);
+    pildora.style.transform = `translateX(${Math.round(x - g.base)}px)`;
+    const i = nearestSegment(x + g.w / 2, g.sg);
+    if (i !== g.sobre) { g.sobre = i; botones.forEach((b, k) => b.classList.toggle("previo", k === i)); if (g.sobre >= 0) seleccion(); }
+    e.preventDefault();
+  });
+  const fin = (e) => {
+    if (!g || e.pointerId !== g.id) return;
+    const { mov, sobre } = g; g = null;
+    if (!mov) return;
+    suprimir = e.timeStamp + 400;
+    el.removeAttribute("data-arrastre");
+    botones.forEach((b) => b.classList.remove("previo"));
+    const b = e.type === "pointerup" ? botones[sobre] : null;
+    if (b && b.getAttribute("aria-checked") !== "true") b.click();
+    else { const i = botones.findIndex((x) => x.getAttribute("aria-checked") === "true"); if (i >= 0) pildora.style.transform = `translateX(${i * 100}%)`; }
+  };
+  el.addEventListener("pointerup", fin);
+  el.addEventListener("pointercancel", fin);
+  el.addEventListener("lostpointercapture", (e) => { if (e.target === el) fin(e); });
+  el.addEventListener("click", (e) => { if (e.isTrusted && e.timeStamp < suprimir) { e.stopPropagation(); e.preventDefault(); } }, true);
 }
 
 /** Stepper − valor +, con pulsación larga para repetir. */

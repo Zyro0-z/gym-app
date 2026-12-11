@@ -113,7 +113,7 @@
   --bar-bg: rgba(20, 23, 31, .9);
   --sheet-bg: #11141B;
   --veil: rgba(0, 0, 0, .5);
-  --shadow-sheet: none;
+  --shadow-sheet: 0 0 0 transparent;
   --shadow-pill: none;
   --borde-card: inset 0 0 0 1px rgba(255, 255, 255, .075), inset 0 1px 0 rgba(255, 255, 255, .065);
   --borde-fino: inset 0 0 0 1px rgba(255, 255, 255, .075);
@@ -180,3 +180,34 @@
   :root { --muelle: linear(0, 0.033, 0.116, 0.231, 0.361, 0.493, 0.619, 0.733, 0.83, 0.911, 0.974, 1.02, 1.052, 1.072, 1.082, 1.083, 1.079, 1.072, 1.062, 1.051, 1.04, 1.029, 1); }
   @media (prefers-reduced-motion: reduce) { :root { --muelle: linear; } }
 }
+
+/* ── Cristal líquido (el mismo del Dashboard): tab bar, segmentados y borde de las hojas ──
+   Relleno translúcido + desenfoque y saturación + borde de lente (luz arriba a la izquierda, rebote abajo a la derecha,
+   filo fino y halo interior) + brillo bajo el dedo (src/ui/cristal.js). Sin refracción real: Safari no admite filtros SVG
+   en backdrop-filter. */
+:root {
+  --glass-fill: color-mix(in srgb, var(--bar-bg) 52%, transparent);
+  --glass-filter: blur(16px) saturate(210%) brightness(1.05);
+  --glass-sheen: rgba(255, 255, 255, .3);
+  --glass-edge: rgba(255, 255, 255, .95);
+  --glass-edge-soft: rgba(255, 255, 255, .4);
+  --glass-lens: rgba(255, 255, 255, .22);
+  --glass-glow: .55;
+  --glass-shadow: 0 10px 30px rgba(0, 0, 0, .14), 0 1px 3px rgba(0, 0, 0, .06);
+  --glass-specular:
+    inset 1.5px 1.5px .5px -.5px var(--glass-edge),
+    inset -1px -1.5px .5px -.5px var(--glass-edge-soft),
+    inset 0 0 0 .5px var(--glass-edge-soft),
+    inset 0 0 14px var(--glass-lens);
+}
+:root[data-theme="dark"] {
+  --glass-fill: color-mix(in srgb, var(--bar-bg) 50%, transparent);
+  --glass-filter: blur(16px) saturate(180%) brightness(.94);
+  --glass-sheen: rgba(255, 255, 255, .08);
+  --glass-edge: rgba(255, 255, 255, .34);
+  --glass-edge-soft: rgba(255, 255, 255, .1);
+  --glass-lens: rgba(255, 255, 255, .06);
+  --glass-glow: .2;
+  --glass-shadow: 0 14px 36px rgba(0, 0, 0, .45), 0 1px 3px rgba(0, 0, 0, .3);
+}
+@property --glass-glow-a { syntax: "<number>"; inherits: true; initial-value: 0; }

@@ -64,6 +64,8 @@ const FICHEROS = [
   "src/ui/iconos.js",
   "src/ui/navegacion.js",
   "src/ui/deslizar.js",
+  "src/ui/gestos.js",
+  "src/ui/cristal.js",
   "src/ui/sonido.js",
   "src/ui/teclado.js",
   "src/ui/tema.js",

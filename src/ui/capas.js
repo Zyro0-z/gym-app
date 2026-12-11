@@ -2,6 +2,7 @@
 // toast. Solo hay una hoja a la vez. Ninguna depende del hover.
 import { h, poner, animar, reducirMovimiento } from "./dom.js";
 import { icono } from "./iconos.js";
+import { sheetBodyIntent, SHEET_BODY_START } from "./gestos.js";
 
 const CURVA = "cubic-bezier(.32,.72,0,1)";
 let hojaAbierta = null, capasModales = 0;
@@ -111,41 +112,79 @@ export function abrirHoja(op) {
 
   velo.addEventListener("click", () => intentarCerrar());
 
-  // arrastre: desde el tirador o la cabecera, o desde el cuerpo si está arriba del todo
+  // Arrastre (como en el Dashboard): desde el tirador y la cabecera con pointer events; desde cualquier punto del cuerpo con
+  // touch events, que se deciden en el primer movimiento para retener el scroll nativo antes de que empiece (con pointer
+  // events, iOS se queda el gesto para el scroll y lo cancela). Desde el cuerpo solo si lo que hay bajo el dedo está arriba
+  // del todo y el dedo baja (o sube con la hoja a media altura), con una dirección más vertical que horizontal.
   let g = null;
-  el.addEventListener("pointerdown", (e) => {
-    const enCab = grabber.contains(e.target) || (cab.contains(e.target) && !e.target.closest("button"));
-    const enCuerpo = cuerpo.contains(e.target) && cuerpo.scrollTop <= 0 && !e.target.closest("input,textarea,select,.grafica,.celda-desliza");
-    if (!enCab && !enCuerpo) return;
-    g = { id: e.pointerId, y0: e.clientY, base: y, t: performance.now(), v: 0, ult: e.clientY, activo: enCab };
-  });
-  el.addEventListener("pointermove", (e) => {
-    if (!g || e.pointerId !== g.id) return;
-    const dy = e.clientY - g.y0;
-    if (!g.activo) { if (dy > 8) { g.activo = true; try { el.setPointerCapture(e.pointerId); } catch (_) {} } else if (dy < -4) { g = null; return; } else return; }
+  const empezar = (y0) => ({ y0, base: y, t: performance.now(), v: 0, ult: y0 });
+  const seguir = (cy) => {
     const ahora = performance.now();
-    g.v = (e.clientY - g.ult) / Math.max(1, ahora - g.t); g.t = ahora; g.ult = e.clientY;
-    let ny = g.base + dy;
+    g.v = (cy - g.ult) / Math.max(1, ahora - g.t); g.t = ahora; g.ult = cy;
+    let ny = g.base + cy - g.y0;
     if (ny < 0) ny = ny / 3;            // resistencia por arriba
     mover(ny);
     velo.style.opacity = String(Math.max(0, 1 - Math.max(0, ny - offset("media")) / el.offsetHeight));
-  });
-  const soltar = (e) => {
-    if (!g || e.pointerId !== g.id) return;
-    const activo = g.activo, v = g.v; g = null;
+  };
+  const asentar = (v) => {
     velo.style.opacity = "";
-    if (!activo) return;
     const opciones = alturas.map((a) => ({ a, y: offset(a) }));
     const cierre = el.offsetHeight;
     const masBaja = opciones.reduce((m, o) => Math.max(m, o.y), 0);
-    if ((v > 0.8 && y > masBaja - 40) || y > masBaja + Math.max(80, (cierre - masBaja) * 0.3)) { intentarCerrar(); return; }
+    if ((v > 0.6 && y > masBaja - 40) || y > masBaja + Math.min(120, Math.max(80, (cierre - masBaja) * 0.3))) { intentarCerrar(); return; }
     let mejor = opciones[0];
     for (const o of opciones) if (Math.abs(o.y - y - v * 120) < Math.abs(mejor.y - y - v * 120)) mejor = o;
     hoja.altura = mejor.a;
     mover(mejor.y, true);
   };
+  el.addEventListener("pointerdown", (e) => {
+    if (g || !(grabber.contains(e.target) || (cab.contains(e.target) && !e.target.closest("button")))) return;
+    g = Object.assign(empezar(e.clientY), { id: e.pointerId, activo: false });
+  });
+  el.addEventListener("pointermove", (e) => {
+    if (!g || g.id !== e.pointerId) return;
+    if (!g.activo) { if (Math.abs(e.clientY - g.y0) < 4) return; g.activo = true; try { el.setPointerCapture(e.pointerId); } catch (_) {} }
+    seguir(e.clientY);
+  });
+  const soltar = (e) => {
+    if (!g || g.id !== e.pointerId) return;
+    const { activo, v } = g; g = null;
+    if (activo) asentar(e.type === "pointercancel" ? 0 : v);
+  };
   el.addEventListener("pointerup", soltar);
   el.addEventListener("pointercancel", soltar);
+
+  const NO_CUERPO = "input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]), textarea, select, [contenteditable=true], .grafica, [role=slider]";
+  let tc = null;
+  el.addEventListener("touchstart", (e) => {
+    tc = null;
+    if (g || e.touches.length !== 1 || !cuerpo.contains(e.target) || e.target.closest(NO_CUERPO)) return;
+    const t = e.touches[0];
+    const ruta = e.composedPath().filter((n) => n instanceof Element && el.contains(n) && n !== el);
+    tc = Object.assign(empezar(t.clientY), { x0: t.clientX, ruta, mov: false });
+  }, { passive: true });
+  el.addEventListener("touchmove", (e) => {
+    if (!tc) return;
+    const t = e.touches[0], dx = t.clientX - tc.x0, dy = t.clientY - tc.y0;
+    if (!tc.mov) {
+      const arriba = tc.ruta.every((n) => n.scrollTop <= 0);
+      const sube = hoja.altura === "media" && alturas.includes("grande") && dy < 0 && -dy >= Math.abs(dx);
+      const intencion = sube ? (-dy >= SHEET_BODY_START ? "drag" : "wait") : sheetBodyIntent(dx, dy, arriba);
+      if (intencion === "ignore") { tc = null; return; }
+      if (e.cancelable) e.preventDefault();
+      if (intencion === "wait") return;
+      tc.mov = true;
+    }
+    if (e.cancelable) e.preventDefault();
+    const prev = g; g = tc; seguir(t.clientY); g = prev;
+  }, { passive: false });
+  const soltarCuerpo = (e) => {
+    if (!tc) return;
+    const { mov, v } = tc; tc = null;
+    if (mov) asentar(e.type === "touchcancel" ? 0 : v);
+  };
+  el.addEventListener("touchend", soltarCuerpo);
+  el.addEventListener("touchcancel", soltarCuerpo);
 
   repintar();
   el.style.transform = `translateY(${window.innerHeight}px)`;
