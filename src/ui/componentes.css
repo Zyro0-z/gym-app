@@ -902,3 +902,7 @@ label.circulo-acento input[type=color] { position: absolute; inset: -7px; width:
 @media (prefers-reduced-transparency: reduce) {
   .tabbar:not([data-arrastre]) .pildora-tab, .segmentado:not([data-arrastre]) .pildora { background: color-mix(in srgb, var(--accent) 16%, var(--bar-bg)); }
 }
+
+/* Pasos de hoy (Atajo de iOS → salud/pasos.json): píldora discreta junto a la fecha de Hoy */
+.cab-grande .sobre:has(.pasos-hoy) { display: flex; align-items: center; }
+.pasos-hoy { display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; padding: 1px 8px; border-radius: 999px; background: var(--fill-2); color: var(--label-2); font-size: 12px; font-weight: 600; line-height: 18px; letter-spacing: 0; text-transform: none; }

@@ -15,6 +15,7 @@ const FICHEROS = [
   "src/core/estadistica.js",
   "src/core/tarjeta.js",
   "src/core/puente.js",
+  "src/core/pasos.js",
   "src/ui/analisis.css",
   "src/ui/tarjeta.js",
   "src/store.js",

@@ -16,6 +16,7 @@ import { rehidratar } from "./core/rehidratar.js";
 import { hoyISO } from "./core/fechas.js";
 import { resumenDashboard } from "./core/puente.js";
 import { crearCliente, crearCola, RUTA, RUTA_COPIA } from "./data/puente.js";
+import { RUTA_PASOS, validarPasos, pasosDe } from "./core/pasos.js";
 
 const copiar = (x) => (x === undefined ? x : JSON.parse(JSON.stringify(x)));
 
@@ -88,6 +89,10 @@ export function crearStore({ reloj = () => new Date(), usarWorker = true } = {})
         copia: { at: reloj().toISOString(), sesiones: estado.sesiones.length } };
     },
   });
+  // Pasos de hoy (Atajo de iOS → salud/pasos.json): se leen con el token del puente; la última lectura buena queda en localStorage
+  const LS_PASOS = "gym-pasos";
+  let pasos = null, pasosAt = -Infinity, pasosEnCurso = null;
+  try { pasos = validarPasos(localStorage.getItem(LS_PASOS) || ""); } catch (e) { /* sin localStorage */ }
   const marcarPuente = () => { try { puente.marcar(); } catch (e) { /* el puente nunca afecta al guardado */ } };
 
   const store = {
@@ -191,6 +196,22 @@ export function crearStore({ reloj = () => new Date(), usarWorker = true } = {})
     reanudarPuente: () => puente.reanudar(),
     conectarPuente: (token) => puente.conectar(token),
     desconectarPuente: () => puente.desconectar(),
+    /** Pasos de hoy o null (sin dato de hoy). */
+    pasosHoy: () => pasosDe(pasos, hoyISO(reloj())),
+    /** Relee salud/pasos.json (como mucho cada 5 min salvo `forzar`). Sin red se queda la última lectura; nunca lanza. */
+    actualizarPasos(forzar = false) {
+      if (pasosEnCurso || (!forzar && Date.now() - pasosAt < 300000)) return pasosEnCurso;
+      pasosAt = Date.now();
+      pasosEnCurso = puente.leer(RUTA_PASOS).then((t) => {
+        const d = t === null ? null : validarPasos(t);
+        if (t !== null && !d) return;                       // archivo ilegible: se conserva lo anterior
+        if (JSON.stringify(d) === JSON.stringify(pasos)) return;
+        pasos = d;
+        try { if (d) localStorage.setItem(LS_PASOS, JSON.stringify(d)); else localStorage.removeItem(LS_PASOS); } catch (e) { /* sin localStorage */ }
+        avisar("pasos");
+      }).catch(() => {}).finally(() => { pasosEnCurso = null; });
+      return pasosEnCurso;
+    },
     estadoAlmacen: () => repos.estadoAlmacen(),
     pedirPersistencia: () => repos.pedirPersistencia(),
   };

@@ -20,6 +20,7 @@ const GEAR = engranaje();
 
 // Cada icono: contenido SVG (trazo). Los que llevan `·r` tienen variante rellena para la tab bar.
 const T = {
+  pasos: '<path d="M8 3.5c-1.9 0-3 1.9-3 4.3 0 1.6.5 2.9.9 4.2h4.2c.4-1.3.9-2.6.9-4.2 0-2.4-1.1-4.3-3-4.3z"/><path d="M6 14.5h4v.9a2 2 0 0 1-4 0z"/><path d="M16 8.5c1.9 0 3 1.9 3 4.3 0 1.6-.5 2.9-.9 4.2h-4.2c-.4-1.3-.9-2.6-.9-4.2 0-2.4 1.1-4.3 3-4.3z"/><path d="M14 19.5h4v.9a2 2 0 0 1-4 0z"/>',
   hoy: '<circle cx="12" cy="12" r="8.75"/><circle cx="12" cy="12" r="4.25"/>',
   "hoy·r": '<path fill="currentColor" stroke="none" fill-rule="evenodd" d="M12 2.5a9.5 9.5 0 1 1 0 19 9.5 9.5 0 0 1 0-19zm0 5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9z"/>',
   progreso: '<rect x="3.75" y="12.5" width="4.5" height="8" rx="1.25"/><rect x="9.75" y="3.5" width="4.5" height="17" rx="1.25"/><rect x="15.75" y="8" width="4.5" height="12.5" rx="1.25"/>',

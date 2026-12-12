@@ -30,6 +30,11 @@ await ctx.route("https://api.github.com/**", async (route) => {
   if (r.method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
   if (gh.sinRed) return route.abort("internetdisconnected");
   const ruta = r.url().startsWith(BASE) ? r.url().slice(BASE.length) : null;
+  if (ruta === "salud/pasos.json") {               // pasos de hoy: solo se leen, nunca se escriben
+    if (r.method() !== "GET") gh.fallos.push("escritura en salud/pasos.json");
+    if (h.authorization !== "Bearer " + TOKEN) gh.fallos.push("cabecera Authorization incorrecta");
+    return route.fulfill({ status: 404, headers: { ...cors, "content-type": "application/json" }, body: "{}" });
+  }
   if (ruta !== "gym/resumen.json" && ruta !== "gym/copia.json") gh.fallos.push("URL inesperada: " + r.url());
   if (h.authorization !== "Bearer " + TOKEN) gh.fallos.push("cabecera Authorization incorrecta");
   const json = (status, o) => route.fulfill({ status, headers: { ...cors, "content-type": "application/json" }, body: JSON.stringify(o) });

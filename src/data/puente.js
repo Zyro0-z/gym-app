@@ -50,6 +50,16 @@ export function crearCliente({ fetchFn = (...a) => globalThis.fetch(...a) } = {}
     return llamar(token, "PUT", JSON.stringify(Object.assign({ message: MENSAJE_COMMIT, content: aBase64(texto) }, s ? { sha: s } : {})), ruta);
   };
   return {
+    /** Texto de un archivo del repo, o null si no existe. */
+    async leer(token, ruta) {
+      const r = await llamar(token, "GET", undefined, ruta);
+      if (r.status === 404) return null;
+      if (!r.ok) throw errorDe(r.status);
+      const b = await cuerpoJSON(r);
+      if (typeof b.content !== "string") return null;
+      const bin = atob(b.content.replace(/\s/g, ""));
+      return new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0)));
+    },
     /** Valida el token con un GET: 200 (el archivo existe) y 404 (aún no) valen. */
     async comprobar(token) { await sha(token); },
     /** Sustituye el archivo entero. Con 409 o 422 por sha relee y reintenta una vez. */
@@ -116,6 +126,8 @@ export function crearCola({ cliente, leer, escribir, generar, avisar = () => {},
       await guardar({ token: tk, ultima: null, pendiente: true, error: null });
       aviso(); programar();
     },
+    /** Lee un archivo con el token guardado (solo lectura). null sin conectar o si no existe; lanza si falla la red o GitHub. */
+    async leer(ruta) { const c = await cargar().catch(() => null); return c && c.token ? cliente.leer(c.token, ruta) : null; },
     async desconectar() { quitar(t); t = 0; gen++; await guardar(null); aviso(); },
     /** Hay datos nuevos (sesión guardada). Síncrono y sin lanzar: lo importante ya está guardado. */
     marcar() {

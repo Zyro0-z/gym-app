@@ -23,7 +23,7 @@ export function vistaHoy(_p, app) {
   let reloj1 = 0;
   const def = {
     titulo: "Hoy",
-    sobre: () => fechaCabecera(store.hoy()),
+    sobre: () => [fechaCabecera(store.hoy()), pastillaPasos(store.pasosHoy())],
     bajoTitulo: () => {
       const A = store.analisis(), b = A.C.bloquesActivos(A.hoy).find((x) => x.esDeload);
       return b ? chip("Descarga hasta el " + fechaCorta(b.fin, A.hoy), "accent") : null;
@@ -48,6 +48,13 @@ export function vistaHoy(_p, app) {
     },
   };
   return def;
+}
+
+/** Píldora discreta con los pasos de hoy junto a la fecha (sin dato de hoy, nada). */
+function pastillaPasos(n) {
+  if (n === null) return null;
+  const t = fmt(n, 0);
+  return h("span", { class: "pasos-hoy num", role: "img", "aria-label": t + " pasos hoy" }, icono("pasos", { tam: 12 }), t);
 }
 
 function siguienteRutina(A) {
