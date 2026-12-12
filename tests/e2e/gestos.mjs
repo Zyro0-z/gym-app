@@ -22,6 +22,8 @@ const arrastra = async (de, a, { pasos = 10, sonda = null, espera = 700 } = {}) 
   await p.waitForTimeout(espera);
   return r;
 };
+/** Lo que la píldora sobresale por la derecha de su contenedor (px) con el dedo pasado del borde derecho. */
+const sobresale = (cont, pil) => p.evaluate(([c, q]) => { const r = document.querySelector(c).getBoundingClientRect(), s = document.querySelector(q).getBoundingClientRect(); return Math.round(s.right - r.right); }, [cont, pil]);
 const centro = async (sel) => { const r = await p.locator(sel).first().boundingBox(); return [r.x + r.width / 2, r.y + r.height / 2]; };
 
 await p.goto("http://127.0.0.1:8779/");
@@ -47,6 +49,10 @@ await arrastra([320, 300], [60, 300]);
 const m2 = await pildora();
 ok(await p.evaluate(() => window.__gym.nav.pestana) === "progreso" && m2.x === m2.bx, "deslizar la pantalla también lleva la píldora");
 
+const hiC = await centro(".tabbar [data-tab=historial]");
+const fuera = await arrastra(hiC, [389, hiC[1]], { sonda: () => sobresale(".tabbar", ".tabbar .pildora-tab") });
+ok(fuera <= 1, "arrastrada hasta el borde derecho, la píldora no se sale de la tab bar (" + fuera + " px)");
+
 // ── guía: segmentado, fila y hoja ──
 await p.locator(".tabbar [data-tab=ajustes]").click(); await p.waitForTimeout(700);
 await p.evaluate(() => window.__gym.nav.ir("guia")); await p.waitForTimeout(800);
@@ -58,6 +64,9 @@ const s0 = await marcado();
 await arrastra([sb.x + sb.width * 0.125, sb.y + sb.height / 2], [sb.x + sb.width * 0.62, sb.y + sb.height / 2]);
 ok(s0 === "1M" && (await marcado()) === "6M", "arrastrar la píldora del segmentado de 1M a 6M la elige (" + s0 + " → " + (await marcado()) + ")");
 ok(await p.evaluate(() => window.__gym.nav.profundidad) === 1, "y no desliza de pantalla");
+const sb2 = await seg.boundingBox();
+const segFuera = await arrastra([sb2.x + sb2.width * 0.125, sb2.y + sb2.height / 2], [389, sb2.y + sb2.height / 2], { sonda: () => seg.evaluate((s) => Math.round(s.querySelector(".pildora").getBoundingClientRect().right - s.getBoundingClientRect().right)) });
+ok(segFuera <= 1, "ni la del segmentado al llevarla al final (" + segFuera + " px)");
 
 const fila = p.locator(".celda-desliza").first();
 await fila.scrollIntoViewIfNeeded(); await p.waitForTimeout(300);
