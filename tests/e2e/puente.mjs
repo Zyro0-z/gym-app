@@ -101,7 +101,7 @@ await entrenar(60, 8);
 await hasta(() => gh.puts.length === 2, 12000, "PUT tras la sesión");
 let r = gh.puts[1];
 assert.equal(r.sha, "sha1", "el PUT lleva el sha que dio el GET");
-assert.deepEqual(Object.keys(r.json), ["v", "actualizado", "sesiones"]);
+assert.deepEqual(Object.keys(r.json), ["v", "actualizado", "sesiones", "horario"]);
 assert.match(r.json.actualizado, /^\d{4}-\d\d-\d\dT.*(Z|[+-]\d\d:\d\d)$/);
 assert.equal(r.json.sesiones.length, 1);
 const { id, ...resto } = r.json.sesiones[0];
