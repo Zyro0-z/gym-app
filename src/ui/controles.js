@@ -121,7 +121,7 @@ export function segmentado(opciones, valor, alCambiar, { etiqueta = "" } = {}) {
     if (i < 0) return;
     pildora.style.width = `calc((100% - 4px) / ${opciones.length})`;
     if (!anim) pildora.style.transition = "none";
-    pildora.style.transform = `translateX(${i * 100}%)`;
+    pildora.style.translate = `${i * 100}% 0`;   // translate (no transform): el scale del arrastre no lo multiplica
     if (!anim) requestAnimationFrame(() => { pildora.style.transition = ""; });
   }
   marcar(false);
@@ -150,7 +150,7 @@ function arrastrarPildora(el, pildora, botones) {
       el.setAttribute("data-arrastre", "");
     }
     const ult = g.sg[g.sg.length - 1], x = pillDragX(e.clientX - g.izq, g.w, g.sg[0].x, ult.x + ult.w - g.w);
-    pildora.style.transform = `translateX(${Math.round(x - g.base)}px)`;
+    pildora.style.translate = `${Math.round(x - g.base)}px 0`;
     const i = nearestSegment(x + g.w / 2, g.sg);
     if (i !== g.sobre) { g.sobre = i; botones.forEach((b, k) => b.classList.toggle("previo", k === i)); if (g.sobre >= 0) seleccion(); }
     e.preventDefault();
@@ -164,7 +164,7 @@ function arrastrarPildora(el, pildora, botones) {
     botones.forEach((b) => b.classList.remove("previo"));
     const b = e.type === "pointerup" ? botones[sobre] : null;
     if (b && b.getAttribute("aria-checked") !== "true") b.click();
-    else { const i = botones.findIndex((x) => x.getAttribute("aria-checked") === "true"); if (i >= 0) pildora.style.transform = `translateX(${i * 100}%)`; }
+    else { const i = botones.findIndex((x) => x.getAttribute("aria-checked") === "true"); if (i >= 0) pildora.style.translate = `${i * 100}% 0`; }
   };
   el.addEventListener("pointerup", fin);
   el.addEventListener("pointercancel", fin);

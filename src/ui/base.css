@@ -155,9 +155,9 @@ body.sin-tabbar .tabbar { transform: translateY(calc(100% + 48px)); }
 .tabbar[data-glass-touch] { --glass-glow-a: 1; scale: 1.02 1.05; transition: transform var(--t-fast) var(--spring), scale .4s var(--spring), --glass-glow-a .12s ease-out; }
 .pildora-tab {
   position: absolute; top: 4.5px; bottom: 4.5px; left: 0; z-index: 0; border-radius: 25px; pointer-events: none;
-  width: calc(var(--pill-w, 0) * 1px); transform: translateX(calc(var(--pill-x, 0) * 1px));
+  width: calc(var(--pill-w, 0) * 1px); translate: calc(var(--pill-x, 0) * 1px) 0;   /* translate, no transform: el scale de la burbuja no debe multiplicar el desplazamiento */
   background: color-mix(in srgb, var(--accent) 16%, transparent);
-  opacity: 0; transition: transform var(--dur-2) var(--spring), width var(--dur-2) var(--spring), scale .3s var(--spring), opacity var(--dur-1);
+  opacity: 0; transition: translate var(--dur-2) var(--spring), width var(--dur-2) var(--spring), scale .3s var(--spring), opacity var(--dur-1);
 }
 .tabbar[data-pill="on"] .pildora-tab { opacity: 1; }
 .tabbar[data-pill="on"] button { z-index: 1; }

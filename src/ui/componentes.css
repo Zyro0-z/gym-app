@@ -90,7 +90,7 @@
 }
 .segmentado .pildora {
   position: absolute; top: 2px; bottom: 2px; left: 2px; border-radius: 7px; background: var(--seg-pill);
-  box-shadow: var(--shadow-pill), 0 0 0 .5px rgba(0,0,0,.04); z-index: -1; transition: transform var(--t-fast) var(--spring);
+  box-shadow: var(--shadow-pill), 0 0 0 .5px rgba(0,0,0,.04); z-index: -1; transition: translate var(--t-fast) var(--spring);
 }
 .segmentado button { position: relative; font-size: min(var(--f-footnote), 15px); font-weight: 500; color: var(--label); white-space: nowrap; overflow: clip; overflow-clip-margin: 7px; text-overflow: ellipsis; padding: 0 6px; }   /* clip con margen: «hidden» recortaba la zona táctil ampliada */
 .segmentado button[aria-checked="true"] { font-weight: 600; }
