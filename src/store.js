@@ -116,7 +116,9 @@ export function crearStore({ reloj = () => new Date(), usarWorker = true } = {})
     async guardarAjustes(mutar, { analitico = true } = {}) {
       const a = copiar(estado.ajustes); mutar(a);
       await repos.guardarAjustes(a);
+      const horarioCambia = JSON.stringify(a.horario) !== JSON.stringify(estado.ajustes.horario);
       estado.ajustes = a; cambio("ajustes", analitico);
+      if (horarioCambia) marcarPuente();     // el Dashboard sigue el horario de gym-app
     },
     async guardarSesion(s) {
       await repos.guardarSesion(s);

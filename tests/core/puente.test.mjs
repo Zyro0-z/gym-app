@@ -20,7 +20,7 @@ test("resumen: contrato v1 con el fixture sintético", () => {
   const R = resumenDashboard(A, AHORA);
   assert.equal(R.v, 1);
   assert.equal(R.actualizado, AHORA);
-  assert.deepEqual(Object.keys(R), ["v", "actualizado", "sesiones"]);
+  assert.deepEqual(Object.keys(R), ["v", "actualizado", "sesiones", "horario"]);
   assert.equal(R.sesiones.length, MAX_SESIONES);
   assert.ok(A.sesiones.length > MAX_SESIONES);
   for (const s of R.sesiones) {
@@ -73,6 +73,15 @@ test("resumen: rutina de 40 como máximo, sin rutina y sesión que cruza la medi
   assert.equal(b.rutina, "Entrenamiento");
   assert.deepEqual([b.series, b.volumen_kg, b.duracion_min, b.ejercicios], [0, 0, null, 0]);
   assert.equal(resumenDashboard(analizar({ ...m, sesiones: [] }, "2026-12-01"), AHORA).sesiones.length, 0);
+});
+
+test("resumen: horario semanal con solo rutinas que existen (descanso, «Libre» u «Off» → null)", () => {
+  const R = resumenDashboard(A, AHORA);
+  assert.deepEqual(R.horario, { 1: "Torso A", 2: null, 3: "Pierna A", 4: null, 5: "Torso B", 6: null, 7: null });
+  const m = modelo(); m.ajustes.horario = { 1: "torso a", 2: null };
+  const H = resumenDashboard(analizar(m, "2026-12-01"), AHORA).horario;
+  assert.equal(H[1], "Torso A", "con la grafía de la rutina");
+  assert.deepEqual([H[2], H[3], H[7]], [null, null, null]);
 });
 
 // ── cliente de GitHub ──
