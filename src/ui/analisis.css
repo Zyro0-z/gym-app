@@ -36,7 +36,7 @@
 .banda-fila .n { color: var(--label-2); font-size: var(--f-footnote); white-space: nowrap; text-align: right; }
 
 
-.campo-texto { width: 100%; min-height: 44px; padding: 0 12px; border-radius: var(--r-control); background: var(--cell-2); color: var(--label); font-size: var(--f-body); }
+.campo-texto { width: 100%; min-height: 44px; padding: 0 12px; border-radius: var(--r-control); background: var(--cell-2); color: var(--label); font-size: max(16px, var(--f-body)); }
 
 
 /* ── Hoy: anillo de la semana ── */
