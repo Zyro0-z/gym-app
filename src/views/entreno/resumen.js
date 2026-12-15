@@ -5,7 +5,7 @@ import { icono } from "../../ui/iconos.js";
 import { seccion, lista, celda, chip } from "../../ui/controles.js";
 import { kg, kgTotal, minutos } from "../../ui/textos.js";
 import { fmt, plural } from "../../core/formato.js";
-import { epley, cargaTotal, pesoCorporalEn } from "../../core/sesiones.js";
+import { epley, cargaTotal, pesoCorporalEn, totalesSesion } from "../../core/sesiones.js";
 import { E } from "./estado.js";
 import { datosTarjeta } from "../../core/tarjeta.js";
 import { compartirTarjeta } from "../../ui/tarjeta.js";
@@ -54,8 +54,7 @@ export async function mostrarResumen(ses) {
     return mejor;
   };
   const cargaDe = (id, dia) => { const c = store.estado.catalogo.find((x) => x.id === id), modo = (c && c.modoCarga) || "total", bw = modo === "total" ? null : pesoCorporalEn(store.estado.pesajes, dia); return (p) => cargaTotal(modo, p, bw); };
-  let series = 0, vol = 0;
-  for (const e of ses.ejercicios) { const carga = cargaDe(e.ejercicioId, ses.fecha); for (const s of e.series) { if (!cuenta(s)) continue; series++; const w = carga(s.peso); if (w > 0) vol += w * (s.reps || 0); } }
+  const { series, volumen: vol } = totalesSesion(ses, store.estado.catalogo, store.estado.pesajes);
   const nSeries = h("span"), nVol = vol ? h("span") : null;
   if (prs.length) record();
   E.app.abrirHoja({
@@ -86,7 +85,7 @@ export async function mostrarResumen(ses) {
             valor: dir ? chip(dir === "sube" ? "Mejor" : dir === "baja" ? "Peor" : "Igual", dir === "sube" ? "ok" : dir === "baja" ? "bad" : null, { icono: dir }) : null });
         }))),
         seccion({}, lista([celda({ icono: "compartir", colorIcono: "var(--g-azul)", titulo: "Compartir tarjeta", estilo: "accion",
-          alPulsar: () => compartirTarjeta(E.app, datosTarjeta(ses, prs.map((p) => p.e.nombre))) })], { iconos: true })));
+          alPulsar: () => compartirTarjeta(E.app, datosTarjeta(ses, prs.map((p) => p.e.nombre), store.estado.catalogo, store.estado.pesajes)) })], { iconos: true })));
     },
   });
 }

@@ -8,7 +8,7 @@ import { canon, sinTildes } from "../../core/nombres.js";
 import { capital, reloj } from "../../ui/textos.js";
 import { elegirEjercicio, nuevoEjercicio } from "../selector.js";
 import { kgTxt, usosEjercicio, renombrarEjercicio, unirDuplicados } from "./comun.js";
-import { MUSCULOS, nombreMusculo, baseQueFalta, duplicadosBase } from "../../core/musculos.js";
+import { MUSCULOS, nombreMusculo, baseQueFalta, duplicadosBase, implementosDe } from "../../core/musculos.js";
 import { seccionAsignarMusculos } from "../musculos.js";
 
 /* ---------- Catálogo de ejercicios ---------- */
@@ -122,6 +122,8 @@ export function vistaEjercicioCat([id], app) {
         seccion({ cab: "Carga y músculos" }, lista([
           ...(e.tipoAncla === "peso" || !e.tipoAncla ? [celda({ titulo: "Carga", valor: e.modoCarga === "lastre" ? "Peso corporal + lastre" : e.modoCarga === "asistido" ? "Peso corporal − ayuda" : "Peso apuntado", chevron: true,
             alPulsar: async () => { const v = await opciones("Qué significa el peso que apuntas", [{ texto: "Peso apuntado (barra, mancuernas, máquina)", valor: "total" }, { texto: "Peso corporal + lastre", valor: "lastre" }, { texto: "Peso corporal − ayuda", valor: "asistido" }]); if (v) guardar((x) => { if (v === "total") delete x.modoCarga; else x.modoCarga = v; }); } })] : []),
+          ...((e.tipoAncla === "peso" || !e.tipoAncla) && (e.modoCarga || "total") === "total" && (e.tipoMaterial === "mancuerna" || implementosDe(e) === 2)
+            ? [celda({ titulo: "Dos mancuernas", control: interruptor(implementosDe(e) === 2, (v) => guardar((x) => { x.implementos = v ? 2 : 1; }), "Dos mancuernas") })] : []),
           celda({ titulo: "Músculos", valor: musculosTxt(e), chevron: true, alPulsar: () => editarMusculos(app, e, guardar, () => this.render(c)) }),
         ])),
         seccion({ cab: "Progresión" }, lista([

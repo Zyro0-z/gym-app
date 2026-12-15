@@ -1,6 +1,6 @@
 // Exportación a CSV para hojas de cálculo en español: UTF-8 con BOM (Excel reconoce las tildes),
 // separador «;» y coma decimal (configurables en ajustes.csv). Una fila por serie.
-import { epley } from "./sesiones.js";
+import { epley, totalesSesion } from "./sesiones.js";
 import { e1rmAjustado, esRpe } from "./rpe.js";
 
 const BOM = "﻿";
@@ -20,26 +20,27 @@ export function aCsv(cabecera, filas, opciones = {}) {
 
 const TIPO = { normal: "normal", calentamiento: "calentamiento", fallo: "al fallo", descendente: "descendente" };
 
-/** Una fila por serie hecha, de la sesión más antigua a la más reciente. */
-export function csvSeries(sesiones, catalogo, ajustes = {}, opciones = {}) {
+/** Una fila por serie hecha, de la sesión más antigua a la más reciente. `volumen_kg` sigue el criterio de la app (dos mancuernas, por lado, lastre). */
+export function csvSeries(sesiones, catalogo, ajustes = {}, opciones = {}, pesajes = []) {
   const cat = new Map((catalogo || []).map((c) => [c.id, c]));
   const grupoDe = (id) => (cat.get(id) || {}).grupo || "";
   const orden = [...sesiones].sort((a, b) => (a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : a.id < b.id ? -1 : 1));
   const filas = [];
-  for (const s of orden) for (const e of s.ejercicios) {
+  for (const s of orden) s.ejercicios.forEach((e, i) => {
     let n = 0;
     e.series.forEach((st, j) => {
+      const vol = st.hecha === false ? 0 : totalesSesion({ fecha: s.fecha, ejercicios: [{ ejercicioId: e.ejercicioId, nombre: e.nombre, series: [st] }] }, cat, pesajes).volumen;
       if (st.hecha === false) return;
       const cuenta = st.tipo !== "calentamiento" && st.tipo !== "descendente";
       if (st.tipo !== "calentamiento") n++;
       const rm = cuenta && st.peso > 0 && st.reps > 0 ? r1(epley(st.peso, st.reps)) : null;
       const rmRpe = cuenta && esRpe(st.rpe) && st.peso > 0 && st.reps > 0 ? r1(e1rmAjustado(st.peso, st.reps, st.rpe)) : null;
       filas.push([s.fecha, s.inicio || "", s.rutina || "", e.nombre || e.ejercicioId, grupoDe(e.ejercicioId), j + 1, st.tipo === "calentamiento" ? "" : n,
-        TIPO[st.tipo] || st.tipo || "normal", st.peso, st.reps, st.segundos ?? null, esRpe(st.rpe) ? st.rpe : null, rm, rmRpe,
-        e.grupoId ? "sí" : "", j === 0 ? e.nota || "" : "", j === 0 && e === s.ejercicios[0] ? s.nota || "" : ""]);
+        TIPO[st.tipo] || st.tipo || "normal", st.peso, st.reps, st.segundos ?? null, esRpe(st.rpe) ? st.rpe : null, rm, rmRpe, vol ? r1(vol) : null,
+        e.grupoId ? "sí" : "", j === 0 ? e.nota || "" : "", j === 0 && i === 0 ? s.nota || "" : ""]);
     });
-  }
-  return aCsv(["fecha", "hora", "rutina", "ejercicio", "grupo", "orden", "serie", "tipo", "peso_kg", "reps", "segundos", "rpe", "e1rm_kg", "e1rm_rpe_kg", "superserie", "nota_ejercicio", "nota_sesion"],
+  });
+  return aCsv(["fecha", "hora", "rutina", "ejercicio", "grupo", "orden", "serie", "tipo", "peso_kg", "reps", "segundos", "rpe", "e1rm_kg", "e1rm_rpe_kg", "volumen_kg", "superserie", "nota_ejercicio", "nota_sesion"],
     filas, Object.assign({}, ajustes.csv || {}, opciones));
 }
 

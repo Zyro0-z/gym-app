@@ -197,9 +197,9 @@ function lineas(A, est, app) {
   const s = sesionesOrdenadas(est)[0];
   const ult = est.pesajes.length ? est.pesajes.slice().sort((a, b) => (a.fecha < b.fecha ? 1 : -1))[0] : null;
   const tendencia = A.peso.puntos.slice(-14).map((p) => (p.media != null ? p.media : p.kg));
-  const tot = s ? totalesSesion(s) : null;
+  const tot = s ? totalesSesion(s, est) : null;
   const teselaSesion = s ? h("button", { class: "tesela", onClick: () => app.nav.ir("sesion/" + encodeURIComponent(s.id), { pestana: "historial" }),
-    "aria-label": "Última sesión: " + (s.rutina || "Entrenamiento libre") + ", " + lineaSesion(s) },
+    "aria-label": "Última sesión: " + (s.rutina || "Entrenamiento libre") + ", " + lineaSesion(s, est) },
     h("div", { class: "kicker" }, "Última · " + capital(fechaRelativa(s.fecha, A.hoy))),
     h("div", null, h("div", { class: "tesela-tit" }, s.rutina || "Entrenamiento libre"),
       h("div", { class: "tesela-sub num" }, [tot.series + " ser", tot.vol ? fmt(tot.vol / 1000, 1) + " t" : null, s.duracion ? minutos(s.duracion) : null].filter(Boolean).join(" · ")))) : null;

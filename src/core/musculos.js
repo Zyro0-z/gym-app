@@ -56,7 +56,7 @@ const clave = (n) => canon(n).replace(/[()]/g, "");
 const ALIAS = Object.fromEntries(Object.entries(ALIAS_NOMBRES).map(([k, v]) => [clave(k), v]));
 
 export const CATALOGO_BASE = B.map(([nombre, grupo, p, s, x]) => ({ id: canon(nombre), nombre, grupo, unilateral: !!x.unilateral, tipoAncla: "peso",
-  tipoMaterial: x.material || null, incremento: null, rangoReps: null, top: false, musculos: { p, s }, ...(x.modoCarga ? { modoCarga: x.modoCarga } : {}) }));
+  tipoMaterial: x.material || null, incremento: null, rangoReps: null, top: false, musculos: { p, s }, ...(x.modoCarga ? { modoCarga: x.modoCarga } : {}), ...(x.implementos ? { implementos: x.implementos } : {}) }));
 const POR_ID = new Map(CATALOGO_BASE.map((c) => [c.id, c]));
 
 /** Entrada del catálogo base para un nombre (o id), o null. */
@@ -68,6 +68,19 @@ export function baseDe(nombre) {
   if (/asist/i.test(canon(entre))) return null;   // «Dominadas supinas (asistidas)» no es «Dominadas supinas»: la carga se resta, no se suma
   const sinParentesis = clave(String(nombre).replace(/\([^)]*\)/g, ""));
   return sinParentesis !== k && POR_ID.has(sinParentesis) ? POR_ID.get(sinParentesis) : null;
+}
+
+/**
+ * Cuántas pesas lleva la carga apuntada: 2 si se apunta el peso de una mancuerna y se usan dos a la vez.
+ * Lo elegido en el ejercicio manda; si no, el catálogo base; si no, «mancuernas» en plural en el nombre (sin «por lado»).
+ * Se calcula al leer, así que el histórico se recalcula sin migrar nada.
+ */
+export function implementosDe(ej) {
+  if (!ej) return 1;
+  if (ej.implementos === 1 || ej.implementos === 2) return ej.implementos;
+  const b = (ej.nombre && baseDe(ej.nombre)) || (ej.id && baseDe(ej.id));
+  if (b) return b.implementos || 1;
+  return !ej.unilateral && /mancuernas/.test(canon(ej.nombre || ej.id || "")) ? 2 : 1;
 }
 
 /** Ejercicios del catálogo base que aún no están en `catalogo`. */
@@ -139,7 +152,7 @@ export function duplicadosBase(catalogo) {
 /** La entrada conservada completa lo que le falta (rango de repeticiones, top set, descanso, incremento, estándar, nota) con lo de la descartada. */
 export function fusionarAjustes(conservada, descartada) {
   const r = Object.assign({}, conservada);
-  for (const k of ["rangoReps", "incremento", "notaFija", "descanso", "tipoAncla", "unilateral", "modoCarga"]) if (r[k] == null && descartada[k] != null) r[k] = descartada[k];
+  for (const k of ["rangoReps", "incremento", "notaFija", "descanso", "tipoAncla", "unilateral", "modoCarga", "implementos"]) if (r[k] == null && descartada[k] != null) r[k] = descartada[k];
   if (descartada.top) r.top = true;
   return r;
 }

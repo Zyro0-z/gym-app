@@ -1,5 +1,6 @@
 // Sesiones: qué series cuentan, volumen, 1RM estimado y fiabilidad de la duración.
 import { canon } from "./nombres.js";
+import { implementosDe } from "./musculos.js";
 import { minutosDelDia } from "./fechas.js";
 import { fmt } from "./formato.js";
 import { MAX_DURACION_MIN, MAX_MIN_POR_SERIE, TOLERANCIA_MIN, REPS_UMBRAL_FIABILIDAD_1RM } from "./constantes.js";
@@ -52,6 +53,38 @@ export function pesoCorporalEn(pesajes, dia) {
   return (r || l[0] || { kg: null }).kg;
 }
 
+/** Kg de volumen por kg apuntado y repetición: ×2 con dos mancuernas (se apunta una) y ×2 si se apunta por lado. */
+export const factorVolumen = (ej) => implementosDe(ej) * (ej && ej.unilateral ? 2 : 1);
+
+/** Serie que cuenta para series y volumen: hecha, normal o al fallo, con repeticiones o segundos. */
+export const cuentaSerie = (st) => st.hecha !== false && (!st.tipo || st.tipo === "normal" || st.tipo === "fallo") && (st.reps > 0 || st.segundos > 0);
+
+/**
+ * Series y volumen de una sesión guardada, con el mismo criterio que el análisis (modo de carga y factor de volumen).
+ * @param {object} s sesión del modelo
+ * @param {object[]|Map} catalogo
+ * @param {{fecha,kg}[]} [pesajes]
+ * @returns {{series:number, volumen:number, porEjercicio:{series:number, volumen:number}[]}}
+ */
+export function totalesSesion(s, catalogo, pesajes = []) {
+  const cat = catalogo instanceof Map ? catalogo : new Map((catalogo || []).map((c) => [c.id, c]));
+  let series = 0, volumen = 0;
+  const porEjercicio = (s.ejercicios || []).map((e) => {
+    const c = cat.get(e.ejercicioId) || cat.get(canon(e.nombre || "")) || null, modo = (c && c.modoCarga) || "total";
+    const bw = modo === "total" ? null : pesoCorporalEn(pesajes, s.fecha), f = factorVolumen(c || { nombre: e.nombre || e.ejercicioId });
+    let n = 0, vol = 0;
+    for (const st of e.series || []) {
+      if (!cuentaSerie(st)) continue;
+      n++;
+      const w = cargaTotal(modo, Number(st.peso) || 0, bw), r = Number(st.reps) || 0;
+      if (w > 0 && r > 0) vol += w * r * f;
+    }
+    series += n; volumen += vol;
+    return { series: n, volumen: vol };
+  });
+  return { series, volumen, porEjercicio };
+}
+
 export function leerSesiones(C) {
   const orden = (C.modelo.sesiones || []).slice().sort((a, b) =>
     (b.fecha ? Date.parse(b.fecha) : 0) - (a.fecha ? Date.parse(a.fecha) : 0) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
@@ -63,7 +96,7 @@ export function leerSesiones(C) {
       const nombre = ex.nombre || (cat ? cat.nombre : k);
       const tipoEj = TIPO_EJ[ex.tipo || (cat && cat.tipoAncla) || "peso"] || ex.tipo;
       const unilateral = C.unilateral(canon(nombre));
-      const lados = unilateral ? 2 : 1;
+      const factor = (unilateral ? 2 : 1) * implementosDe(cat || { nombre });
       // Peso corporal: con «lastre» la carga del sistema es el peso corporal + el lastre; con «asistido», el peso corporal − la ayuda.
       // Sin ningún pesaje conocido no hay carga calculable y la serie cuenta solo como serie (sin 1RM ni volumen).
       const modo = (cat && cat.modoCarga) || "total";
@@ -78,9 +111,9 @@ export function leerSesiones(C) {
         const paraSeries = !!CUENTA[tipo] && (tipoEj === "duration" ? segundos > 0 : reps > 0);
         const paraPR = paraSeries && tipoEj !== "duration" && peso > 0 && reps > 0;
         sets.push({ peso, reps, segundos, tipo, tipoEj, paraSeries, paraPR, unilateral, ...(modo === "total" ? {} : { modoCarga: modo, anotado: pesoAnotado }),
-          volumen: paraPR ? peso * reps * lados : 0, oneRM: paraPR ? epley(peso, reps) : 0,
+          volumen: paraPR ? peso * reps * factor : 0, oneRM: paraPR ? epley(peso, reps) : 0,
           ...(typeof st.rpe === "number" && st.rpe >= 5 && st.rpe <= 10 ? { rpe: st.rpe } : {}) });
-        if (paraSeries) { series += 1; volumen += paraPR ? peso * reps * lados : 0; if (!paraPR) sinPeso += 1; }
+        if (paraSeries) { series += 1; volumen += paraPR ? peso * reps * factor : 0; if (!paraPR) sinPeso += 1; }
         else descartadas += 1;
       }
       return { nombre: String(nombre).trim(), k: canon(nombre), tipoEj, unilateral, sets };
