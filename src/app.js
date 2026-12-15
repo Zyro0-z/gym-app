@@ -22,6 +22,9 @@ const ctx = {
 document.addEventListener("touchstart", () => {}, { passive: true });
 // En cada toque (no solo el primero): si iOS interrumpió el audio, el siguiente gesto lo reanuda
 document.addEventListener("pointerdown", prepararSonido, { capture: true, passive: true });
+// Siempre al 100 %: Safari ignora user-scalable=no, así que se cortan el pellizco y sus gestos
+for (const ev of ["gesturestart", "gesturechange", "gestureend"]) document.addEventListener(ev, (e) => e.preventDefault(), { passive: false });
+document.addEventListener("touchmove", (e) => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
 
 async function arrancar() {
   aplicarApariencia(leerEspejoApariencia());

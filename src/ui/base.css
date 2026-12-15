@@ -1,6 +1,6 @@
 /* Base: reinicio, tipografía y estructura de la app (pestañas, pantallas, barras). */
 
-html { font-size: 17px; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; touch-action: manipulation; }   /* sin zoom por doble toque; el pellizco sigue */
+html { font-size: 17px; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; touch-action: manipulation; }   /* sin zoom por doble toque; el pellizco se corta en app.js */
 @supports (font: -apple-system-body) { html { font: -apple-system-body; } }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -21,6 +21,7 @@ body {
 }
 input, textarea, select { -webkit-user-select: text; user-select: text; }
 button, input, select, textarea { font: inherit; color: inherit; letter-spacing: inherit; }
+input, select, textarea { font-size: max(16px, 1rem); }   /* iOS amplía al enfocar un campo de menos de 16 px */
 button { background: none; border: 0; padding: 0; margin: 0; cursor: pointer; -webkit-appearance: none; appearance: none; }
 svg { display: block; }
 [hidden] { display: none !important; }
