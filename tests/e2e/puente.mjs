@@ -202,7 +202,9 @@ assert.equal(gh.puts.length + gh.gets, antes, "sin conectar no hay peticiones");
 assert.match(await filaPuente().innerText().catch(async () => { await irADatos(); return filaPuente().innerText(); }), /Sin conectar/);
 
 assert.deepEqual(gh.fallos, []);
-// Chrome anota como error de consola el 404 de «el archivo aún no existe» y los cortes de red que simulo a propósito
-assert.deepEqual(errores.filter((e) => !/^Failed to load resource: (the server responded with a status of 404 \(Not Found\)|net::ERR_INTERNET_DISCONNECTED)$/.test(e)), []);
+// Chrome anota como error de consola el 404 de «el archivo aún no existe» y los cortes de red que simulo a propósito;
+// WebKit anota «access control checks» cuando una recarga corta la subida que sale al ocultar la página (queda pendiente y se reintenta)
+assert.deepEqual(errores.filter((e) => !/^Failed to load resource: (the server responded with a status of 404 \(Not Found\)|net::ERR_INTERNET_DISCONNECTED)$/.test(e)
+  && !/api\.github\.com\/repos\/[^ ]+\/contents\/gym\/[a-z]+\.json due to access control checks\.$/.test(e)), []);
 console.log("Puente con el Dashboard: todo en verde (" + motor + ")");
 await b.close(); srv.close();

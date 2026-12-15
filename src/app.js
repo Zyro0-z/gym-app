@@ -52,7 +52,7 @@ async function arrancar() {
   });
   let ultimoDia = store.hoy();
   const alVolver = () => {
-    if (document.visibilityState !== "visible") return;
+    if (document.visibilityState !== "visible") { store.subirPuenteYa(); return; }
     if (store.hoy() !== ultimoDia) { ultimoDia = store.hoy(); nav.refrescar(); marcarAvisos(nav); }
     store.reanudarPuente();
     store.actualizarPasos();

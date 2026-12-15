@@ -128,6 +128,8 @@ export function crearCola({ cliente, leer, escribir, generar, avisar = () => {},
     },
     /** Lee un archivo con el token guardado (solo lectura). null sin conectar o si no existe; lanza si falla la red o GitHub. */
     async leer(ruta) { const c = await cargar().catch(() => null); return c && c.token ? cliente.leer(c.token, ruta) : null; },
+    /** Sube ya lo pendiente sin esperar (al salir de la app: iOS congela el temporizador y la subida no salía hasta volver). */
+    async ahora() { quitar(t); t = 0; await ejecutar(); },
     async desconectar() { quitar(t); t = 0; gen++; await guardar(null); aviso(); },
     /** Hay datos nuevos (sesión guardada). Síncrono y sin lanzar: lo importante ya está guardado. */
     marcar() {
