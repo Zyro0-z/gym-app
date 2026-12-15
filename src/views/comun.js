@@ -1,21 +1,17 @@
 // Piezas compartidas por varias vistas.
 import { minutos, kgTotal } from "../ui/textos.js";
 import { plural as pl } from "../core/formato.js";
+import { totalesSesion as totalesDeCore } from "../core/sesiones.js";
 
-/** Totales de una sesión del modelo: series hechas y volumen. */
-export function totalesSesion(s) {
-  let series = 0, vol = 0;
-  for (const e of s.ejercicios || []) for (const x of e.series || []) {
-    if (x.hecha === false) continue;
-    series++;
-    if (x.peso > 0 && x.reps > 0) vol += x.peso * x.reps;
-  }
-  return { series, vol };
+/** Totales de una sesión del modelo: series que cuentan y volumen (`est`: estado del store, por el catálogo y los pesajes). */
+export function totalesSesion(s, est) {
+  const t = totalesDeCore(s, est.catalogo, est.pesajes);
+  return { series: t.series, vol: t.volumen };
 }
 
 /** «52 min · 22 series · 8.410 kg» */
-export function lineaSesion(s) {
-  const t = totalesSesion(s);
+export function lineaSesion(s, est) {
+  const t = totalesSesion(s, est);
   return [s.duracion ? minutos(s.duracion) : null, pl(t.series, "serie", "series"), t.vol ? kgTotal(t.vol) : null].filter(Boolean).join(" · ");
 }
 

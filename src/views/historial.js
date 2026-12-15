@@ -32,7 +32,7 @@ export function vistaHistorial(_p, app) {
       const ruta = new Map();
       for (const s of ses.slice().reverse()) { if (!ruta.has(s.fecha)) { const i = s.rutina ? rutinas.indexOf(canon(s.rutina)) : -1; ruta.set(s.fecha, i < 0 ? -1 : i % 8); } }
       const delMes = ses.filter((s) => claveMes(s.fecha) === mes), enMes = delMes.length;
-      const volMes = delMes.reduce((a, s) => a + totalesSesion(s).vol, 0);
+      const volMes = delMes.reduce((a, s) => a + totalesSesion(s, est).vol, 0);
       const finTrans = Math.min(numDia(finDeMes(mes + "-01")), numDia(hoy)) - numDia(mes + "-01") + 1, semanas = Math.max(1, finTrans) / 7;
       const kpi = (et, v) => h("div", { class: "hm-kpi" }, h("span", null, et), h("b", { class: "num" }, v));
       const calor = h("div", { class: "tarjeta tarjeta-calor" }, h("div", { class: "hm-kpis" }, kpi("Sesiones", String(enMes)), kpi("Volumen", volMes ? fmt(volMes / 1000, 1) + " t" : "—"), kpi("Frecuencia", enMes ? fmt(enMes / semanas, 1) + " /sem" : "—")), mapaCalor({
@@ -42,7 +42,7 @@ export function vistaHistorial(_p, app) {
         alCambiarMes: (d) => { mes = claveMes(menosMeses(mes + "-01", -d)); this.render(c); },
         puedeAntes: mes > primero, puedeDespues: mes < ultimo,
       }));
-      const listaMes = delMes.length ? seccion({}, lista(delMes.map((x) => celda({ titulo: x.rutina || "Entrenamiento", sub: capital(fechaCorta(x.fecha, hoy)) + " · " + lineaSesion(x),
+      const listaMes = delMes.length ? seccion({}, lista(delMes.map((x) => celda({ titulo: x.rutina || "Entrenamiento", sub: capital(fechaCorta(x.fecha, hoy)) + " · " + lineaSesion(x, est),
         alPulsar: () => abrirSesionDelDia(app, [x], capital(fechaCorta(x.fecha))) })))) : null;
       poner(c, h("div", { class: "seccion" }, calor), listaMes);
     },
@@ -79,7 +79,7 @@ export function vistaSesion([id], app) {
         return null;
       };
       const cab = h("div", { class: "seccion" }, h("div", { class: "t-title2" }, capital(fechaCorta(s.fecha, hoy)) + (s.inicio ? " · " + s.inicio : "")),
-        h("div", { class: "t-subhead c-2", style: { marginTop: "2px" } }, lineaSesion(s)));
+        h("div", { class: "t-subhead c-2", style: { marginTop: "2px" } }, lineaSesion(s, store.estado)));
       const ejs = s.ejercicios.map((e) => {
         const p = previa(e.ejercicioId);
         const ss = e.grupoId ? s.ejercicios.filter((x) => x.grupoId === e.grupoId) : [];
@@ -93,7 +93,7 @@ export function vistaSesion([id], app) {
         })));
       });
       const nota = s.nota ? seccion({ cab: "Nota" }, h("div", { class: "celda-area" }, h("div", { class: "ej-nota", style: { margin: 0, padding: "12px 14px", fontSize: "var(--f-body)" } }, s.nota))) : null;
-      const compartir = seccion({}, lista([celda({ icono: "compartir", colorIcono: "var(--g-azul)", titulo: "Compartir tarjeta", estilo: "accion", alPulsar: () => compartirTarjeta(app, datosTarjeta(s)) })], { iconos: true }));
+      const compartir = seccion({}, lista([celda({ icono: "compartir", colorIcono: "var(--g-azul)", titulo: "Compartir tarjeta", estilo: "accion", alPulsar: () => compartirTarjeta(app, datosTarjeta(s, [], store.estado.catalogo, store.estado.pesajes)) })], { iconos: true }));
       poner(c, cab, nota, ejs, compartir, seccion({}, lista([celda({ titulo: "Borrar sesión", estilo: "destructiva", alPulsar: async () => {
         const ok = await app.confirmar("¿Borrar la sesión?", "Se borrará la sesión del " + fechaCorta(s.fecha, hoy) + ".", "Borrar", true);
         if (!ok) return;

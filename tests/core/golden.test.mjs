@@ -185,6 +185,8 @@ for (const [nombre, cargar] of conjuntos) {
   const dir = GOLDEN + nombre + "/";
   if (!(await existe(dir))) continue;
   const modelo = await cargar();
+  // La versión 1 contaba el peso apuntado una sola vez: aquí cada ejercicio va con una mancuerna, para comparar solo esa lógica.
+  modelo.catalogo = modelo.catalogo.map((c) => ({ ...c, implementos: 1 }));
   for (const f of (await readdir(dir)).filter((x) => x.endsWith(".json")).sort()) {
     const fecha = f.slice(0, 10);
     test(`golden ${nombre} ${fecha}`, async () => {
