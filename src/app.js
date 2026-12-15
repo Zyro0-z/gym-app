@@ -59,7 +59,6 @@ async function arrancar() {
   };
   document.addEventListener("visibilitychange", alVolver);
   window.addEventListener("pageshow", alVolver);
-  window.addEventListener("pagehide", () => store.subirPuenteYa());
   window.addEventListener("online", () => store.reanudarPuente());
   await nav.iniciar(location.hash);
   store.reanudarPuente();
