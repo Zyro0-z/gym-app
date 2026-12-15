@@ -196,6 +196,8 @@ export function crearStore({ reloj = () => new Date(), usarWorker = true } = {})
     puenteEstado: () => puente.estado(),
     /** Lee el estado guardado y, si quedó algo pendiente, programa la subida (al arrancar y al volver a la app). */
     reanudarPuente: () => puente.reanudar(),
+    /** Al ocultar la app: sube lo pendiente ya. */
+    subirPuenteYa: () => puente.ahora().catch(() => {}),
     conectarPuente: (token) => puente.conectar(token),
     desconectarPuente: () => puente.desconectar(),
     /** Pasos de hoy o null (sin dato de hoy). */

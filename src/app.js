@@ -52,13 +52,14 @@ async function arrancar() {
   });
   let ultimoDia = store.hoy();
   const alVolver = () => {
-    if (document.visibilityState !== "visible") return;
+    if (document.visibilityState !== "visible") { store.subirPuenteYa(); return; }
     if (store.hoy() !== ultimoDia) { ultimoDia = store.hoy(); nav.refrescar(); marcarAvisos(nav); }
     store.reanudarPuente();
     store.actualizarPasos();
   };
   document.addEventListener("visibilitychange", alVolver);
   window.addEventListener("pageshow", alVolver);
+  window.addEventListener("pagehide", () => store.subirPuenteYa());
   window.addEventListener("online", () => store.reanudarPuente());
   await nav.iniciar(location.hash);
   store.reanudarPuente();

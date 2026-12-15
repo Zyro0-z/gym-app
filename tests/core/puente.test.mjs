@@ -182,6 +182,16 @@ test("cola: varias sesiones seguidas se agrupan en una sola subida", async () =>
   assert.equal(m.hayTick(), false);
 });
 
+test("cola: ahora() sube lo pendiente sin esperar los 3 s (al salir de la app) y no hace nada sin cambios", async () => {
+  const m = montar({ inicial: { token: TOKEN, ultima: null, pendiente: false, error: null } });
+  await m.cola.ahora(); assert.equal(m.envios.length, 0);
+  m.cola.marcar(); await reposo(); assert.equal(m.hayTick(), true);
+  await m.cola.ahora();
+  assert.equal(m.envios.length, 1);
+  assert.equal(m.hayTick(), false);
+  assert.equal(m.cola.estado().pendiente, false);
+});
+
 test("cola: sin red queda pendiente con el error, y se reintenta al reabrir y con la siguiente sesión", async () => {
   const sinRed = Object.assign(new Error("Sin conexión con GitHub."), { red: true });
   const m = montar({ subidas: [sinRed, sinRed, undefined], inicial: { token: TOKEN, ultima: null, pendiente: false, error: null } });
