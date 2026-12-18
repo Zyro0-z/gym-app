@@ -51,6 +51,14 @@ let e = await estado();
 assert.equal(e.borrador.ejercicios[0].series[0].rpe, 9);
 assert.equal(await press.locator(".tira-rpe:not([hidden])").count(), 0);
 
+paso("la cabecera suma kg × reps de cada serie hecha y lo resta al desmarcarla");
+const prog = p.locator(".modal-cab [data-progreso]");
+assert.equal((await prog.innerText()).trim(), "· 1/4 series · 640 kg");
+await press.locator(".serie .check").first().click(); await espera(300);
+assert.equal((await prog.innerText()).trim(), "· 0/4 series");
+await press.locator(".serie .check").first().click(); await espera(300);
+assert.equal((await prog.innerText()).trim(), "· 1/4 series · 640 kg");
+
 paso("ejercicio terminado: se pliega con su resumen y se despliega al tocarlo");
 await press.getByLabel("Repeticiones de la serie 2").fill("8");
 await press.getByLabel("Peso de la serie 2").fill("80");

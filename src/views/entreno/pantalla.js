@@ -4,8 +4,9 @@ import { icono } from "../../ui/iconos.js";
 import { barraTeclado } from "../../ui/teclado.js";
 import { atraparFoco } from "../../ui/capas.js";
 import { reanudarSonido } from "../../ui/sonido.js";
-import { reloj, fechaCorta, capital } from "../../ui/textos.js";
-import { copiar, aTexto, vacia, leerMin, marcarMin, nombreDe, tipoDeCatalogo } from "./estado.js";
+import { reloj, fechaCorta, capital, kgTotal } from "../../ui/textos.js";
+import { volumenBorrador } from "../../core/sesiones.js";
+import { copiar, aTexto, vacia, leerMin, marcarMin, nombreDe, tipoDeCatalogo, fechaLocal } from "./estado.js";
 import { pintarCuerpo } from "./ejercicios.js";
 import { finDescanso, pintarDescanso, elegirDescanso, alVolver } from "./descanso.js";
 import { terminar, cancelarEdicion, guardarEdicion } from "./revision.js";
@@ -162,13 +163,14 @@ export function soltarWake() { try { if (E.wake) E.wake.release(); } catch (e) {
 
 export function guardarPronto() { if (!E.M || E.M.modo !== "entreno") return; clearTimeout(E.guardarT); E.guardarT = setTimeout(guardarYa, 400); }
 
-/** «· 5/20 series» junto al reloj y una línea fina con lo hecho, bajo la cabecera. */
+/** «· 5/20 series · 800 kg» junto al reloj y una línea fina con lo hecho, bajo la cabecera. */
 export function pintarProgresoCab() {
   if (!E.M || E.M.modo !== "entreno") return;
   const t = E.M.cab.querySelector("[data-progreso]"), barra = E.M.cab.querySelector(".progreso-cab span");
   if (!t || !barra) return;
   const todas = E.M.d.ejercicios.flatMap((e) => e.series), hechas = todas.filter((x) => x.hecha).length;
-  t.textContent = todas.length ? " · " + hechas + "/" + todas.length + " series" : "";
+  const est = E.app.store.estado, vol = hechas ? volumenBorrador(E.M.d, est.catalogo, est.pesajes, fechaLocal(E.M.d.inicio || Date.now())) : 0;
+  t.textContent = todas.length ? " · " + hechas + "/" + todas.length + " series" + (vol > 0 ? " · " + kgTotal(vol) : "") : "";
   barra.style.width = (todas.length ? (100 * hechas) / todas.length : 0) + "%";
 }
 

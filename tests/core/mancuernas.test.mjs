@@ -57,3 +57,15 @@ test("tarjeta y CSV usan el mismo volumen", () => {
   assert.equal(filas[1].split(";")[col], "", "calentamiento sin volumen");
   assert.equal(filas[2].split(";")[col], "825");
 });
+
+test("volumenBorrador: suma kg×reps de las series hechas del entreno en curso, ×2 con dos mancuernas", async () => {
+  const { volumenBorrador } = await import("../../src/core/sesiones.js");
+  const d = { ejercicios: [
+    { ejercicioId: canon("Pec deck"), series: [{ peso: "80", reps: "10", tipo: "normal", hecha: true }, { peso: "80", reps: "9", tipo: "normal", hecha: false }] },
+    { ejercicioId: canon("Press Inclinado (Manc)"), series: [{ peso: "22,5", reps: "10", tipo: "normal", hecha: true }, { peso: "10", reps: "5", tipo: "calentamiento", hecha: true }] },
+  ] };
+  assert.equal(volumenBorrador(d, CAT), 800 + 22.5 * 10 * 2);
+  d.ejercicios[0].series[0].hecha = false;
+  assert.equal(volumenBorrador(d, CAT), 450, "al desmarcar se resta");
+  assert.equal(volumenBorrador({ ejercicios: [] }, CAT), 0);
+});

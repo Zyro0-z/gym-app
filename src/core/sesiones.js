@@ -2,7 +2,7 @@
 import { canon } from "./nombres.js";
 import { implementosDe } from "./musculos.js";
 import { minutosDelDia } from "./fechas.js";
-import { fmt } from "./formato.js";
+import { fmt, leerNumero } from "./formato.js";
 import { MAX_DURACION_MIN, MAX_MIN_POR_SERIE, TOLERANCIA_MIN, REPS_UMBRAL_FIABILIDAD_1RM } from "./constantes.js";
 
 /** 1RM estimado (Epley; con 1 repetición, el propio peso). */
@@ -83,6 +83,13 @@ export function totalesSesion(s, catalogo, pesajes = []) {
     return { series: n, volumen: vol };
   });
   return { series, volumen, porEjercicio };
+}
+
+/** Volumen de un entreno en curso: solo las series marcadas como hechas, con el mismo cálculo que `totalesSesion`. */
+export function volumenBorrador(d, catalogo, pesajes = [], fecha = null) {
+  const ejercicios = (d.ejercicios || []).map((e) => ({ ejercicioId: e.ejercicioId, nombre: e.nombre, series: (e.series || []).filter((st) => st.hecha)
+    .map((st) => ({ peso: leerNumero(st.peso) || 0, reps: leerNumero(st.reps) || 0, segundos: st.segundos, tipo: st.tipo || "normal", hecha: true })) }));
+  return totalesSesion({ fecha, ejercicios }, catalogo, pesajes).volumen;
 }
 
 export function leerSesiones(C) {
