@@ -172,7 +172,7 @@ function ordenar() {
       if (!E.M || hasta < 0 || hasta >= d.ejercicios.length) return;
       const act = ejActual(), [x] = d.ejercicios.splice(desde, 1);
       d.ejercicios.splice(hasta, 0, x);
-      E.M.i = d.ejercicios.indexOf(act); if (E.M.modo === "entreno") d.i = E.M.i;
+      E.M.i = d.ejercicios.indexOf(act);
       guardarYa(); pintarTodo({ estructura: true }); p.repintar();
     };
     const l = h("div", { class: "en-orden" }, d.ejercicios.map((e, i) => h("div", { class: "fila-orden" }, h("span", null, nombre(e)),

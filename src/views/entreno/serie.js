@@ -113,7 +113,6 @@ export function desmarcar() {
 
 export function irA(i) {
   E.M.i = i; E.M.sel = null;
-  if (E.M.modo === "entreno") E.M.d.i = i;
   guardarYa(); pintarTodo({ animado: true });
 }
 

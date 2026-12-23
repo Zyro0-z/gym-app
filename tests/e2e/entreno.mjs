@@ -83,6 +83,19 @@ await p.locator(".barra-entreno").click(); await espera(700);
 assert.deepEqual((await en.filas()).slice(0, 2), ["60,5 × 8", "60,5 × 7"]);
 assert.equal(await en.capa.locator(".en-serie").count(), total);
 
+paso("si iOS cierra la app a mitad, al abrirla está todo igual");
+const vista = () => en.capa.evaluate((c) => [c.querySelector(".en-nombre h1").innerText, c.querySelector(".panel-serie .accion").innerText.trim(), [...c.querySelectorAll(".en-serie")].findIndex((f) => f.classList.contains("actual")),
+  ...[...c.querySelectorAll(".en-v, .campos-num:not([hidden]) .n")].map((x) => x.innerText), Math.round(c.querySelector(".en-cuerpo").scrollTop)]);
+const reabrir = async () => { const antes = await vista(); await recargar(p); await p.waitForFunction(() => window.__gym); await espera(800); assert.deepEqual(await vista(), antes); return antes; };
+await en.fila(1).click(); await en.capa.locator(".en-cuerpo").evaluate((c) => { c.scrollTop = 1e4; }); await espera(200);
+assert.equal((await reabrir())[2], 0, "corrigiendo una serie ya hecha");
+await en.fila(1).click(); await en.serie(null, null); await espera();
+assert.equal(await en.titulo(), "Remo con barra");
+await en.irA("Press banca"); await espera();
+assert.equal((await reabrir())[0], "Press banca", "mirando un ejercicio terminado");
+await en.fila(3).click(); await pausa().click(); await espera(300);
+assert.equal(await en.capa.locator(".en-serie.hecha").count(), 2);
+
 paso("«Terminar» guarda y enseña el resumen; un doble toque no duplica la sesión");
 await en.capa.locator(".en-cab .terminar").dblclick(); await espera(1000);
 const fin = p.locator(".modal-completo.fin");

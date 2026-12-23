@@ -81,7 +81,7 @@ Cuentan para series, volumen y récords las de tipo `normal` y `fallo` (igual qu
 | `pesajes` | `[{fecha, kg}]` |
 | `medidas` | `[{fecha, cintura, …}]` (esquema 4, ver abajo) |
 | `ajustes` | ver abajo |
-| `borrador` | entrenamiento en curso (con réplica en `localStorage`, clave `gym-espejo`; al abrir vale lo último guardado en una de las dos) |
+| `borrador` | entrenamiento en curso (con réplica en `localStorage`, clave `gym-espejo`; al abrir vale lo último guardado en una de las dos); `vista`: `{i, sel, y}`, el ejercicio, la serie elegida y el desplazamiento con los que se vuelve a abrir |
 | `legacy`, `backup-esquema-v<n>` | copia íntegra de los datos antes de migrar del esquema `n`; no se borran nunca |
 | `respaldo-auto-1..3` | copias internas rotativas: `{fecha, motivo, esquema, sesiones, bytes, datos}` |
 | `respaldo-importacion` | los datos que había antes de la última importación o restauración |

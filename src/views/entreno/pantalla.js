@@ -34,7 +34,7 @@ export function iniciarEntreno(a) {
   document.addEventListener("freeze", () => guardarEntrenoYa());
   pintarBarraMin();
   // Al volver a abrir la app se respeta cómo se dejó: a pantalla completa o minimizado
-  if (E.app.store.estado.borrador && !leerMin()) abrirEntreno({ sinAnimar: true });
+  if (E.app.store.estado.borrador && !leerMin()) abrirEntreno({ alArrancar: true });
 }
 
 export const hayEntreno = () => !!(E.app && E.app.store.estado.borrador);
@@ -82,17 +82,19 @@ export async function empezarEntreno(nombre) {
   abrirEntreno();
 }
 
-export function abrirEntreno({ sinAnimar = false } = {}) {
+/** `alArrancar`: iOS cerró la app con el entreno delante, así que vuelve igual: mismo ejercicio, serie elegida y desplazamiento. */
+export function abrirEntreno({ alArrancar = false } = {}) {
   const b = E.app.store.estado.borrador;
   if (!b) return;
   if (E.M) { if (E.M.modo === "entreno") return; cerrarModal(true); }
   marcarMin(false);
-  const d = copiar(b);
+  const d = copiar(b), v = d.vista || {}, e = d.ejercicios[v.i], igual = alArrancar && !!e;
   if (!d.inicio) d.inicio = Date.now();
-  E.M = { modo: "entreno", d, i: d.ejercicios[d.i] ? d.i : 0, sel: null, refs: new Map() };
+  E.M = { modo: "entreno", d, i: e ? v.i : 0, sel: igual && e.series[v.sel] ? v.sel : null, refs: new Map() };
   d.ejercicios.forEach(prefijar);
-  if (d.ejercicios.length && pendiente(d.ejercicios[E.M.i]) < 0) { const k = siguienteEjercicio(E.M.i); if (k >= 0) E.M.i = k; }
-  mostrarModal(sinAnimar);
+  if (!igual && d.ejercicios.length && pendiente(d.ejercicios[E.M.i]) < 0) { const k = siguienteEjercicio(E.M.i); if (k >= 0) E.M.i = k; }
+  mostrarModal(alArrancar);
+  if (igual) { E.M.cuerpo.scrollTop = v.y; refrescarCuerpo(); }
   guardarYa();
   pintarBarraMin();
 }
@@ -154,7 +156,10 @@ export function guardarPronto() { if (!E.M || E.M.modo !== "entreno") return; cl
 export function guardarYa() {
   clearTimeout(E.guardarT);
   // Sin borrador en el almacén es que se descartó o se terminó: guardar aquí lo resucitaría (p. ej. un pagehide entre guardar la sesión y cerrar)
-  if (E.M && E.M.modo === "entreno" && E.app.store.estado.borrador) return E.app.store.guardarBorrador(E.M.d);
+  const M = E.M;
+  if (!M || M.modo !== "entreno" || !E.app.store.estado.borrador) return;
+  M.d.vista = { i: M.i, sel: M.sel, y: M.cuerpo.scrollTop };
+  return E.app.store.guardarBorrador(M.d);
 }
 
 /** Pone al día la pantalla. `estructura`: han cambiado el ejercicio o el número de series, y el cuerpo se rehace. */
