@@ -48,6 +48,7 @@ export function validarCopia(o, { version = 3, esquema = 4 } = {}) {
       const qe = q + ", ejercicio " + (j + 1) + (e && esTexto(e.nombre) ? " «" + e.nombre + "»" : "");
       if (!e || typeof e !== "object" || !esTexto(e.ejercicioId)) return mal(qe + ": sin identificador de ejercicio");
       if (!opcional(e.tipo) && !TIPOS_EJERCICIO.includes(e.tipo)) return mal(qe + ": tipo de ejercicio desconocido");
+      if (!opcional(e.vuelta) && typeof e.vuelta !== "boolean") return mal(qe + ": «vuelta» no es sí/no");
       if (!Array.isArray(e.series)) return mal(qe + ": sin lista de series");
       return e.series.some((st, k) => {
         const qs = qe + ", serie " + (k + 1);

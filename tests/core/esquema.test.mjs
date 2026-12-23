@@ -15,6 +15,9 @@ test("copia válida: la sintética exportada", () => {
   const o = buena();
   Object.assign(o.sesiones[0].ejercicios[0].series[0], { hora: "00:07:42" });
   assert.deepEqual(validarCopia(o), [], "con la hora de una serie");
+  o.sesiones[0].ejercicios[0].vuelta = true;
+  assert.deepEqual(validarCopia(o), [], "con un ejercicio al volver de un parón");
+  assert.equal(leerCopia(JSON.stringify(o), {}).sesiones.find((s) => s.id === o.sesiones[0].id).ejercicios[0].vuelta, true, "y se conserva");
 });
 
 const CASOS = [
@@ -40,6 +43,7 @@ const CASOS = [
   ["RPE con paso raro", (o) => { o.sesiones[0].ejercicios[0].series[0].rpe = 8.3; }, /RPE fuera de rango/],
   ["hora de una serie sin segundos", (o) => { o.sesiones[0].ejercicios[0].series[0].hora = "18:07"; }, /serie 1: hora no válida/],
   ["hora de una serie imposible", (o) => { o.sesiones[0].ejercicios[0].series[0].hora = "24:00:00"; }, /serie 1: hora no válida/],
+  ["vuelta de un parón que no es sí o no", (o) => { o.sesiones[0].ejercicios[0].vuelta = "sí"; }, /ejercicio 1.*: «vuelta» no es sí\/no/],
   ["ejercicio repetido en el catálogo", (o) => { o.catalogo[1].id = o.catalogo[0].id; }, /repetido en el catálogo/],
   ["rutina sin nombre", (o) => { o.rutinas[0].nombre = ""; }, /incompleta/],
   ["rutina repetida", (o) => { o.rutinas[1].id = o.rutinas[0].id; }, /repetida/],

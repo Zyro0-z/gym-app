@@ -2,12 +2,13 @@
 import { exito } from "../../ui/haptica.js";
 import { leerNumero } from "../../core/formato.js";
 import { finPorDefecto } from "../../core/sesiones.js";
+import { llegaA } from "../../core/objetivo.js";
 import { diffRutina } from "../../core/rutinas.js";
 import { esRpe } from "../../core/rpe.js";
 import { idSesion } from "../../data/modelo.js";
 import { E, copiar, hhmm, fechaLocal, nombreDe, contarHechas } from "./estado.js";
 import { cerrarModal, guardarYa, abrirEntreno } from "./pantalla.js";
-import { quedan } from "./serie.js";
+import { quedan, refDe } from "./serie.js";
 import { mostrarResumen } from "./resumen.js";
 import { minutosEntre } from "./horas.js";
 
@@ -30,6 +31,7 @@ export function aSesion(d, { id, fecha, inicio, fin }) {
     const x = { ejercicioId: e.ejercicioId, nombre: e.nombre || nombreDe(e.ejercicioId), tipo: e.tipo || "peso", series };
     if (e.nota) x.nota = e.nota;
     if (e.grupoId) x.grupoId = e.grupoId;
+    if (e.vuelta) { const r = refDe(e); if (r.ant && !llegaA(series, r.ant.series, (kg) => r.carga(kg, fecha))) x.vuelta = true; }   // si igualas lo de antes, es una sesión más
     return x;
   }).filter((e) => e.series.length);
   // Una superserie antigua que se queda con un solo ejercicio deja de serlo

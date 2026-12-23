@@ -1,6 +1,9 @@
 // Qué toca y cuánto: la rutina siguiente a la última hecha, la sesión con la que se compara cada ejercicio y el
-// objetivo de cada serie (una repetición más que la vez anterior o, si ya cabe en el rango, el siguiente peso). Puro.
+// objetivo de cada serie (una repetición más que la vez anterior o, si ya cabe en el rango, el siguiente peso; al volver
+// de un parón, menos). Puro.
 import { canon } from "./nombres.js";
+import { numDia } from "./fechas.js";
+import { DIAS_PARON, DIAS_VUELTA } from "./constantes.js";
 import { epley, cuentaSerie, cargaTotal, pesoCorporalEn } from "./sesiones.js";
 
 const PASO = 2.5;
@@ -36,19 +39,22 @@ export function ultimaDeRutina(sesiones, nombre) {
 
 /**
  * Sesión con la que se compara un ejercicio: la última de la misma rutina en que se hizo y, si no hay, la última de
- * cualquiera. `antes` deja fuera esa sesión y las posteriores (para mirar una que ya está guardada).
+ * cualquiera. El día que se vuelve de un parón se va más ligero a propósito (`vuelta`) y no sirve para comparar mientras haya
+ * otra. `antes` deja fuera esa sesión y las posteriores (para mirar una que ya está guardada).
  * @returns {{ses:object, series:object[]}|null}
  */
 export function vezAnterior(sesiones, ejercicioId, rutina = null, antes = null) {
-  let misma = null, otra = null;
+  let misma = null, otra = null, ligera = null;
+  const ultima = (a, b) => (!a || orden(b.ses) > orden(a.ses) ? b : a);
   for (const s of sesiones || []) {
     if (antes && (s.id === antes.id || orden(s) >= orden(antes))) continue;
-    const series = (s.ejercicios || []).filter((e) => e.ejercicioId === ejercicioId).flatMap((e) => (e.series || []).filter(hecha));
-    if (!series.length) continue;
-    if (rutina && s.rutina && canon(s.rutina) === canon(rutina)) { if (!misma || orden(s) > orden(misma.ses)) misma = { ses: s, series }; }
-    else if (!otra || orden(s) > orden(otra.ses)) otra = { ses: s, series };
+    const ejs = (s.ejercicios || []).filter((e) => e.ejercicioId === ejercicioId), x = { ses: s, series: ejs.flatMap((e) => (e.series || []).filter(hecha)) };
+    if (!x.series.length) continue;
+    if (ejs.some((e) => e.vuelta)) ligera = ultima(ligera, x);
+    else if (rutina && s.rutina && canon(s.rutina) === canon(rutina)) misma = ultima(misma, x);
+    else otra = ultima(otra, x);
   }
-  return misma || otra;
+  return misma || otra || ligera;
 }
 
 /** Pesos distintos apuntados en el ejercicio, de menor a mayor. */
@@ -74,20 +80,48 @@ export function pesoVecino(peso, dir, pesos, paso) {
   return usados.length ? (dir > 0 ? usados[0] : usados[usados.length - 1]) : Math.max(0, r2(peso + dir * paso));
 }
 
+const VUELTA = .9;   // al volver de un parón, un 10 % menos
+
+/** Repeticiones que dan con `kg` el mismo 1RM estimado que `reps` con `peso`. */
+const equivalen = (peso, reps, kg) => Math.floor(30 * (epley(peso, reps) / kg - 1) + 1e-6);
+
+/** El peso que puedes poner más cerca de un 10 % menos: a igual distancia, el de abajo. */
+function pesoDeVuelta(peso, pesos, paso) {
+  const meta = peso * VUELTA;
+  let p = peso;
+  for (let q; p > meta && (q = pesoVecino(p, -1, pesos, paso)) < p && meta - q <= p - meta + 1e-9;) p = q;
+  return p;
+}
+
+/**
+ * Repeticiones que tocan con `kg` a partir de la misma serie de la vez anterior: con su peso, una más (las mismas si aquello
+ * queda lejos: `vieja`); con otro, las que dan el mismo 1RM. Al volver de un parón (`vuelta`), las que dan un 10 % menos, sin
+ * pasar de las que hiciste.
+ */
+export function repsCon(kg, ant, { rango = null, vuelta = false, vieja = false } = {}) {
+  const peso = Number(ant.peso) || 0, reps = Number(ant.reps);
+  // Sin peso, o con el mismo, da igual cuánto sea: se compara con 1
+  if (vuelta) return Math.max(1, Math.min(reps, rango ? rango.max : reps, kg === peso ? equivalen(VUELTA, reps, 1) : equivalen(peso * VUELTA, reps, kg)));
+  return kg === peso ? reps + (vieja ? 0 : 1) : Math.max(1, equivalen(peso, reps, kg));
+}
+
 /**
  * Objetivo de una serie a partir de la misma serie de la vez anterior.
  *   · una repetición más con el mismo peso;
  *   · el siguiente peso cuando ya se llegó al tope del rango y, a igual 1RM estimado, las repeticiones que salen con él
  *     siguen dentro del rango (con lastre o asistencia no hay 1RM que comparar: se empieza por el mínimo);
- *   · en descarga, el mismo peso y sin pasar del mínimo del rango.
+ *   · en descarga, el mismo peso y sin pasar del mínimo del rango;
+ *   · al volver de un parón (`vuelta`), un 10 % menos de peso o, si el siguiente de abajo queda lejos, menos repeticiones;
+ *   · si aquello fue hace más de tres semanas (`vieja`), lo mismo: primero se iguala.
  */
-export function objetivoSerie(ant, { rango = null, pesos = [], paso = PASO, modo = "total", descarga = false } = {}) {
+export function objetivoSerie(ant, { rango = null, pesos = [], paso = PASO, modo = "total", descarga = false, vuelta = false, vieja = false } = {}) {
   if (!ant || !(Number(ant.reps) > 0)) return null;
   const peso = Number(ant.peso) || 0, reps = Number(ant.reps);
+  if (vuelta) { const kg = modo === "total" ? pesoDeVuelta(peso, pesos, paso) : peso; return { peso: kg, reps: repsCon(kg, ant, { rango, vuelta }), sube: false }; }
   if (descarga) return { peso, reps: rango ? Math.min(reps, rango.min) : reps, sube: false };
+  if (vieja) return { peso, reps, sube: false };
   if (rango && reps >= rango.max && (peso > 0 || modo === "lastre")) {
-    const otro = pesoVecino(peso, modo === "asistido" ? -1 : 1, pesos, paso);
-    const salen = modo === "total" ? Math.floor(30 * (epley(peso, reps) / otro - 1) + 1e-6) : rango.min;
+    const otro = pesoVecino(peso, modo === "asistido" ? -1 : 1, pesos, paso), salen = modo === "total" ? equivalen(peso, reps, otro) : rango.min;
     if (salen >= rango.min) return { peso: otro, reps: Math.min(rango.max, salen), sube: true };
   }
   return { peso, reps: reps + 1, sube: false };
@@ -97,14 +131,54 @@ export function objetivoSerie(ant, { rango = null, pesos = [], paso = PASO, modo
 export const enDescarga = (bloques, grupo, dia) => (bloques || []).some((b) => canon(b.tipo) === "deload" && dia >= b.inicio && dia <= b.fin &&
   (!(b.grupos || []).length || b.grupos.some((g) => canon(g) === canon(grupo || ""))));
 
+const haceMucho = (dia, hoy) => numDia(hoy) - numDia(dia) > DIAS_PARON;
+
+/**
+ * Quién vuelve hoy de un parón. Un grupo muscular para si pasa más de tres semanas sin trabajarse, y al volver, la primera vez de
+ * cada ejercicio suyo es de vuelta: ese día o en los siguientes. Cuenta el grupo y no el ejercicio, porque uno que haces de tarde en
+ * tarde no ha parado si su músculo sigue entrenando.
+ * @returns {(ejercicioId: string) => boolean}
+ */
+export function vuelvenDeParon({ sesiones, catalogo }, hoy, antes = null) {
+  const grupos = new Map(catalogo.map((c) => [c.id, canon(c.grupo || "")])), grupo = (id) => grupos.get(id) || id;
+  const dias = new Map(), ultima = new Map();   // días en que se trabajó cada grupo y última vez de cada ejercicio
+  for (const s of sesiones || []) {
+    if (s.fecha > hoy || (antes && s.id === antes.id)) continue;
+    for (const { ejercicioId: id, series } of s.ejercicios || []) {
+      if (!(series || []).some(cuentaSerie)) continue;
+      dias.set(grupo(id), (dias.get(grupo(id)) || new Set()).add(s.fecha));
+      if (!(ultima.get(id) >= s.fecha)) ultima.set(id, s.fecha);
+    }
+  }
+  return (id) => {
+    const d = [...(dias.get(grupo(id)) || []), hoy].sort(), u = ultima.get(id);
+    // El día en que el grupo volvió, si fue hace poco. Lo que nunca se había hecho solo va más ligero ese mismo día
+    for (let i = d.length - 1; i > 0 && numDia(hoy) - numDia(d[i]) <= DIAS_VUELTA; i--) if (haceMucho(d[i - 1], d[i])) return u ? u < d[i] : d[i] === hoy;
+    return false;
+  };
+}
+
+/** Series de una sesión de vuelta: la mitad, hacia arriba. */
+export const mitadDeSeries = (n) => Math.ceil(n / 2);
+
+/** Ejercicios de una rutina con las series que tocan hoy: las suyas (`objetivo`) o, al volver de un parón, la mitad. */
+export function seriesDeHoy(rutina, estado, hoy) {
+  const vuelve = vuelvenDeParon(estado, hoy);
+  return rutina.ejercicios.map((e) => {
+    const objetivo = e.series || 3, vuelta = vuelve(e.ejercicioId);
+    return { ejercicioId: e.ejercicioId, rpe: e.rpe, objetivo, series: vuelta ? mitadDeSeries(objetivo) : objetivo, vuelta };
+  });
+}
+
 /**
  * Lo que hace falta para poner objetivos a un ejercicio: su ficha, la sesión con la que se compara, los pesos que usas en
- * él, el salto, el rango y si `hoy` está en descarga (sin `hoy`, no se mira).
+ * él, el salto, el rango y, si se dice qué día es `hoy`, si está en descarga, si vuelve de un parón y si aquella sesión queda lejos.
  */
 export function referenciaDe({ sesiones, catalogo, ajustes }, ejercicioId, { rutina = null, antes = null, hoy = null } = {}) {
-  const cat = catalogo.find((c) => c.id === ejercicioId) || null, pesos = pesosUsados(sesiones, ejercicioId);
-  return { cat, modo: (cat && cat.modoCarga) || "total", ant: vezAnterior(sesiones, ejercicioId, rutina, antes), pesos,
-    paso: pasoDe(cat, pesos, ajustes.entreno.pasoPeso), rango: (cat && cat.rangoReps) || null, descarga: !!hoy && enDescarga(ajustes.bloques, cat && cat.grupo, hoy) };
+  const cat = catalogo.find((c) => c.id === ejercicioId) || null, pesos = pesosUsados(sesiones, ejercicioId), ant = vezAnterior(sesiones, ejercicioId, rutina, antes);
+  return { cat, modo: (cat && cat.modoCarga) || "total", ant, pesos, paso: pasoDe(cat, pesos, ajustes.entreno.pasoPeso), rango: (cat && cat.rangoReps) || null,
+    descarga: !!hoy && enDescarga(ajustes.bloques, cat && cat.grupo, hoy), vuelta: !!hoy && vuelvenDeParon({ sesiones, catalogo }, hoy, antes)(ejercicioId),
+    vieja: !!hoy && !!ant && haceMucho(ant.ses.fecha, hoy) };
 }
 
 /** Mejor serie (por 1RM estimado) de una lista, con la carga que mueve de verdad (`carga` suma el peso corporal con lastre). */
@@ -116,6 +190,12 @@ export function mejorSerie(series, carga = (kg) => kg) {
     if (!m || rm > m.rm || (rm === m.rm && st.reps > m.serie.reps)) m = { serie: st, rm };
   }
   return m;
+}
+
+/** ¿Llega la mejor serie de una lista a la mejor de otra? Sin peso no hay 1RM y mandan las repeticiones. */
+export function llegaA(series, otras, carga) {
+  const a = mejorSerie(series, carga), b = mejorSerie(otras, carga);
+  return !b || (!!a && (a.rm > b.rm + 1e-9 || (Math.abs(a.rm - b.rm) <= 1e-9 && a.serie.reps >= b.serie.reps)));
 }
 
 /**
@@ -151,6 +231,7 @@ export function recordsDeSesion(ses, sesiones, cargaDe = () => (kg) => kg) {
 /**
  * Una sesión frente a las anteriores, ejercicio a ejercicio: la mejor serie, cuánto cambia (en %) el 1RM que da frente a la
  * vez anterior y si bate todas las marcas (un récord de peso con menos repeticiones puede dar un 1RM algo menor: va sin %).
+ * Lo que se hizo más ligero al volver de un parón no se compara.
  * @returns {{ e:object, modo:string, mejor:object|null, pct:number|null, record:boolean, ant:object|null }[]}
  */
 export function compararSesion(ses, { sesiones, catalogo, pesajes }) {
@@ -158,7 +239,7 @@ export function compararSesion(ses, { sesiones, catalogo, pesajes }) {
   const cargaDe = (id) => { const modo = modoDe(id); return (kg, dia) => cargaTotal(modo, kg, modo === "total" ? null : pesoCorporalEn(pesajes, dia)); };
   const records = recordsDeSesion(ses, sesiones, cargaDe);
   return ses.ejercicios.map((e) => {
-    const carga = cargaDe(e.ejercicioId), ant = vezAnterior(sesiones, e.ejercicioId, ses.rutina, ses);
+    const carga = cargaDe(e.ejercicioId), ant = e.vuelta ? null : vezAnterior(sesiones, e.ejercicioId, ses.rutina, ses);
     const m = mejorSerie(e.series, (kg) => carga(kg, ses.fecha)), a = ant && mejorSerie(ant.series, (kg) => carga(kg, ant.ses.fecha));
     const pct = m && a && a.rm > 0 && m.rm > 0 ? Math.round((m.rm / a.rm - 1) * 100) : null, record = records.includes(e.ejercicioId);
     return { e, modo: modoDe(e.ejercicioId), mejor: m && m.serie, pct: record && pct < 0 ? null : pct, record, ant };

@@ -20,6 +20,7 @@ const espera = (ms = 450) => p.waitForTimeout(ms);
 const estado = () => p.evaluate(() => JSON.parse(JSON.stringify(window.__gym.store.estado)));
 const textoMalo = async () => { const t = await p.evaluate(() => document.body.innerText); for (const m of ["NaN", "undefined", "[object"]) assert.ok(!t.includes(m), "texto con «" + m + "»"); };
 
+await p.clock.install({ time: new Date(2026, 10, 16, 18, 0) });   // cuatro días después de la última sesión
 await p.goto(`http://127.0.0.1:${PUERTO}/`);
 await p.waitForFunction(() => window.__gym);
 await p.evaluate(async () => {

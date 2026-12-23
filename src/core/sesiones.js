@@ -163,7 +163,7 @@ export function leerSesiones(C) {
         if (paraSeries) { series += 1; volumen += paraPR ? peso * reps * factor : 0; if (!paraPR) sinPeso += 1; }
         else descartadas += 1;
       }
-      return { nombre: String(nombre).trim(), k: canon(nombre), tipoEj, unilateral, sets };
+      return { nombre: String(nombre).trim(), k: canon(nombre), tipoEj, unilateral, sets, ...(ex.vuelta ? { vuelta: true } : {}) };
     });
     return { id: s.id, dia: s.fecha || null, rutina: s.rutina || null, plantilla: s.rutina ? String(s.rutina) : "—",
       ejercicios, series, volumen, descartadas, sinPeso, dur: evaluarDuracion(C, s, series), ref: s };
@@ -174,7 +174,7 @@ export function leerSesiones(C) {
 export function todasLasSeries(C, SESIONES) {
   const out = [];
   for (const s of SESIONES) for (const ex of s.ejercicios) for (const st of ex.sets)
-    if (st.paraSeries) out.push({ st, ejercicio: ex.nombre, k: ex.k, grupo: C.grupoDe(ex.nombre), dia: s.dia, ses: s });
+    if (st.paraSeries) out.push({ st, ejercicio: ex.nombre, k: ex.k, grupo: C.grupoDe(ex.nombre), dia: s.dia, ses: s, ...(ex.vuelta ? { vuelta: true } : {}) });
   return out;
 }
 
@@ -199,6 +199,7 @@ export function porEjercicio(C, TODAS) {
       if (x.st.oneRM > s.mejorRM) { s.mejorRM = x.st.oneRM; s.mejorRMReps = x.st.reps; }
       s.vol += x.st.volumen; s.ser += 1;
       s.series.push(x.st);
+      if (x.vuelta) s.vuelta = true;
       e.sesiones.set(x.dia, s);
     }
   }

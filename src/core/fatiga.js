@@ -5,6 +5,7 @@
 import { e1rmAjustado } from "./rpe.js";
 import { ruidoE1rm } from "./prescripcion.js";
 import { numDia, masDias } from "./fechas.js";
+import { DIAS_PARON } from "./constantes.js";
 
 const media = (v) => v.reduce((a, b) => a + b, 0) / v.length;
 export const BASE = 4, SEGUIDAS = 2, MARGEN_MIN = 0.02, DIAS_RECIENTE = 14, DIAS_TRAS_DESCARGA = 21;
@@ -12,13 +13,20 @@ export const BASE = 4, SEGUIDAS = 2, MARGEN_MIN = 0.02, DIAS_RECIENTE = 14, DIAS
 /** e1RM de cada sesión (mejor serie, con su RPE si lo tiene). */
 const e1rmSesion = (h) => Math.max(0, ...h.series.map((st) => e1rmAjustado(st.peso, st.reps, st.rpe)).filter((x) => x > 0));
 
+/** Sesiones desde el último parón: lo de antes no sirve de base, porque volver más flojo no es fatiga. */
+function desdeElParon(hist) {
+  let desde = 0;
+  for (let i = 1; i < hist.length; i++) if (numDia(hist[i].dia) - numDia(hist[i - 1].dia) > DIAS_PARON) desde = i;
+  return hist.slice(desde);
+}
+
 /**
- * @param {{hist:{dia:string, series:object[]}[]}} e ejercicio del análisis
+ * @param {{hist:{dia:string, series:object[], vuelta?:boolean}[]}} e ejercicio del análisis
  * @param {(dia:string)=>boolean} [protegido] días que no cuentan (en descarga o bloque de foco)
  * @returns {null | {caida:number}} caída % de las últimas sesiones frente a la media de las anteriores
  */
 export function fatigaEjercicio(e, protegido = () => false) {
-  const hist = (e.hist || []).filter((h) => !protegido(h.dia)).map((h) => ({ dia: h.dia, mejorRM: e1rmSesion(h) })).filter((h) => h.mejorRM > 0);
+  const hist = desdeElParon(e.hist || []).filter((h) => !h.vuelta && !protegido(h.dia)).map((h) => ({ dia: h.dia, mejorRM: e1rmSesion(h) })).filter((h) => h.mejorRM > 0);
   if (hist.length < BASE + SEGUIDAS) return null;
   const base = hist.slice(-(BASE + SEGUIDAS), -SEGUIDAS).map((h) => h.mejorRM), ult = hist.slice(-SEGUIDAS).map((h) => h.mejorRM);
   const m = media(base), ruido = ruidoE1rm(hist.slice(0, -SEGUIDAS));

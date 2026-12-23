@@ -62,7 +62,7 @@ export function mostrarResumen(ses0, { seguir = null, cambio = null } = {}) {
       portada(valores, { etiqueta: "Músculos trabajados" }),
       h("h1", { class: "num" }, records.length ? plural(records.length, "récord", "récords") : kilos || nSeries),
       h("p", { class: "tot num" }, [records.length || kilos ? nSeries : null, records.length ? kilos : null].filter(Boolean).join(" · ")),
-      horas, h("ul", null, filas), filaRutina),
+      horas, h("ul", { class: comparada.every((x) => x.pct == null) && "sin-pct" }, filas), filaRutina),
     h("div", { class: "fin-pie" }, h("button", { class: "btn principal", onClick: () => cerrar() }, "Listo")));
   document.body.append(el);
   document.body.classList.add("sin-tabbar", "con-modal");

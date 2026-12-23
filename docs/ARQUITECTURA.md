@@ -73,8 +73,8 @@ src/
     contexto.js       contexto de cálculo: catálogo, grupos, objetivos, plantillas (con RPE objetivo), bloques, horario
     sesiones.js       normaliza sesiones: series que cuentan, volumen, e1RM, duración fiable, descanso real (descansosDe); alinearAnteriores
     estancamiento.js  semáforo (progresa solo por encima del ruido), días sin PR descontando bloques, tendencia
-    objetivo.js       rutina que toca (rotación), vez anterior de la misma rutina, objetivo de cada serie y récords:
-                      la única fuente para Hoy, el entreno, el resumen y la ficha
+    objetivo.js       rutina que toca (rotación), vez anterior de la misma rutina, objetivo de cada serie, vuelta de un
+                      parón y récords: la única fuente para Hoy, el entreno, el resumen y la ficha
     tendencias.js     qué ejercicios suben y bajan en un periodo (Progreso y ficha)
     progresion.js     doble progresión, incrementos, «próxima vez»
     prescripcion.js   ruido del e1RM y récords por rango
