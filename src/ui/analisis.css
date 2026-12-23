@@ -49,4 +49,10 @@
 .fila-series .punto { top: 0; width: 12px; height: 12px; margin-left: -6px; border-radius: 6px; background: var(--serie); box-shadow: 0 0 0 2px var(--bg-grouped); }
 .fila-series.nada .punto { margin-left: 0; }
 .fila-series:active { opacity: .55; }
+/* en dos columnas (Progreso): nombre y series arriba y la pista debajo; con letra grande, una sola */
+.series-grupos.dos { grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5em), 1fr)); column-gap: 22px; }
+.series-grupos.dos .fila-series { grid-column: auto; grid-template-columns: minmax(0, 1fr) auto; align-content: center; gap: 4px 8px; min-height: 48px; }
+.series-grupos.dos .n { max-width: none; }
+.series-grupos.dos .v { grid-area: 1 / 2; }
+.series-grupos.dos .pista { grid-area: 2 / 1 / auto / -1; margin-right: 0; }
 .fila-series.marcada .n, .fila-series.marcada .v { color: var(--accent-ink); }

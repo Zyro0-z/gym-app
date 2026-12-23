@@ -25,7 +25,6 @@
   --shadow-sheet: 0 -2px 24px rgba(0, 0, 0, .12);
   --borde-card: 0 4px 16px rgba(15, 23, 42, .045);
   --borde-fino: inset 0 0 0 .5px rgba(60, 60, 67, .16);
-  --shadow-pill: 0 3px 8px rgba(0, 0, 0, .12), 0 3px 1px rgba(0, 0, 0, .04);
   /* Estados: --ok/--warn/--bad para gráficos e iconos (3:1); *-ink para texto (4,5:1) */
   --ok: #2A9F47;
   --warn: #C97600;
@@ -35,7 +34,6 @@
   --bad-ink: #BD2C24;
   --on-accent: #FFFFFF;
   --tab-off: #6E6E73;   /* 4,5:1 sobre la barra (iOS usa #8E8E93) */
-  --seg-pill: #FFFFFF;
   --chevron: #C4C4C6;
   --hud: rgba(44, 44, 46, .96);
   --alert-bg: rgba(242, 242, 242, .92);
@@ -130,11 +128,9 @@
   --sheet-bg: #11141B;
   --veil: rgba(0, 0, 0, .5);
   --shadow-sheet: 0 0 0 transparent;
-  --shadow-pill: 0 1px 3px rgba(0, 0, 0, .3);
   --borde-card: inset 0 0 0 1px rgba(255, 255, 255, .075), inset 0 1px 0 rgba(255, 255, 255, .065);
   --borde-fino: inset 0 0 0 1px rgba(255, 255, 255, .075);
   --tab-off: #8E96A8;
-  --seg-pill: #414857;
   --chevron: #5D677C;
   --hud: rgba(35, 40, 54, .96);
   --alert-bg: rgba(25, 29, 39, .94);
@@ -174,7 +170,7 @@
   --campo: #E3E7EC; --pista: #CBD2DB; --principal: #1F242B; --barra: rgba(246, 248, 250, .86); --pildora: rgba(31, 36, 43, .1);
   --label: #1F242B; --label-2: #565E6A; --label-3: #A9B0BA; --label-icono: #6C747E;
   --separator: rgba(40, 50, 65, .17); --linea: rgba(40, 50, 65, .14); --bar-bg: rgba(232, 236, 241, .94); --sheet-bg: #E3E7EC;
-  --seg-pill: #F6F8FA; --chevron: #ADB4BE; --tab-off: #5A626E; --alert-bg: rgba(232, 236, 241, .94);
+  --chevron: #ADB4BE; --tab-off: #5A626E; --alert-bg: rgba(232, 236, 241, .94);
   --ok: #24893D; --warn: #AD6500; --bad: #D93229; --ok-ink: #1A612C; --warn-ink: #7D4900; --bad-ink: #9D251E;
   --ruta-0: #1559A6; --ruta-1: #0D672B; --ruta-2: #8C4612; --ruta-3: #A6144A; --ruta-4: #7F1FC2; --ruta-5: #0C6363; --ruta-6: #73540E; --ruta-7: #A81A15;
 }

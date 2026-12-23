@@ -25,8 +25,9 @@ Hoy ─────────┬─ Entreno (pantalla completa; minimizable a 
              └─ Ajustes (push, desde el engranaje)
                   Rutinas · Horario · Ejercicios · Entrenamiento · Objetivos · Peso corporal · Bloques ·
                   Grupos · Apariencia · Datos · Calidad de los datos · Avanzado
-Progreso ────┬─ Ejercicio (push) · Todos los ejercicios (push)
-             └─ Grupo (push) · Por músculo (push)
+Progreso ────┬─ Ejercicios: Ejercicio (push) · Todos los ejercicios (push)
+             ├─ Músculos: Grupo (push) · Por músculo (push)
+             └─ Peso
 Historial ───── Sesión (push) ── Editar (pantalla completa)
 #/guia          página oculta con todos los componentes, en claro y en oscuro
 ```
@@ -90,8 +91,9 @@ el fin se cambian ahí. Si terminas más de 10 minutos después de la última se
 (`finPorDefecto`). Con series por hacer se puede volver atrás y seguir; si has cambiado ejercicios o series, ofrece
 actualizar la rutina.
 
-**Progreso.** Una página: ejercicios que suben y bajan en los últimos 30 días, series por grupo de la última semana cerrada sobre
-el mapa y su objetivo, y el peso si lo apuntas. Sin subpestañas.
+**Progreso.** Tres apartados que se eligen arriba, en una cápsula como la de las pestañas y siempre a mano, y que caben casi enteros sin bajar: ejercicios
+que suben y bajan en los últimos 30 días, series por grupo de la última semana cerrada sobre el mapa y su objetivo, y el peso.
+Se recuerda el último. En una sola página había que bajar demasiado (Sergio, 23 de diciembre de 2026).
 
 **Ficha del ejercicio.** 1RM a lo grande con lo ganado en el periodo, curva, próxima vez, sesiones, récords por repeticiones y
 músculos.

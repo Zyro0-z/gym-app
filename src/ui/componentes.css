@@ -67,9 +67,9 @@
 .btn.peq { position: relative; width: auto; min-height: 36px; padding: 0 16px; border-radius: 18px; }
 .btn.peq::after { content: ""; position: absolute; inset: -4px; }   /* 36 + 2×4 = 44 de zona táctil */
 
-/* ── segmentado, con la píldora que se arrastra (src/ui/controles.js) ── */
-.segmentado { position: relative; isolation: isolate; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); height: 38px; padding: 3px; border-radius: 14px; background: var(--fill-2); touch-action: pan-y; }
-.segmentado .pildora { position: absolute; z-index: -1; top: 3px; bottom: 3px; left: 3px; border-radius: 11px; background: var(--seg-pill); box-shadow: var(--shadow-pill); transition: translate var(--t-fast) var(--spring), scale var(--t-fast) var(--spring); }
+/* ── segmentado: la misma cápsula que la barra de pestañas, con la píldora que se arrastra (src/ui/controles.js) ── */
+.segmentado { position: relative; isolation: isolate; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); --borde: 3px; height: 38px; padding: var(--borde); border-radius: 19px; background: var(--barra); box-shadow: var(--borde-fino); touch-action: pan-y; }
+.segmentado .pildora { position: absolute; z-index: -1; top: var(--borde); bottom: var(--borde); left: var(--borde); border-radius: 16px; background: var(--pildora); transition: translate var(--t-fast) var(--spring), scale var(--t-fast) var(--spring); }
 .segmentado button { position: relative; padding: 0 6px; color: var(--label-2); font-size: min(var(--f-footnote), 16px); font-weight: 600; white-space: nowrap; overflow: clip; overflow-clip-margin: 7px; text-overflow: ellipsis; }   /* clip con margen: «hidden» recortaba la zona táctil ampliada */
 .segmentado button::after { content: ""; position: absolute; inset: -6px 0; }
 .segmentado button[aria-checked="true"], .segmentado button.previo { color: var(--label); }

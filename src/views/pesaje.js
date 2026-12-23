@@ -52,8 +52,11 @@ export function graficaPeso(A, dias = 0) {
 
 const FASES = { bulk: "Volumen", cut: "Definición", mantener: "Mantenimiento" };
 
-/** Peso: el último, su ritmo según la fase, la curva y todos los pesajes (para corregirlos o borrarlos). */
-export function vistaPesajes(_p, app) {
+/**
+ * Peso: el último, su ritmo según la fase, la curva y todos los pesajes (para corregirlos o borrarlos). `dentro`: es un
+ * apartado de Progreso, así que apuntar va en una fila y no en la barra.
+ */
+export function vistaPesajes(_p, app, { dentro = false } = {}) {
   const { store } = app;
   let dias = null;
   const def = {
@@ -65,12 +68,12 @@ export function vistaPesajes(_p, app) {
       const ult = P[P.length - 1], periodos = periodosPara(numDia(hoy) - P[0].dia), tono = { verde: "c-ok", rojo: "c-bad", ambar: "c-warn" }[ult.color] || "c-2";
       if (dias == null && periodos.length) dias = periodos[0].valor;
       const fase = r.fase ? [FASES[r.fase.tipo], r.fase.desde ? "desde el " + fechaCorta(r.fase.desde, hoy) : null].filter(Boolean).join(" ") : null;
-      poner(c, h("div", { class: "pagina ficha peso" },
+      poner(c, h("div", { class: ["pagina ficha peso", dentro && "dentro"] },
         h("div", { class: "ficha-cifra" }, h("span", { class: "k num" }, kgCorto(ult.kg)), h("span", { class: "u" }, "kg"), ult.ritmo != null ? h("span", { class: "gana num " + tono }, conSigno(r1(ult.ritmo), 1) + " kg/sem") : null),
         fase || r.cambio ? h("p", { class: "ficha-nota num" }, [fase, r.cambio ? conSigno(r1(r.cambio.dif), 1) + " kg" : null].filter(Boolean).join(" · ")) : null,
         P.length > 1 ? graficaPeso(A, dias || 0) : null,
         periodos.length ? segmentado(periodos, dias, (v) => { dias = v; def.render(c); }, { etiqueta: "Periodo" }) : null,
-        h("div", { class: "filas" }, P.slice().reverse().map((p) => deslizable(
+        h("div", { class: "filas" }, dentro ? h("button", { class: "fila-mas", onClick: () => abrirPesaje(app) }, "Apuntar peso", icono("mas", { tam: 20, grosor: 2.2 })) : null, P.slice().reverse().map((p) => deslizable(
           h("button", { class: "fila-dato", onClick: () => abrirPesaje(app, { fecha: p.fecha, kg: p.kg }) }, h("span", null, capital(fechaCorta(p.fecha, hoy))), h("span", { class: "v num" }, kg(p.kg))),
           async () => { await store.guardarPesajes(store.estado.pesajes.filter((x) => x.fecha !== p.fecha)); app.toast("Pesaje borrado", { icono: "papelera" }); })))));
     },

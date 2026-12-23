@@ -36,7 +36,8 @@ const anotar = (mapa, pantalla, x) => { const k = x.tipo + "|" + x.donde + "|" +
 /** Pasos del recorrido: [nombre, abrir(p, g)] con g = utilidades. Los estados con capas al final. */
 function recorrido(ids) {
   const P = [["hoy", (g) => g.tab("hoy")]];
-  P.push(["progreso", (g) => g.tab("progreso")], ["historial", (g) => g.tab("historial")]);
+  const apartado = (nombre) => async (g) => { await g.tab("progreso"); await g.p.getByRole("radio", { name: nombre, exact: true }).click(); await g.espera(500); };
+  P.push(["progreso", apartado("Ejercicios")], ["progreso-musculos", apartado("Músculos")], ["progreso-peso", apartado("Peso")], ["historial", (g) => g.tab("historial")]);
   const rutas = [["ejercicio", ids.ej && "ejercicio/" + encodeURIComponent(ids.ej), "progreso"], ["grupo", "grupo/" + encodeURIComponent(ids.grupo), "progreso"], ["musculos", "musculos", "progreso"], ["marcas", "marcas", "progreso"], ["ajustes", "ajustes", "hoy"], ["pesajes", "pesajes", "hoy"],
     ["sesion", ids.ses && "sesion/" + encodeURIComponent(ids.ses), "historial"], ["rutinas", "rutinas", "hoy"], ["rutina", ids.rut && "rutina/" + encodeURIComponent(ids.rut), "hoy"],
     ["horario", "horario", "hoy"], ["ejercicios", "ejercicios", "hoy"], ["ejercicio-cat", ids.cat && "ejercicioCat/" + encodeURIComponent(ids.cat), "hoy"],
@@ -60,7 +61,7 @@ function recorrido(ids) {
 }
 
 const ACENTOS = ["azul", "indigo", "marino", "turquesa", "verde", "oro", "naranja", "rojo", "rosa", "fucsia", "morado", "grafito"];
-const PANTALLAS_ACENTO = new Set(["hoy", "progreso", "historial", "apariencia"]);
+const PANTALLAS_ACENTO = new Set(["hoy", "progreso", "progreso-musculos", "historial", "apariencia"]);
 
 async function pasada(tema, grande, acento = null, tono = null) {
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, colorScheme: tema, hasTouch: true, isMobile: motor === "chromium" });

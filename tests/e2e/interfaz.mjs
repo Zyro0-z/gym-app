@@ -26,8 +26,21 @@ await p.evaluate(async () => {
   await s.analisisFresco();
 });
 
-paso("lunes sin series: Progreso enseña la semana cerrada, y con las flechas se llega a la de ahora");
+paso("Progreso: los apartados se eligen arriba, siguen a mano al bajar y se recuerda el último");
 await p.locator(".tabbar [data-tab=progreso]").click(); await p.waitForTimeout(500);
+const progreso = p.locator(".pestana.activa .pantalla:not([hidden])"), apartado = (name) => progreso.getByRole("radio", { name });
+assert.match(await progreso.innerText(), /Últimos 30 días[\s\S]*Todos los ejercicios/);
+assert.equal(await progreso.locator(".series-grupos").count(), 0, "los músculos van en su apartado");
+await apartado("Peso").click(); await p.waitForTimeout(300);
+assert.match(await progreso.innerText(), /Apuntar peso/);
+await apartado("Músculos").click(); await p.waitForTimeout(300);
+await progreso.locator(".scroll").evaluate((e) => { e.scrollTop = 9999; }); await p.waitForTimeout(200);
+assert.ok(await apartado("Ejercicios").evaluate((e) => { const r = e.getBoundingClientRect(); return e.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); }), "los apartados no se van al bajar");
+await recargar(p); await p.waitForFunction(() => window.__gym); await p.waitForTimeout(500);
+await p.locator(".tabbar [data-tab=progreso]").click(); await p.waitForTimeout(500);
+assert.equal(await apartado("Músculos").getAttribute("aria-checked"), "true");
+
+paso("lunes sin series: Progreso enseña la semana cerrada, y con las flechas se llega a la de ahora");
 const bloque = p.locator(".pestana.activa .bloque", { has: p.locator(".series-grupos") });
 assert.match(await bloque.innerText(), /Semana del 9[\s\S]*Falta pecho/);
 assert.match(await bloque.getByRole("button", { name: /^Pecho: 3 series/ }).getAttribute("aria-label"), /objetivo de 10 a 20/);
