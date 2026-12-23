@@ -56,7 +56,8 @@ for (const [w, hh] of tamanos) for (const tema of ["light", "dark"]) {
   await p.waitForTimeout(400);
   await p.getByRole("button", { name: "Otra rutina" }).click(); await foto("01-hoy-rutinas"); await p.keyboard.press("Escape");
   await p.waitForTimeout(400);
-  await tab("progreso"); await foto("02-progreso", 3);
+  await tab("progreso");
+  for (const [i, nombre] of ["Ejercicios", "Músculos", "Peso"].entries()) { await p.getByRole("radio", { name: nombre, exact: true }).click(); await foto("02-progreso-" + (i + 1), 2); }
   if (ids.ej) await abrir("03-ejercicio", "ejercicio/" + encodeURIComponent(ids.ej), "progreso", 3);
   await abrir("04-grupo", "grupo/" + encodeURIComponent(ids.grupo), "progreso");
   await abrir("05-musculos", "musculos", "progreso");

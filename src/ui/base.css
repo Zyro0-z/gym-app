@@ -70,6 +70,18 @@ body.sin-tabbar .pantalla > .scroll { padding-bottom: calc(var(--safe-b) + 32px)
 }
 .pantalla.titulo-grande:not(.colapsada) > .barra-nav .titulo { opacity: 0; }
 .barra-nav .izq { grid-column: 1; justify-self: stretch; display: flex; min-width: 0; }
+/* apartados de una pantalla raíz (Progreso): una cápsula como la de las pestañas, que flota arriba y sigue a mano al bajar */
+.barra-nav .izq:has(> .segmentado) { grid-column: 1 / -1; max-width: 560px; width: 100%; margin: 0 auto; padding: 0 calc(var(--gutter) - 8px); }
+.pantalla.con-fondo > .barra-nav:has(> .izq > .segmentado) { background: linear-gradient(var(--bg-grouped) 72%, transparent); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
+.barra-nav .segmentado {
+  --borde: 4px; flex: 1; min-width: 0; height: 44px; border-radius: 22px;
+  background: radial-gradient(circle at calc(var(--glass-px, 50) * 1%) calc(var(--glass-py, 50) * 1%), rgb(255 255 255 / calc(var(--glass-glow-a) * var(--glass-glow))), transparent 60%), var(--barra);
+  -webkit-backdrop-filter: blur(24px) saturate(1.7); backdrop-filter: blur(24px) saturate(1.7); transition: scale .4s var(--spring), --glass-glow-a .45s ease-out;
+}
+.barra-nav .segmentado[data-glass-touch] { --glass-glow-a: 1; scale: 1.01 1.05; }
+.barra-nav .segmentado .pildora { border-radius: 18px; }
+.barra-nav .segmentado button { font-size: min(var(--f-body), 20px); }
+.barra-nav .segmentado button::after { inset: calc(-1 * var(--borde)) 0; }
 .barra-nav .der { grid-column: 3; justify-self: end; display: flex; gap: 4px; align-items: center; }
 .btn-atras {
   display: flex; align-items: center; min-height: var(--tap); min-width: var(--tap); padding: 0 8px 0 0; margin-left: -2px;
@@ -121,7 +133,7 @@ body.sin-tabbar .tabbar { transform: translateY(calc(100% + 48px)); }
 .tabbar[data-pill="on"] .pildora-tab { opacity: 1; }
 .tabbar[data-siguiendo] .pildora-tab, .tabbar[data-arrastre] .pildora-tab { transition: scale .3s var(--spring), opacity var(--dur-1); }
 .tabbar[data-arrastre] .pildora-tab { scale: 1.08 1.1; }
-@media (prefers-reduced-motion: reduce) { .tabbar[data-glass-touch], .tabbar[data-arrastre] .pildora-tab { scale: none; } }
+@media (prefers-reduced-motion: reduce) { .tabbar[data-glass-touch], .barra-nav .segmentado[data-glass-touch], .tabbar[data-arrastre] .pildora-tab { scale: none; } }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: var(--dur-1) !important; animation-duration: var(--dur-1) !important; }

@@ -42,6 +42,7 @@ const rutaDe = (id) => p.evaluate(async (id) => { const { cargarCuerpo } = await
 
 paso("Progreso: cada grupo se pinta según su objetivo y tocar su zona abre el grupo");
 await p.locator(".tabbar [data-tab=progreso]").click(); await espera(900);
+await p.getByRole("radio", { name: "Músculos" }).click(); await espera(600);
 await p.locator(pantalla + " .figura").scrollIntoViewIfNeeded(); await espera(300);
 assert.deepEqual(await teñidas(), ["var(--zona-bien)", "var(--zona-falta)"]);
 assert.match(await p.locator(pantalla + " .figura").getAttribute("aria-label"), /De más a menos: Espalda, 4 series; Pecho, 3 series\./);

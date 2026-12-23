@@ -81,7 +81,7 @@
 .pagina { max-width: 560px; margin: 0 auto; padding: 0 var(--gutter); }
 .bloque { margin-top: 44px; }
 .bloque.corto { margin-top: 30px; }
-.bloque.primero { margin-top: 8px; }
+.bloque.primero { margin-top: 12px; }
 .cab-bloque { display: block; width: 100%; margin-bottom: 14px; text-align: left; }
 .cab-bloque .sobre { display: flex; align-items: center; justify-content: space-between; min-height: 24px; color: var(--label-2); font-weight: 600; }
 .cab-bloque h2, .cab-bloque .tit { display: flex; align-items: center; gap: 6px; font-size: var(--f-large); line-height: 1.267; font-weight: 750; letter-spacing: -.019em; }
@@ -94,11 +94,11 @@
 .cab-lista { margin-bottom: 6px; font-weight: 650; }
 
 .fila-ej, .fila-mas, .fila-dato { display: grid; align-items: center; width: 100%; border-top: 1px solid var(--linea); text-align: left; }
-.fila-ej { grid-template-columns: minmax(0, 1fr) 76px minmax(62px, max-content); gap: 8px; min-height: 56px; padding: 6px 0; --serie: var(--label-2); }
+.fila-ej { grid-template-columns: minmax(0, 1fr) 76px minmax(62px, max-content); gap: 8px; min-height: 50px; padding: 4px 0; --serie: var(--label-2); }
 .fila-ej.sube { --serie: var(--ok-ink); } .fila-ej.baja { --serie: var(--warn-ink); }
 .fila-ej .n { line-height: 1.2; font-weight: 500; overflow-wrap: anywhere; }
 .fila-ej .v { color: var(--serie); font-weight: 700; text-align: right; white-space: nowrap; }
-.fila-mas { grid-template-columns: minmax(0, 1fr) auto auto; gap: 10px; min-height: 56px; color: var(--label-2); font-weight: 600; }
+.fila-mas { grid-template-columns: minmax(0, 1fr) auto auto; gap: 10px; min-height: 50px; color: var(--label-2); font-weight: 600; }
 .fila-dato { grid-template-columns: minmax(0, 1fr) auto; gap: 10px; min-height: 52px; background: var(--bg-grouped); font-weight: 500; }
 .fila-dato .v { font-weight: 700; }
 .fila-ej:active, .fila-mas:active, .fila-dato:active, .cab-bloque:active:is(button) { opacity: .55; }
@@ -112,6 +112,7 @@
 /* ── ficha ── */
 .ficha { --serie: var(--ruta); }
 .ficha.peso { --serie: var(--label); }
+.ficha.dentro { margin-top: 12px; }
 .ficha-cifra { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; }
 .ficha-cifra .k { font-size: var(--f-cifra); line-height: 1.077; font-weight: 780; letter-spacing: -.019em; }
 .ficha-cifra .u { color: var(--label-2); font-weight: 600; }

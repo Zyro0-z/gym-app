@@ -97,7 +97,8 @@ const mov = await p.evaluate(() => ({ dur: getComputedStyle(document.documentEle
 assert.equal(mov.dur, "0ms"); assert.match(mov.btn, /^0s/);
 
 paso("mapa corporal: la etiqueta dice los grupos y sus series");
-await p.locator(".tabbar [data-tab=progreso]").click(); await espera(1200);
+await p.locator(".tabbar [data-tab=progreso]").click(); await espera(600);
+await p.getByRole("radio", { name: "Músculos" }).click(); await espera(900);
 assert.match(await p.locator(".pestana.activa .figura").getAttribute("aria-label"), /De más a menos: (Pecho|Espalda), \d+ series/);
 
 paso("gráficas: resumen textual en la etiqueta");

@@ -25,8 +25,9 @@ Hoy ─────────┬─ Entreno (pantalla completa; minimizable a 
              └─ Ajustes (push, desde el engranaje)
                   Rutinas · Horario · Ejercicios · Entrenamiento · Objetivos · Peso corporal · Bloques ·
                   Grupos · Apariencia · Datos · Calidad de los datos · Avanzado
-Progreso ────┬─ Ejercicio (push) · Todos los ejercicios (push)
-             └─ Grupo (push) · Por músculo (push)
+Progreso ────┬─ Ejercicios: Ejercicio (push) · Todos los ejercicios (push)
+             ├─ Músculos: Grupo (push) · Por músculo (push)
+             └─ Peso
 Historial ───── Sesión (push) ── Editar (pantalla completa)
 #/guia          página oculta con todos los componentes, en claro y en oscuro
 ```
@@ -90,8 +91,9 @@ el fin se cambian ahí. Si terminas más de 10 minutos después de la última se
 (`finPorDefecto`). Con series por hacer se puede volver atrás y seguir; si has cambiado ejercicios o series, ofrece
 actualizar la rutina.
 
-**Progreso.** Una página: ejercicios que suben y bajan en los últimos 30 días, series por grupo de la última semana cerrada sobre
-el mapa y su objetivo, y el peso si lo apuntas. Sin subpestañas.
+**Progreso.** Tres apartados que se eligen arriba, en una cápsula como la de las pestañas y siempre a mano, y que caben casi enteros sin bajar: ejercicios
+que suben y bajan en los últimos 30 días, series por grupo de la última semana cerrada sobre el mapa y su objetivo, y el peso.
+Se recuerda el último. En una sola página había que bajar demasiado (Sergio, 23 de diciembre de 2026).
 
 **Ficha del ejercicio.** 1RM a lo grande con lo ganado en el periodo, curva, próxima vez, sesiones, récords por repeticiones y
 músculos.
@@ -178,4 +180,5 @@ fatiga dentro de la sesión y la fiabilidad del 1RM.
 - **Renombrar / unir ejercicios** reasigna también sesiones, rutinas, molestias y borrador (`store.unirEjercicios`, lógica pura en `core/borrado.js`).
 - **Mapa corporal** (`ui/cuerpo.js`): `assets/cuerpo-muscular.svg` lleva dos imágenes (frente y espalda, hechas con Gemini y recortadas) y una región tocable por trozo de músculo (`m-<músculo>-<lado>-<n>`), que genera `tools/cuerpo/generar.py` a partir de la imagen y de su versión segmentada por colores. El SVG se parsea una vez y cada diagrama es una copia. Las zonas con datos se tiñen con `--mapa` (el acento del tema claro también en oscuro, para que la escala de menos a más sea la misma) en 4 niveles, con `mix-blend-mode: multiply` sobre la imagen para conservar las fibras. Al enfocar un grupo, una capa negra atenúa el resto y la zona enfocada lleva un contorno blanco. El hueco del resumen tiene alto fijo, el mapa mantiene su alto en las tres vistas y tocar una zona ni desplaza la página ni cambia de cara (solo el selector lo hace). `generar.py` etiqueta solo la mitad izquierda y refleja la derecha (la figura es simétrica por construcción); los bordes se ajustan a las líneas de la imagen con una cuenca (watershed) y el pecho y el trapecio se parten después, con la forma ya ajustada. Las piezas que la fuente no separa (pecho superior/inferior, trapecio superior/romboides/medio-inferior) se parten con una línea geométrica.
 - Historial: con dos sesiones el mismo día el calendario pregunta cuál abrir (`abrirSesionDelDia`); las filas de «Sesiones» de la ficha del ejercicio abren su sesión.
-- El aviso «Actualización disponible» espera mientras haya un entreno en curso.
+- El aviso «Actualización disponible» espera mientras haya un entreno en curso. Sale sobre la barra de pestañas y no arriba, donde taparía los
+  apartados de Progreso; la pantalla gana ese hueco al final para que nada quede debajo.

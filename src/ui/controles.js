@@ -119,7 +119,7 @@ export function segmentado(opciones, valor, alCambiar, { etiqueta = "" } = {}) {
     botones.forEach((b, j) => b.setAttribute("aria-checked", String(i === j)));
     pildora.style.visibility = i < 0 ? "hidden" : "";
     if (i < 0) return;
-    pildora.style.width = `calc((100% - 6px) / ${opciones.length})`;
+    pildora.style.width = `calc((100% - 2 * var(--borde)) / ${opciones.length})`;
     if (!anim) pildora.style.transition = "none";
     pildora.style.translate = `${i * 100}% 0`;   // translate (no transform): el scale del arrastre no lo multiplica
     if (!anim) requestAnimationFrame(() => { pildora.style.transition = ""; });

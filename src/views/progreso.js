@@ -1,7 +1,8 @@
-// Progreso, en una página: qué ejercicios suben y cuáles bajan, qué músculos se quedaron cortos en la semana y el peso.
+// Progreso, en tres apartados que se eligen arriba: qué ejercicios suben y cuáles bajan, qué músculos se quedaron cortos en
+// la semana y el peso. Cada uno cabe en una pantalla, o casi.
 import { h, poner } from "../ui/dom.js";
 import { icono } from "../ui/iconos.js";
-import { vacio } from "../ui/controles.js";
+import { vacio, segmentado } from "../ui/controles.js";
 import { sparkline } from "../ui/graficas.js";
 import { diagramaCuerpo, nivelDe, colorNivel } from "../ui/cuerpo.js";
 import { fechaCorta, pctTxt, titularEjercicios, titularSemana } from "../ui/textos.js";
@@ -13,34 +14,38 @@ import { tendencias, marcasDiarias } from "../core/tendencias.js";
 import { asignarMusculos } from "../core/musculos.js";
 import { empezarEntreno } from "./entreno.js";
 import { elegirRutina } from "./hoy-paneles.js";
-import { graficaPeso } from "./pesaje.js";
+import { vistaPesajes } from "./pesaje.js";
 import { flechas } from "./comun.js";
 
-const TOPE = 12;   // filas de «qué sube y qué baja»: más allá, las que menos cambian se ven en «Todos los ejercicios»
+const TOPE = 10;   // filas de «qué sube y qué baja»: más allá, las que menos cambian se ven en «Todos los ejercicios»
 
-export function vistaProgreso(_p, app) {
-  const { store } = app;
-  let lunes = null;   // semana que se mira; null, la de por defecto
-  const lista = () => { const A = store.analisis(); return A ? tendencias(A) : []; };
-  return {
-    titulo: "Progreso",
-    tituloGrande: () => titularEjercicios(lista()),
-    izquierda: () => (lista().length ? h("div", { class: "sobre-barra" }, "Últimos 30 días") : null),
+const APARTADOS = [{ valor: "ejercicios", texto: "Ejercicios" }, { valor: "musculos", texto: "Músculos" }, { valor: "peso", texto: "Peso" }], CLAVE = "gym-progreso";
+const leerApartado = () => { try { const v = localStorage.getItem(CLAVE); return APARTADOS.some((a) => a.valor === v) ? v : null; } catch (e) { return null; } };
+const guardarApartado = (v) => { try { localStorage.setItem(CLAVE, v); } catch (e) { /* sin localStorage: se abre por el primero */ } };
+
+export function vistaProgreso(_p, app, pantalla) {
+  const { store } = app, peso = vistaPesajes(null, app, { dentro: true });
+  let cual = leerApartado() || APARTADOS[0].valor, lunes = null;   // lunes: semana que se mira; null, la de por defecto
+  const def = {
+    titulo: "Progreso", tituloOculto: true, grande: false,
+    izquierda: () => segmentado(APARTADOS, cual, (v) => { cual = v; guardarApartado(v); def.render(pantalla.cuerpo); pantalla.scroll.scrollTop = 0; }, { etiqueta: "Apartado" }),
     render(c) {
-      const A = store.analisis(), t = lista();
-      if (!A.sesiones.length) {
-        poner(c, vacio({ icono: "progreso", titulo: "Aún no hay datos", texto: "Cuando registres entrenamientos verás aquí tu progreso.", acciones: [{ texto: "Empezar entrenamiento", alPulsar: () => elegirRutina(app, { alElegir: (r) => empezarEntreno(r) }) }] }));
-        return;
-      }
-      const vistos = new Set(t.slice().sort((a, b) => Math.abs(b.pct) - Math.abs(a.pct)).slice(0, TOPE)), semana = h("section", { class: "bloque" });
-      const pintarSemana = () => poner(semana, bloqueSemana(A, app, lunes || semanaInicial(A.sesiones, A.hoy), (l) => { lunes = l; pintarSemana(); }));
-      pintarSemana();
-      poner(c, h("div", { class: "pagina" },
-        h("div", { class: "filas" }, t.filter((e) => vistos.has(e)).map((e) => filaEjercicio(app, { ...e, tono: tonoDe(e.pct), valor: pctTxt(e.pct) })),
-          h("button", { class: "fila-mas", onClick: () => app.nav.ir("marcas") }, "Todos los ejercicios", icono("chevron", { tam: 18, grosor: 2.4 }))),
-        semana, A.peso.puntos.length ? bloquePeso(A, app) : null));
+      const A = store.analisis();
+      if (cual === "peso") peso.render(c);
+      else if (!A.sesiones.length) poner(c, vacio({ icono: "progreso", titulo: "Aún no hay datos", texto: "Cuando registres entrenamientos verás aquí tu progreso.", acciones: [{ texto: "Empezar entrenamiento", alPulsar: () => elegirRutina(app, { alElegir: (r) => empezarEntreno(r) }) }] }));
+      else if (cual === "musculos") poner(c, h("div", { class: "pagina" }, h("section", { class: "bloque primero" }, bloqueSemana(A, app, lunes || semanaInicial(A.sesiones, A.hoy), (l) => { lunes = l; def.render(c); }))));
+      else poner(c, h("div", { class: "pagina" }, bloqueEjercicios(A, app)));
     },
   };
+  return def;
+}
+
+function bloqueEjercicios(A, app) {
+  const t = tendencias(A), vistos = new Set(t.slice().sort((a, b) => Math.abs(b.pct) - Math.abs(a.pct)).slice(0, TOPE));
+  return h("section", { class: "bloque primero" },
+    h("header", { class: "cab-bloque" }, h("div", { class: "sobre" }, "Últimos 30 días"), h("h2", null, titularEjercicios(t))),
+    h("div", { class: "filas" }, t.filter((e) => vistos.has(e)).map((e) => filaEjercicio(app, { ...e, tono: tonoDe(e.pct), valor: pctTxt(e.pct) })),
+      h("button", { class: "fila-mas", onClick: () => app.nav.ir("marcas") }, "Todos los ejercicios", icono("chevron", { tam: 18, grosor: 2.4 }))));
 }
 
 const tonoDe = (pct) => (pct > 0 ? "sube" : pct < 0 ? "baja" : null);
@@ -77,7 +82,7 @@ function bloqueSemana(A, app, lunes, cambiar) {
   return [cabSemana(A, lunes, titularSemana(grupos), cambiar),
     diagramaCuerpo(grupos.map((g) => ({ nombre: g.grupo, tokens: regiones.get(canon(g.grupo)) || [], valor: g.n, g })), { etiqueta: "Series por grupo muscular", unidad: (v) => plural(v, "serie", "series"),
       color: ({ g }) => (!g.n ? null : g.min == null ? colorNivel(nivelDe(g.n, max)) : `var(--zona-${rango(g)})`), alTocar: ({ g }) => abrir(g) }),
-    h("div", { class: "series-grupos" }, grupos.map((g) => filaSeries({ nombre: g.grupo, n: g.n, min: g.min, max: g.max, tope, rango: g.n && g.min != null ? rango(g) : null, alPulsar: () => abrir(g) }))),
+    h("div", { class: "series-grupos dos" }, grupos.map((g) => filaSeries({ nombre: g.grupo, n: g.n, min: g.min, max: g.max, tope, rango: g.n && g.min != null ? rango(g) : null, alPulsar: () => abrir(g) }))),
     h("button", { class: "fila-mas", onClick: () => app.nav.ir("musculos") }, "Por músculo", pendientes ? h("span", { class: "c-warn" }, pendientes + " sin asignar") : null, icono("chevron", { tam: 18, grosor: 2.4 }))];
 }
 
@@ -89,15 +94,6 @@ export function filaSeries({ nombre, n, texto = String(n), min = null, max = nul
     h("span", { class: "pista" }, min != null ? h("i", { class: "franja-obj", style: { left: pct(min), width: ((max - min) / tope) * 100 + "%" } }) : null,
       h("i", { class: "hechas", style: { width: pct(n) } }), h("i", { class: "punto", style: { left: pct(n) } })),
     h("span", { class: "v num" }, texto));
-}
-
-// ─────────── Peso ───────────
-
-function bloquePeso(A, app) {
-  const p = A.peso.puntos, ult = p[p.length - 1];
-  return h("section", { class: "bloque" },
-    h("button", { class: "cab-bloque", onClick: () => app.nav.ir("pesajes") }, h("span", { class: "sobre" }, "Peso"), h("span", { class: "tit num" }, kgCorto(ult.kg) + " kg", icono("chevron", { tam: 20, grosor: 2.6 }))),
-    p.length > 1 ? graficaPeso(A, 90) : null);
 }
 
 // ─────────── Todos los ejercicios ───────────

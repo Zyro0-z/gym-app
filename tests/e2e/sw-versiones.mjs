@@ -38,7 +38,8 @@ const unaSola = (v, esperada) => { const vals = new Set(Object.values(v)); asser
 paso("versión A instalada y con datos");
 await p.goto(URL0);
 await p.waitForFunction(() => window.__gym);
-await p.evaluate(() => navigator.serviceWorker.ready);
+await p.evaluate(() => navigator.serviceWorker.ready); await p.waitForTimeout(500);
+assert.equal(await p.locator(".aviso-actualizacion").count(), 0, "la primera instalación no es una actualización");
 await recargar(p); await p.waitForFunction(() => window.__gym && navigator.serviceWorker.controller);
 await p.evaluate(async () => {
   const s = window.__gym.store;
@@ -55,6 +56,10 @@ await p.waitForTimeout(2500);
 assert.equal(await p.locator(".aviso-actualizacion").count(), 0, "sin aviso durante el entreno");
 await p.evaluate(() => window.__gym.store.guardarBorrador(null));
 await p.locator(".aviso-actualizacion").waitFor({ timeout: 15000 });
+paso("el aviso no tapa los apartados de Progreso ni la barra de pestañas");
+await p.locator(".tabbar [data-tab=progreso]").click(); await p.waitForTimeout(500);
+await p.locator(".pestana.activa").getByRole("radio", { name: "Músculos" }).click({ timeout: 3000 });
+await p.locator(".tabbar [data-tab=hoy]").click({ timeout: 3000 });
 paso("mientras no se pulse Recargar, todo sigue siendo A (varias recargas)");
 for (let i = 0; i < 3; i++) {
   await recargar(p); await p.waitForFunction(() => window.__gym);
