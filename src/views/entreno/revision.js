@@ -7,7 +7,7 @@ import { diffRutina } from "../../core/rutinas.js";
 import { esRpe } from "../../core/rpe.js";
 import { idSesion } from "../../data/modelo.js";
 import { E, copiar, hhmm, fechaLocal, nombreDe, contarHechas } from "./estado.js";
-import { cerrarModal, guardarYa, abrirEntreno } from "./pantalla.js";
+import { cerrarModal, guardarYa } from "./pantalla.js";
 import { quedan, refDe } from "./serie.js";
 import { mostrarResumen } from "./resumen.js";
 import { minutosEntre } from "./horas.js";
@@ -64,8 +64,9 @@ export async function terminar() {
     await store.guardarBorrador(null);
     const cambio = rutina && !previo ? diffRutina(rutina, d.ejercicios, nombreDe) : null;   // lo que quedó sin hacer no es un cambio de rutina
     const { records } = mostrarResumen(ses, {
-      // Con series por hacer se puede volver: la sesión recién guardada se quita y el entreno sigue donde estaba
-      seguir: previo ? async () => { await store.borrarSesion(ses.id); delete previo.idSesion; await store.guardarBorrador(previo); abrirEntreno(); } : null,
+      // Con series por hacer se puede volver: el entreno sigue donde estaba y la sesión recién guardada se quita. En este orden y con
+      // el mismo id, un fallo entre los dos pasos no pierde nada ni la duplica.
+      seguir: previo ? async () => { await store.guardarBorrador(Object.assign(previo, { idSesion: ses.id })); await store.borrarSesion(ses.id); } : null,
       cambio: cambio ? { textos: cambio.cambios, guardar: () => store.guardarRutinas(store.estado.rutinas.map((x) => (x.id === rutina.id ? Object.assign({}, x, { ejercicios: cambio.ejercicios }) : x))) } : null,
     });
     if (!records) exito();

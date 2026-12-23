@@ -113,7 +113,7 @@ sh tests/webkit.sh e2e/entreno.mjs webkit                 # una sola prueba e2e 
 
 Las e2e cubren las vistas de análisis, la tarjeta PNG, la migración en IndexedDB real, el arranque con datos de la versión 1, la navegación,
 un entrenamiento completo con recarga a mitad, editar y borrar sesiones, exportar e importar la copia,
-el uso sin conexión, una caché que no se deja leer y el aviso de versión nueva. Fallan con cualquier error de consola o con textos
+el uso sin conexión, una caché que no se deja leer, los guardados que fallan y el aviso de versión nueva. Fallan con cualquier error de consola o con textos
 «NaN», «undefined» o «[object».
 
 `.github/workflows/ci.yml` ejecuta en cada push y PR el núcleo, el bench, las e2e y la auditoría de accesibilidad en Chromium. En

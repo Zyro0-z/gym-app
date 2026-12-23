@@ -26,6 +26,18 @@ document.addEventListener("pointerdown", prepararSonido, { capture: true, passiv
 for (const ev of ["gesturestart", "gesturechange", "gestureend"]) document.addEventListener(ev, (e) => e.preventDefault(), { passive: false });
 document.addEventListener("touchmove", (e) => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
 
+// Ningún guardado falla en silencio: si quien guardaba no trata el error, llega aquí. Lo que estaba abierto sigue abierto para repetirlo.
+let avisando = false;
+window.addEventListener("unhandledrejection", async (e) => {
+  if (!e.reason || e.reason.name !== "NoGuardado") return;
+  e.preventDefault(); console.error(e.reason.cause);
+  if (avisando) return;
+  avisando = true;
+  await alerta({ titulo: "No se ha guardado", mensaje: "Vuelve a intentarlo." });
+  avisando = false;
+  if (ctx.nav) ctx.nav.refrescar();   // los controles vuelven a lo que hay guardado
+});
+
 async function arrancar() {
   aplicarApariencia(leerEspejoApariencia());
   let informe = null;

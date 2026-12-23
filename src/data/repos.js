@@ -1,5 +1,5 @@
 // Repositorios: cargar y guardar el modelo. Toda escritura de varias partes es atómica.
-import { abrir, tx, leerKV, todasSesiones, escribirKV, borrarKV, ponerSesion, quitarSesion, plano } from "./db.js";
+import { tx, leerKV, todasSesiones, escribirKV, borrarKV, ponerSesion, quitarSesion, plano } from "./db.js";
 import { ESQUEMA, CLAVES_RESPALDO, completarAjustes, instantanea } from "./modelo.js";
 
 const CLAVE_EJERCICIO = "respaldo-ejercicio";
@@ -10,7 +10,6 @@ import { guardarEspejo, leerEspejo } from "./espejo.js";
  * Los datos del formato anterior a la 2.0 (claves «sessions», «templates»…) ya no se convierten: se dejan sin tocar.
  */
 export async function cargar() {
-  await abrir();
   const schema = (await leerKV("schema")) || 1;
   let informe = null;
   if (schema === 3) informe = await migrar3a4();
@@ -19,9 +18,9 @@ export async function cargar() {
   const [sesiones, catalogo, rutinas, pesajes, medidas, molestias, ajustes, borrador] = await Promise.all([
     todasSesiones(), leerKV("catalogo"), leerKV("rutinas"), leerKV("pesajes"), leerKV("medidas"), leerKV("molestias"), leerKV("ajustes"), leerKV("borrador")]);
   let b = borrador || null;
-  const esp = leerEspejo();
-  // El borrador replicado en localStorage gana si es más reciente (iOS pudo perder la última escritura)
-  if (esp && esp.borrador && (!b || (esp.borrador.cambio || 0) > (b.cambio || 0))) b = esp.borrador;
+  const esp = leerEspejo() || {};
+  // Gana lo último que se guardó, aquí o en la réplica (iOS pudo perder la última escritura), también si fue que ya no hay entreno
+  if ((esp.cambio || (esp.borrador && esp.borrador.cambio) || 0) > ((b && b.cambio) || 0)) b = esp.borrador || null;
   return { sesiones, catalogo: catalogo || [], rutinas: rutinas || [], pesajes: pesajes || [], medidas: medidas || [], molestias: molestias || [], ajustes: completarAjustes(ajustes), borrador: b, informe };
 }
 
@@ -68,10 +67,12 @@ export const guardarMolestias = (m) => escribirKV("molestias", plano(m));
 /** Puente con el Dashboard (token, última subida, pendiente): clave aparte de los datos, como las copias no se exporta ni entra en ellas. */
 export const leerPuente = () => leerKV("puente");
 export const guardarPuente = (c) => (c ? escribirKV("puente", plano(c)) : borrarKV("puente"));
+/** El entreno en curso va a la réplica (al momento) y a IndexedDB: con que quede en una de las dos no se pierde. */
 export async function guardarBorrador(b) {
-  const v = b ? Object.assign(plano(b), { cambio: Date.now() }) : null;
-  guardarEspejo({ borrador: v });
-  await escribirKV("borrador", v);
+  const cambio = Date.now(), v = b ? Object.assign(plano(b), { cambio }) : null;
+  const replicado = guardarEspejo({ borrador: v, cambio });
+  try { await escribirKV("borrador", v); }
+  catch (e) { if (!replicado) throw e; console.warn("El entreno en curso solo ha quedado en la réplica:", e.cause); }
 }
 
 /**
