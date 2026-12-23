@@ -156,3 +156,14 @@ export function fusionarAjustes(conservada, descartada) {
   if (descartada.top) r.top = true;
   return r;
 }
+
+/** Series por músculo de una lista de ejercicios: 1 por serie en los principales y `fraccion` en los secundarios. */
+export function seriesPorMusculo(ejercicios, catalogo, fraccion = 0.5) {
+  const out = {};
+  for (const e of ejercicios) {
+    const c = catalogo.find((x) => x.id === e.ejercicioId), m = (c && c.musculos) || {};
+    for (const x of m.p || []) out[x] = (out[x] || 0) + e.series;
+    for (const x of m.s || []) out[x] = (out[x] || 0) + e.series * fraccion;
+  }
+  return out;
+}

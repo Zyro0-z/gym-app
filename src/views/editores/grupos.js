@@ -3,6 +3,7 @@ import { h, poner } from "../../ui/dom.js";
 import { icono } from "../../ui/iconos.js";
 import { seccion, lista, celda, pedirTexto } from "../../ui/controles.js";
 import { colorGrupo, temaEfectivo } from "../../ui/tema.js";
+import { capital } from "../../ui/textos.js";
 import { plural } from "../../core/formato.js";
 import { canon } from "../../core/nombres.js";
 
@@ -62,9 +63,9 @@ export function vistaGrupos(_p, app) {
       const gs = store.estado.ajustes.grupos, cat = store.estado.catalogo;
       poner(c, seccion({}, lista(gs.map((g) => {
         const n = cat.filter((x) => x.grupo && canon(x.grupo) === canon(g.nombre)).length;
-        return celda({ punto: colorGrupo(gs, g.nombre), titulo: g.nombre, valor: n ? String(n) : null, chevron: true, alPulsar: () => editar(g) });
+        return celda({ punto: colorGrupo(gs, g.nombre), titulo: capital(g.nombre), valor: n ? String(n) : null, chevron: true, alPulsar: () => editar(g) });
       }))));
     },
   };
 }
-vistaGrupos.pestana = "ajustes";
+vistaGrupos.pestana = "hoy";

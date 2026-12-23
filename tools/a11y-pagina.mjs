@@ -42,7 +42,8 @@ export function instalar() {
     return el.tagName.toLowerCase() + (el.classList.length ? "." + [...el.classList].slice(0, 3).join(".") : "") + (t ? " «" + t + "»" : "");
   };
   // ── visibilidad ──
-  const capasAbiertas = () => [...document.querySelectorAll(".alerta-capa, .hoja, .modal-completo")].filter((x) => x.getBoundingClientRect().height > 0);
+  const DESPLAZABLES = ".scroll, .hoja-cuerpo, .en-cuerpo, .fin-cuerpo, .panel";
+  const capasAbiertas = () => [...document.querySelectorAll(".modal-completo, .panel, .menu, .hoja, .alerta-capa")].filter((x) => x.getBoundingClientRect().height > 0);
   function visible(el) {
     const r = el.getBoundingClientRect();
     if (r.width < 2 || r.height < 2) return false;
@@ -66,7 +67,7 @@ export function instalar() {
   const scrollActivo = () => {
     const c = capasAbiertas().pop();
     const raiz = c || document.querySelector(".pestana.activa .pantalla:not([hidden])");
-    return raiz ? [...raiz.querySelectorAll(".scroll, .hoja-cuerpo, .modal-cuerpo")].filter((s) => s.scrollHeight > s.clientHeight + 4).pop() || null : null;
+    return raiz ? [...raiz.querySelectorAll(DESPLAZABLES)].filter((s) => s.scrollHeight > s.clientHeight + 4).pop() || null : null;
   };
   /** Recorre la vista desplazando el contenedor activo y llama a f() en cada tramo. */
   function porTramos(f) {
@@ -114,7 +115,7 @@ export function instalar() {
         if (rr < min - 0.005) out.push({ tipo: "contraste de texto", donde: desc(el), texto: rr.toFixed(2) + ":1 (mín. " + min + ")" });
       }
       // Contraste de gráficos y controles (3:1)
-      for (const el of document.querySelectorAll(".grafica .barra, .grafica .linea:not(.secundaria), .grafica .punto, .diagrama-cuerpo path[data-nivel], .leyenda-niveles i, .anillo circle + circle, .interruptor .pista, .serie .check, .dia-sem .marca, .barrita > i")) {
+      for (const el of document.querySelectorAll(".grafica .barra, .grafica .linea:not(.secundaria), .grafica .punto, .anillo circle + circle, .interruptor .pista, .en-serie.hecha .en-n, .en-serie.actual .en-n, .dia-sem.hecho i, .fila-series .hechas, .en-tramos .hecha, .campo-num.activo")) {
         if (vistosGrafico.has(el) || !visible(el) || !encima(el)) continue;
         vistosGrafico.add(el);
         const cs = getComputedStyle(el);
@@ -165,12 +166,10 @@ export function instalar() {
       if (!t || t.getAttribute("role") !== "status" || t.getAttribute("aria-live") !== "polite") out.push({ tipo: "región viva", donde: ".toast", texto: "debe ser role=status y aria-live=polite" });
     }
     if (descanso) {
-      const d = document.querySelector(".barra-descanso:not([hidden])");
-      if (!d) out.push({ tipo: "región viva", donde: ".barra-descanso", texto: "no aparece el descanso" });
+      const d = document.querySelector(".pausa.cuenta:not([hidden])");
+      if (!d) out.push({ tipo: "región viva", donde: ".pausa", texto: "no aparece el descanso" });
       else {
-        if (d.getAttribute("role") !== "timer") out.push({ tipo: "región viva", donde: ".barra-descanso", texto: "debe ser role=timer" });
-        const v = d.querySelector(".valor"), vivo = v && v.closest("[aria-live]");
-        if (vivo && vivo.getAttribute("aria-live") !== "off") out.push({ tipo: "región viva", donde: ".barra-descanso .valor", texto: "la cuenta atrás no debe anunciarse cada segundo" });
+        if (d.closest("[aria-live]")) out.push({ tipo: "región viva", donde: ".pausa", texto: "la cuenta atrás no debe anunciarse cada segundo" });
         if (!document.querySelector("[data-anuncio-descanso][aria-live=polite]")) out.push({ tipo: "región viva", donde: "descanso", texto: "falta la región polite que anuncia el final y los últimos segundos" });
       }
     }
@@ -208,7 +207,7 @@ export function instalar() {
       }
       // Solapes entre textos que no se contienen (rectángulos de las líneas de texto)
       // Capa de cada texto: barra fija o contenido con scroll (pasar por debajo de una barra translúcida es normal)
-      const capaDe = (el) => el.closest(".barra-nav, .modal-cab, .hoja-cab, .tabbar, .barra-descanso, .barra-entreno, .toast") || el.closest(".scroll, .hoja-cuerpo, .modal-cuerpo") || document.body;
+      const capaDe = (el) => el.closest(".barra-nav, .en-cab, .en-tramos, .panel-serie, .fin-pie, .hoja-cab, .tabbar, .barra-entreno, .toast") || el.closest(DESPLAZABLES) || document.body;
       const cajas = hojas.map((el) => { const rg = document.createRange(); rg.selectNodeContents(el); return { el, capa: capaDe(el), rs: [...rg.getClientRects()].filter((r) => r.width > 1 && r.height > 1) }; });
       for (let i = 0; i < cajas.length; i++) for (let j = i + 1; j < cajas.length; j++) {
         const a = cajas[i], b = cajas[j];
@@ -235,9 +234,9 @@ export function instalar() {
     const nativo = !el.matches(":focus");
     const marcado = nativo || marca(el) || (vis !== el && marca(vis));
     // Lo que no va dentro de un contenedor con scroll (barras, cabeceras, pestañas) no cuenta para el orden
-    const sc0 = el.closest(".scroll, .hoja-cuerpo, .modal-cuerpo");
-    const fijo = !sc0, contenedor = sc0 ? desc(sc0) + "#" + [...document.querySelectorAll(".scroll, .hoja-cuerpo, .modal-cuerpo")].indexOf(sc0) : "";
-    const sc = el.closest(".scroll, .hoja-cuerpo, .modal-cuerpo");
+    const sc0 = el.closest(DESPLAZABLES);
+    const fijo = !sc0, contenedor = sc0 ? desc(sc0) + "#" + [...document.querySelectorAll(DESPLAZABLES)].indexOf(sc0) : "";
+    const sc = el.closest(DESPLAZABLES);
     const c = capa ? document.querySelector(capa) : capasAbiertas().pop();
     return { clave: desc(el) + "@" + Math.round(r.left) + "," + Math.round(r.top + (sc ? sc.scrollTop : 0)), donde: desc(el), visible: visible(vis) && r.width > 0,
       marcado, fijo, contenedor, y: r.top + (sc ? sc.scrollTop : 0), fuera: !!(c && !c.contains(el)) };

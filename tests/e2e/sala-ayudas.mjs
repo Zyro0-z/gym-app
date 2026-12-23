@@ -1,14 +1,15 @@
-// Ayudas de sala: ajuste del peso tras la primera serie, descarga sin pedir subir y propagación del peso.
+// Ayudas de sala: con qué se compara cada serie, el peso que siguen las que quedan, los pesos que usas y la descarga.
 // Uso: node e2e/sala-ayudas.mjs [chromium|webkit]
 import { chromium, webkit } from "playwright";
 import assert from "node:assert/strict";
 import { servir, recargar } from "../serve.mjs";
+import { manejar } from "../manejo.mjs";
 
 const motor = process.argv[2] || "chromium", nav = { chromium, webkit }[motor];
 const PUERTO = 8802;
 const srv = await servir(PUERTO);
 const b = await nav.launch();
-const p = await (await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: motor === "chromium" })).newPage();
+const p = await (await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: motor === "chromium" })).newPage(), en = manejar(p);
 const errores = [];
 p.on("pageerror", (e) => errores.push(e.message));
 p.on("console", (m) => m.type() === "error" && errores.push(m.text()));
@@ -23,74 +24,60 @@ await p.evaluate(async () => {
   const s = window.__gym.store;
   const ej = (id, nombre, grupo) => ({ id, nombre, grupo, unilateral: false, tipoAncla: "peso", tipoMaterial: "barra", incremento: null, rangoReps: { min: 6, max: 10 }, top: false, estandar: null });
   await s.guardarCatalogo([ej("pressbanca", "Press banca", "Pecho"), ej("remoconbarra", "Remo con barra", "Espalda")]);
-  await s.guardarRutinas([{ id: "torso", nombre: "Torso", ejercicios: [{ ejercicioId: "pressbanca", series: 3, rpe: 8 }, { ejercicioId: "remoconbarra", series: 2 }] }]);
-  for (const f of ["2026-11-09", "2026-11-12"])
-    await s.guardarSesion({ id: f + "-x", rutina: "Torso", fecha: f, inicio: "18:00", fin: "19:00", duracion: 60, ejercicios: [
-      { ejercicioId: "pressbanca", nombre: "Press banca", tipo: "peso", series: [0, 1, 2].map(() => ({ peso: 90, reps: 8, rpe: 8, tipo: "normal", hecha: true })) },
-      { ejercicioId: "remoconbarra", nombre: "Remo con barra", tipo: "peso", series: [{ peso: 40, reps: 10, tipo: "calentamiento", hecha: true }, { peso: 60, reps: 8, tipo: "normal", hecha: true }, { peso: 62.5, reps: 7, tipo: "normal", hecha: true }] }] });
+  await s.guardarRutinas([{ id: "torso", nombre: "Torso", ejercicios: [{ ejercicioId: "pressbanca", series: 3, rpe: 8 }, { ejercicioId: "remoconbarra", series: 2 }] },
+    { id: "ligero", nombre: "Ligero", ejercicios: [{ ejercicioId: "pressbanca", series: 2 }] }]);
+  const ses = (id, rutina, fecha, ejercicios) => s.guardarSesion({ id, rutina, fecha, inicio: "18:00", fin: "19:00", duracion: 60, ejercicios });
+  await ses("a-x", "Torso", "2026-11-12", [
+    { ejercicioId: "pressbanca", nombre: "Press banca", tipo: "peso", series: [0, 1, 2].map(() => ({ peso: 90, reps: 8, rpe: 8, tipo: "normal", hecha: true })) },
+    { ejercicioId: "remoconbarra", nombre: "Remo con barra", tipo: "peso", series: [{ peso: 40, reps: 10, tipo: "calentamiento", hecha: true }, { peso: 60, reps: 8, tipo: "normal", hecha: true }, { peso: 64, reps: 7, tipo: "normal", hecha: true }] }]);
+  await ses("b-x", "Ligero", "2026-11-14", [{ ejercicioId: "pressbanca", nombre: "Press banca", tipo: "peso", series: [{ peso: 50, reps: 15, tipo: "normal", hecha: true }] }]);
 });
 await recargar(p); await p.waitForFunction(() => window.__gym); await espera(800);
 
-const empezar = async () => {
-  await p.getByRole("button", { name: /Empezar/ }).first().click(); await espera(600);
-  if (await p.locator(".hoja").count()) { await p.locator(".hoja .celda", { hasText: "Torso" }).click(); await espera(800); }
-};
-await empezar();
-const press = p.locator(".modal-completo .ej").nth(0), remo = p.locator(".modal-completo .ej").nth(1);
+paso("la portada propone la rutina que sigue a la última, y se compara con la misma rutina");
+assert.match(await p.locator(".hoy-portada .nombre").innerText(), /Torso/);
+assert.match(await p.locator(".hoy-portada .meta").innerText(), /Hace 6 días · 1 h/);
+await p.getByRole("button", { name: "Empezar", exact: true }).click(); await espera(700);
+assert.deepEqual(await en.filas(), ["90 × 9", "90 × 9", "90 × 9"], "no con los 50 × 15 del día ligero, que es más reciente");
 
-paso("«Anterior» compara series de trabajo con series de trabajo, sin los calentamientos");
-assert.deepEqual((await remo.locator(".serie .anterior").allInnerTexts()).map((t) => t.trim()), ["60 × 8", "62,5 × 7"]);
+paso("si haces otro peso, las series que quedaban con el mismo lo siguen, con repeticiones equivalentes");
+await en.serie("80", "8"); await espera(300);
+assert.deepEqual(await en.filas(), ["80 × 8", "80 × 12", "80 × 12"]);
+let e = await estado();
+assert.equal(e.borrador.ejercicios[0].series[0].rpe, 8, "marcarla da por bueno el RPE de la rutina");
+await en.serie(null, "9"); await en.serie(null, "8"); await espera(700);
 
-paso("propagación: el peso de la serie 1 aparece como ayuda en las vacías sin escribirlo");
-await press.getByLabel("Repeticiones de la serie 1").fill("8");
-await press.getByLabel("Peso de la serie 1").fill("80");
-await espera(300);
-const ph = await press.getByLabel("Peso de la serie 2").getAttribute("placeholder");
-assert.equal(ph, "80", "ayuda con el peso de la serie anterior");
-assert.equal((await estado()).borrador.ejercicios[0].series[1].peso ?? "", "", "no se escribe en la serie");
+paso("«Antes» compara series de trabajo con series de trabajo, sin los calentamientos");
+assert.equal(await en.titulo(), "Remo con barra");
+assert.deepEqual(await en.capa.locator(".en-serie .en-a").allInnerTexts(), ["60 × 8", "64 × 7"]);
 
-paso("autorregulación: RPE 10 con 80 × 8 (el habitual era 90 × 8 @8) propone bajar el peso para el RPE objetivo");
-await press.locator(".serie .check").first().click(); await espera(300);
-await press.locator(".serie .rpe-serie").first().click(); await espera(200);
-await press.locator(".tira-rpe:not([hidden]) .chip-rpe", { hasText: /^10$/ }).click(); await espera(500);
-const chip = press.locator(".chip-sugerencia");
-assert.equal(await chip.count(), 1);
-assert.match(await chip.innerText(), /75 kg × 8/);
-await chip.click(); await espera(400);
-const e = await estado();
-assert.equal(String(e.borrador.ejercicios[0].series[1].peso), "75");
-assert.equal(String(e.borrador.ejercicios[0].series[2].peso), "75");
-assert.equal(String(e.borrador.ejercicios[0].series[0].peso), "80", "la serie hecha no cambia");
-assert.equal(await press.locator(".chip-sugerencia").count(), 0, "con las series rellenas el chip desaparece");
+paso("− y + van a los pesos que usas");
+await en.capa.getByRole("button", { name: "Más peso" }).click(); await espera(150);
+assert.equal(await en.valor("Peso"), "64", "60 → 64, que es el que has usado");
+await en.capa.getByRole("button", { name: "Más peso" }).click(); await espera(150);
+assert.equal(await en.valor("Peso"), "68");
+await en.capa.getByRole("button", { name: "Menos peso" }).click(); await espera(150);
+assert.equal(await en.valor("Peso"), "64");
 
-paso("semana de descarga: sin «Próxima vez» ni petición de subir, solo mantener");
+paso("semana de descarga: mismo peso, el mínimo de repeticiones y nada de subir");
 await p.evaluate(async () => { await window.__gym.store.guardarBorrador(null); await window.__gym.store.guardarAjustes((a) => { a.bloques = [{ inicio: "2026-11-16", fin: "2026-11-22", tipo: "Deload", grupos: [] }]; }); });
 await recargar(p); await p.waitForFunction(() => window.__gym); await espera(800);
-await empezar();
-const press2 = p.locator(".modal-completo .ej").nth(0);
-assert.ok(!/Próxima vez/.test(await press2.locator(".ej-info").innerText()), "sin «Próxima vez» en descarga");
-const sug = press2.locator(".chip-sugerencia");
-assert.equal(await sug.count(), 1);
-assert.match(await sug.innerText(), /90/);
-assert.match(await sug.getAttribute("aria-label"), /descarga/i);
+assert.match(await p.locator(".barra-nav .chip").first().innerText(), /Descarga · 22 nov/);
+await p.getByRole("button", { name: "Empezar", exact: true }).click(); await espera(700);
+assert.deepEqual(await en.filas(), ["90 × 6", "90 × 6", "90 × 6"]);
+assert.match(await en.capa.locator(".en-meta").innerText(), /Descarga/);
 
-paso("el ✓ guarda el RPE objetivo sin abrir la tira; «Editar objetivo» cambia series y RPE en la sesión y en la rutina");
-await p.evaluate(() => window.__gym.store.guardarBorrador(null)); await recargar(p); await p.waitForFunction(() => window.__gym); await espera(800);
-await empezar();
-const press3 = p.locator(".modal-completo .ej").nth(0);
-await press3.getByLabel("Repeticiones de la serie 1").fill("8"); await press3.getByLabel("Peso de la serie 1").fill("80");
-await press3.locator(".serie .check").first().click(); await espera(300);
-assert.equal(await press3.locator(".tira-rpe:not([hidden])").count(), 0, "el ✓ no abre la tira");
-assert.equal((await estado()).borrador.ejercicios[0].series[0].rpe, 8, "el ✓ da por buena la serie con el RPE objetivo");
-await press3.getByRole("button", { name: /Opciones de Press banca/ }).click(); await espera(500);
-await p.getByRole("button", { name: /Editar objetivo/ }).click(); await espera(600);
-await p.locator(".hoja").getByRole("button", { name: "Más series" }).click();
-await p.locator(".hoja .tira-rpe .chip-rpe", { hasText: /^9$/ }).click();
-await p.locator(".hoja").getByRole("button", { name: "Guardar" }).click(); await espera(700);
-const bor = (await estado()).borrador.ejercicios[0];
-assert.equal(bor.series.length, 4); assert.equal(bor.rpeObjetivo, 9);
-const rt = (await estado()).rutinas[0].ejercicios[0];
-assert.deepEqual([rt.series, rt.rpe], [4, 9], "queda guardado en la rutina");
+paso("un ejercicio nuevo, sin historial, sale con el mínimo de su rango y pide el peso al marcarlo");
+await p.evaluate(async () => { const s = window.__gym.store; await s.guardarCatalogo([...s.estado.catalogo, { id: "curl", nombre: "Curl", grupo: "Bíceps", unilateral: false, tipoAncla: "peso", tipoMaterial: "mancuerna", incremento: null, rangoReps: { min: 8, max: 12 }, top: false, estandar: null }]); });
+await en.capa.getByRole("button", { name: "Ejercicio", exact: true }).click(); await espera(600);
+await p.locator(".hoja .celda", { hasText: "Curl" }).first().click(); await espera(700);
+assert.equal(await en.titulo(), "Curl");
+assert.deepEqual(await en.filas(), ["– × 8", "– × 8", "– × 8"]);
+await en.pulsar(); await espera(300);
+assert.equal(await en.capa.locator(".teclado").isVisible(), true, "sin peso abre el teclado en vez de marcarla");
+await en.capa.locator(".teclado").getByRole("button", { name: "1", exact: true }).click(); await en.capa.locator(".teclado").getByRole("button", { name: "2", exact: true }).click();
+await en.pulsar(); await espera(300);
+assert.deepEqual(await en.filas(), ["12 × 8", "12 × 8", "12 × 8"], "las demás toman ese peso");
 
 assert.deepEqual(errores, []);
 await b.close(); srv.close();

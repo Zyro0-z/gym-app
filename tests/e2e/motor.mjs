@@ -1,8 +1,9 @@
-// Motor: volumen por músculo, récords por rango y en vivo, back-offs, fiabilidad del e1RM y fatiga dentro de la sesión.
+// Motor: volumen por músculo, récords por rango y en vivo, y comparación con la vez anterior.
 // Uso: node e2e/motor.mjs [chromium|webkit]
 import { chromium, webkit } from "playwright";
 import assert from "node:assert/strict";
 import { servir, recargar } from "../serve.mjs";
+import { manejar } from "../manejo.mjs";
 
 const motor = process.argv[2] || "chromium", nav = { chromium, webkit }[motor];
 const PUERTO = 8793;
@@ -17,9 +18,6 @@ const paso = (t) => console.log("·", t);
 const espera = (ms = 450) => p.waitForTimeout(ms);
 const estado = () => p.evaluate(() => JSON.parse(JSON.stringify(window.__gym.store.estado)));
 const textoMalo = async () => { const t = await p.evaluate(() => document.body.innerText); for (const m of ["NaN", "undefined", "[object"]) assert.ok(!t.includes(m), "texto con «" + m + "»"); };
-const descansoVisible = () => p.locator(".barra-descanso:not([hidden])").count();
-const saltarDescanso = async () => { if (await descansoVisible()) { await p.locator(".barra-descanso button", { hasText: "Saltar" }).click(); await espera(300); } };
-
 await p.goto(`http://127.0.0.1:${PUERTO}/`);
 await p.waitForFunction(() => window.__gym);
 await p.evaluate(async () => {
@@ -44,7 +42,7 @@ await p.evaluate(() => window.__gym.nav.ir("musculos", { pestana: "progreso" }))
 const vm = p.locator('.pantalla[data-ruta="musculos"]');
 const txt = await vm.innerText();
 assert.match(txt, /Pecho medio e inferior/); assert.match(txt, /Tríceps \(lateral y medial\)/);
-assert.match(txt, /Remo con barra/, "sin músculos asignados");
+assert.match(txt, /Asignar músculos automáticamente\s+1/, "el remo no los tiene");
 const A = await p.evaluate(() => { const V = window.__gym.store.analisis().volumenMusculos(); return V.filas.map((f) => [f.id, f.actual, f.previa]); });
 const pe = A.find((x) => x[0] === "pecho-esternal"), tr = A.find((x) => x[0] === "triceps-lateral-medial");
 assert.equal(tr[1] + tr[2], (pe[1] + pe[2]) / 2, "el secundario cuenta la mitad");
@@ -56,40 +54,28 @@ const B = await p.evaluate(() => window.__gym.store.analisis().volumenMusculos()
 assert.equal(B, A.find((x) => x[0] === "pecho-esternal").slice(1).reduce((a, b) => a + b, 0) + (await p.evaluate(() => window.__gym.store.analisis().volumenMusculos().filas.find((f) => f.id === "pecho-esternal").porSemana.slice(0, -2).reduce((a, b) => a + b, 0))));
 await p.evaluate(async () => { await window.__gym.store.guardarAjustes((a) => { a.analisis = { fraccionSecundaria: 0.5 }; }); }); await espera(600);
 
-paso("ficha del ejercicio: fiabilidad, ruido personal y récords por repeticiones");
+paso("ficha del ejercicio: 1RM, próxima vez y récords por repeticiones");
 await p.evaluate(() => window.__gym.nav.ir("ejercicio/pressbanca", { pestana: "progreso" })); await espera(1000);
 const fx = await p.locator('.pantalla[data-ruta^="ejercicio"]').innerText();
-assert.match(fx, /Fiabilidad/); assert.match(fx, /ruido/);
-assert.match(fx, /Récords por repeticiones/); assert.match(fx, /4–5 reps/);
+assert.match(fx, /kg 1RM/); assert.match(fx, /Próxima vez\s+100 × 6/);
+assert.match(fx, /Récords/); assert.match(fx, /4–5 reps/);
 
-paso("sala: back-offs y récord en vivo");
-await p.evaluate(() => window.__gym.nav.ir("hoy", { pestana: "hoy" })); await espera(600);
+paso("sala: récord en vivo, una vez, y el RPE de la rutina en las series marcadas");
+const en = manejar(p);
 await p.evaluate(() => window.__gym.entreno.empezar("Torso")); await espera(900);
-const press = p.locator(".modal-completo .ej").nth(0);
-assert.match(await press.locator(".ej-info").innerText(), /\d+ reps @[\d,.]+ ≈ \d+(,\d)? kg/);
-await press.getByLabel("Peso de la serie 1").fill("107,5"); await press.getByLabel("Repeticiones de la serie 1").fill("5");
-await press.locator(".serie .check").first().click(); await espera(500);
-assert.match(await p.locator(".toast").innerText(), /Récord/);
-await press.locator(".serie .rpe-serie").first().click(); await espera(200);
-await press.locator(".tira-rpe:not([hidden]) .chip-rpe", { hasText: /^9$/ }).click(); await espera(300);
-await press.getByRole("button", { name: /Opciones de Press banca/ }).click(); await espera(500);
-await p.getByRole("button", { name: /Añadir back-offs/ }).click(); await espera(600);
-let e = await estado();
-const sb = e.borrador.ejercicios[0].series;
-assert.equal(sb.length, 3);
-assert.ok(parseFloat(sb[1].peso.replace(",", ".")) < 107.5 && parseFloat(sb[1].peso.replace(",", ".")) > 90, "back-off algo por debajo de la serie top: " + sb[1].peso);
-assert.equal(sb[1].reps, "5");
+await en.serie("107,5", 5); await espera(500);
+assert.match(await p.locator(".toast").innerText(), /Récord · 107,5 kg × 5/);
+await espera(2500);
+await en.pulsar(); await espera(500);
+assert.equal(await p.locator(".toast.visible", { hasText: "Récord" }).count(), 0, "solo la primera serie avisa");
+await en.pulsar(); await espera(500);
+assert.deepEqual((await estado()).borrador.ejercicios[0].series.map((s) => s.rpe), [8, 8, 8]);
 
-paso("al terminar, la fatiga dentro de la sesión sale en el resumen");
-await press.locator(".serie .check").nth(1).click(); await espera(300);
-await press.locator(".serie .rpe-serie").nth(1).click(); await espera(200);
-await press.locator(".tira-rpe:not([hidden]) .chip-rpe", { hasText: /^9$/ }).click(); await espera(300);
-await press.locator(".serie .rpe-serie").nth(2).click(); await espera(200);
-await press.locator(".tira-rpe:not([hidden]) .chip-rpe", { hasText: /^9$/ }).click(); await espera(300);
-await press.locator(".serie .check").nth(2).click(); await espera(300);
-await p.getByRole("button", { name: "Terminar" }).click(); await espera(700);
-await p.locator(".hoja .btn-barra.fuerte", { hasText: "Guardar" }).click(); await espera(2800);
-assert.match(await p.locator(".hoja").innerText(), /Fatiga dentro de la sesión/);
+paso("al terminar, el resumen cuenta el récord y compara con la vez anterior");
+await en.terminar(); await espera(1200);
+const fin = await p.locator(".modal-completo.fin").innerText();
+assert.match(fin, /1 récord/); assert.match(fin, /107,5 × 5/); assert.match(fin, /\+\d+(,\d+)? %/);
+await textoMalo();
 
 assert.deepEqual(errores, [], "errores de consola: " + errores.join(" | "));
 console.log(motor, "errores: ninguno");

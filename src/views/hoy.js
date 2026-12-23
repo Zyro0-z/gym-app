@@ -1,217 +1,159 @@
-// Hoy: «¿qué hago ahora?». Tarjeta de lo que toca (o del entrenamiento en curso), la semana,
-// series y racha, la última sesión, el peso y el acceso a otra rutina.
+// Hoy: qué toca entrenar (con lo que trabaja como portada), cómo va la semana y el peso. La portada y el botón salen de los
+// datos y se pintan al momento; lo que necesita el análisis (la semana, el ritmo del peso y la fatiga) se rellena al llegar.
 import { h, poner } from "../ui/dom.js";
 import { icono } from "../ui/iconos.js";
-import { seccion, lista, celda, anillo, vacio, chip, boton, avisoCompacto } from "../ui/controles.js";
-import { fechaCabecera, capital, fechaRelativa, kg, fechaCorta, reloj, minutos, kgTotal } from "../ui/textos.js";
-import { masDias, lunesDe, diaSemana } from "../core/fechas.js";
-import { plural, kgCorto, fmt } from "../core/formato.js";
+import { vacio, anillo, chip, avisoCompacto } from "../ui/controles.js";
+import { portada } from "../ui/portada.js";
+import { sparkline } from "../ui/graficas.js";
+import { colorRuta } from "../ui/tema.js";
+import { mostrarInstalar, marcarVisto } from "../ui/instalar.js";
+import { DIAS, diaYNumero, durCorta, fechaCorta, haceDias, reloj } from "../ui/textos.js";
 import { canon } from "../core/nombres.js";
-import { lineaSesion, sesionesOrdenadas, totalesSesion } from "./comun.js";
-import { empezarEntreno, abrirEntreno, mostrarResumen } from "./entreno.js";
+import { lunesDe, masDias } from "../core/fechas.js";
+import { fmt, kgCorto, plural, conSigno } from "../core/formato.js";
+import { cuentaSerie } from "../core/sesiones.js";
+import { seriesPorMusculo } from "../core/musculos.js";
+import { rutinaQueToca, ultimaDeRutina } from "../core/objetivo.js";
+import { avisoDescarga } from "../core/fatiga.js";
+import { sesionesOrdenadas, totalesSesion } from "./comun.js";
+import { empezarEntreno, abrirEntreno, mostrarResumen, contarHechas } from "./entreno.js";
+import { elegirRutina, verEjercicios } from "./hoy-paneles.js";
 import { abrirPesaje } from "./pesaje.js";
 import { importarCopia } from "./datos.js";
 import { nuevaRutina } from "./editores.js";
-import { mostrarInstalar, marcarVisto } from "../ui/instalar.js";
-import { sparkline } from "../ui/graficas.js";
-import { sugerenciaPara } from "../core/sugerencia.js";
-import { esRpe } from "../core/rpe.js";
-import { avisoDescarga } from "../core/fatiga.js";
+
+const LETRAS = ["L", "M", "X", "J", "V", "S", "D"];
+const suma = (ejercicios) => ejercicios.reduce((a, e) => a + e.series, 0);
 
 export function vistaHoy(_p, app) {
   const { store } = app;
-  let reloj1 = 0;
+  let tictac = 0, elegida = null, mapa = null;
+  // La rutina elegida a mano vale hasta que guardas una sesión o cambia el día
+  const sello = () => store.hoy() + " " + store.estado.sesiones.length;
+  const parar = () => clearInterval(tictac);
   const def = {
-    titulo: "Hoy",
-    sobre: () => [fechaCabecera(store.hoy()), pastillaPasos(store.pasosHoy())],
-    bajoTitulo: () => {
-      const A = store.analisis(), b = A.C.bloquesActivos(A.hoy).find((x) => x.esDeload);
-      return b ? chip("Descarga hasta el " + fechaCorta(b.fin, A.hoy), "accent") : null;
-    },
-    alOcultar: () => clearInterval(reloj1),
-    destruir: () => clearInterval(reloj1),
+    titulo: "Hoy", tituloOculto: true, grande: false,
+    izquierda: () => h("div", { class: "hoy-fecha" }, diaYNumero(store.hoy()), pasos(store.pasosHoy()), descarga(store)),
+    derecha: () => botonAjustes(app),
+    alMostrar: latir, alOcultar: parar, destruir: parar,
     render(c) {
-      clearInterval(reloj1);
       const est = store.estado;
       if (!est.rutinas.length && !est.sesiones.length && !est.borrador) {
         poner(c, vacio({ icono: "lista", titulo: "Crea tu primera rutina", texto: "Una rutina es la lista de ejercicios de un día de entrenamiento.",
-          acciones: [{ texto: "Crear rutina", alPulsar: () => nuevaRutina(app) },
-            { texto: "Importar copia", estilo: "texto", alPulsar: () => importarCopia(app) }] }));
+          acciones: [{ texto: "Crear rutina", alPulsar: () => nuevaRutina(app) }, { texto: "Importar copia", estilo: "texto", alPulsar: () => importarCopia(app) }] }));
         return;
       }
-      const A = store.analisis();
-      poner(c, tarjetaHoy(A, est, app), avisoInstalar(def, c), semana(A, est), avisoFatiga(A, app), lineas(A, est, app));
-      if (est.borrador) {
-        const t = c.querySelector("[data-reloj-hoy]");
-        reloj1 = setInterval(() => { if (t && store.estado.borrador) t.textContent = reloj((Date.now() - store.estado.borrador.inicio) / 1000); }, 1000);
-      }
+      const A = store.analisis(), p = queToca();
+      def._c = c;
+      poner(c, h("div", { class: "vista-hoy", style: { "--ruta": colorRuta(est.rutinas, p.nombre) } },
+        cubierta(p), botones(p), avisoInstalar(def, c), A ? avisoFatiga(A, app) : null, semana(A, p, store), peso(A, app)));
+      latir();
     },
   };
+
+  /** Lo que enseña la portada: el entreno en curso, el que has hecho hoy, la rutina que has elegido o la que toca. */
+  function queToca() {
+    const est = store.estado, b = est.borrador;
+    if (b) {
+      const ejercicios = b.ejercicios.map((e) => ({ ejercicioId: e.ejercicioId, series: e.series.length }));
+      return { modo: "curso", nombre: b.rutina, ejercicios, meta: contarHechas(b) + " de " + plural(suma(ejercicios), "serie", "series") };
+    }
+    const mia = elegida && elegida.sello === sello() ? est.rutinas.find((r) => r.nombre === elegida.nombre) : null;
+    const ses = mia ? null : sesionesOrdenadas(est).find((s) => s.fecha === store.hoy());
+    if (ses) return { modo: "hecho", nombre: ses.rutina, ses, ejercicios: ses.ejercicios.map((e) => ({ ejercicioId: e.ejercicioId, series: e.series.filter(cuentaSerie).length })),
+      meta: [ses.duracion ? durCorta(ses.duracion) : null, plural(totalesSesion(ses, est).series, "serie", "series")].filter(Boolean).join(" · ") };
+    const rutina = mia || rutinaQueToca(est.rutinas, est.sesiones);
+    if (!rutina) return { modo: "libre", nombre: null, ejercicios: [], meta: "" };
+    const ejercicios = rutina.ejercicios.map((e) => ({ ejercicioId: e.ejercicioId, series: e.series || 3 })), ult = ultimaDeRutina(est.sesiones, rutina.nombre);
+    return { modo: "toca", nombre: rutina.nombre, rutina, ejercicios,
+      meta: ult ? haceDias(ult.fecha, store.hoy()) + (ult.duracion ? " · " + durCorta(ult.duracion) : "") : plural(ejercicios.length, "ejercicio", "ejercicios") + " · " + plural(suma(ejercicios), "serie", "series") };
+  }
+
+  const empezar = (p) => empezarEntreno(p.nombre);
+
+  function cubierta(p) {
+    const clave = JSON.stringify([p.nombre, p.ejercicios]), nombre = p.nombre || "Libre";
+    if (!mapa || mapa.clave !== clave) mapa = { clave, el: portada(seriesPorMusculo(p.ejercicios, store.estado.catalogo)) };
+    const [etiqueta, abrir] = { curso: ["Seguir con " + nombre, () => abrirEntreno()], hecho: ["Resumen de " + nombre, () => mostrarResumen(p.ses)],
+      toca: ["Ejercicios de " + nombre, () => verEjercicios(app, p.rutina, () => empezar(p))], libre: ["Empezar un entreno libre", () => empezar(p)] }[p.modo];
+    return h("button", { class: "hoy-portada", "aria-label": etiqueta + (p.meta ? ". " + p.meta : ""), onClick: abrir }, mapa.el,
+      h("span", { class: "txt" },
+        h("span", { class: ["nombre", nombre.length > 18 && "largo"] }, nombre, icono("chevron", { tam: 20, grosor: 2.6 })),
+        h("span", { class: "meta num" }, p.modo === "hecho" ? icono("check", { tam: 18, grosor: 3.2 }) : null, p.meta)));
+  }
+
+  function botones(p) {
+    if (p.modo === "curso") return h("div", { class: "hoy-botones solo" }, h("button", { class: "btn principal num", onClick: () => abrirEntreno() }, h("span", null, "Seguir · ", h("span", { dataset: { reloj: "1" } }))));
+    const otra = () => elegirRutina(app, { marcada: p.nombre, alElegir: (nombre) => {
+      if (nombre === null) { empezarEntreno(null); return; }
+      elegida = { nombre, sello: sello() };
+      app.nav.repintarActual();
+    } });
+    return h("div", { class: "hoy-botones" },
+      p.modo === "hecho" ? h("button", { class: "btn principal suave", onClick: () => mostrarResumen(p.ses) }, "Ver resumen") : h("button", { class: "btn principal", onClick: () => empezar(p) }, "Empezar"),
+      h("button", { class: "btn principal suave", "aria-label": "Otra rutina", onClick: otra }, icono("repetir", { tam: 24, grosor: 2 })));
+  }
+
+  /** Cronómetro del botón «Seguir», solo mientras se ve la pantalla. */
+  function latir() {
+    parar();
+    const t = def._c && def._c.querySelector("[data-reloj]");
+    const pintar = () => { const b = store.estado.borrador; if (b) t.textContent = reloj((Date.now() - b.inicio) / 1000); };
+    if (t) { pintar(); tictac = setInterval(pintar, 1000); }
+  }
   return def;
 }
 
-/** Píldora discreta con los pasos de hoy junto a la fecha (sin dato de hoy, nada). */
-function pastillaPasos(n) {
+/** Engranaje de Ajustes, con un punto rojo si hay problemas en los datos. */
+function botonAjustes(app) {
+  const A = app.store.analisis(), mal = !!A && A.calidad.problemas > 0;
+  return h("button", { class: "btn-barra ajustes", "aria-label": mal ? "Ajustes. Hay datos por revisar" : "Ajustes", onClick: () => app.nav.ir("ajustes") }, icono("ajustes", { tam: 24 }), mal ? h("i", { class: "punto" }) : null);
+}
+
+/** Pasos de hoy junto a la fecha (sin dato de hoy, nada). */
+function pasos(n) {
   if (n === null) return null;
   const t = fmt(n, 0);
-  return h("span", { class: "pasos-hoy num", role: "img", "aria-label": t + " pasos hoy" }, icono("pasos", { tam: 12 }), t);
+  return h("span", { class: "pasos num", role: "img", "aria-label": t + " pasos hoy" }, icono("pasos", { tam: 14 }), t);
 }
 
-function siguienteRutina(A) {
-  for (let i = 1; i <= 7; i++) {
-    const d = masDias(A.hoy, i), r = A.C.horario.get(diaSemana(d));
-    if (r && canon(r) !== "descanso") return { rutina: r, dia: d, i };
-  }
-  return null;
+function descarga(store) {
+  const hoy = store.hoy(), b = (store.estado.ajustes.bloques || []).find((x) => canon(x.tipo) === "deload" && hoy >= x.inicio && hoy <= x.fin);
+  return b ? chip("Descarga · " + fechaCorta(b.fin, hoy)) : null;
 }
 
-/** Hoja para elegir con qué rutina entrenar (o un entrenamiento libre). */
-export function elegirRutina(app) {
-  const { store } = app;
-  app.abrirHoja({
-    titulo: "Empezar entrenamiento", alturas: ["media", "grande"],
-    render(c) {
-      const rs = store.estado.rutinas;
-      poner(c,
-        rs.length ? seccion({ cab: "Rutinas" }, lista(rs.map((r) => celda({ titulo: r.nombre, sub: plural(r.ejercicios.length, "ejercicio", "ejercicios") + " · " + plural(r.ejercicios.reduce((a, e) => a + (e.series || 0), 0), "serie", "series"),
-          chevron: true, alPulsar: () => { app.cerrarHoja(); empezarEntreno(r.nombre); } })))) : null,
-        seccion({}, lista([celda({ titulo: "Entrenamiento libre", chevron: true, alPulsar: () => { app.cerrarHoja(); empezarEntreno(null); } })])));
-    },
-  });
+/** «Esta semana»: aro con las series frente al objetivo (y las que sumaría la sesión de hoy), los siete días y la racha. */
+function semana(A, p, store) {
+  const est = store.estado, hoy = store.hoy(), lunes = lunesDe(hoy), color = new Map();
+  for (const s of sesionesOrdenadas(est)) if (s.fecha >= lunes && s.fecha <= masDias(lunes, 6)) color.set(s.fecha, colorRuta(est.rutinas, s.rutina));
+  const dias = LETRAS.map((letra, i) => ({ letra, dia: masDias(lunes, i), nombre: DIAS[i] })), entrenados = dias.filter((d) => color.has(d.dia)).map((d) => d.nombre);
+  const so = A && A.seriesObjetivo, grupos = new Set(so ? so.lista.map((o) => canon(o.grupo)) : []);
+  const hechas = so ? so.lista.reduce((a, o) => a + o.hechas, 0) : A ? A.resumen.act.ser : 0, objetivo = so ? so.lista.reduce((a, o) => a + o.min, 0) : 0;
+  const grupoDe = (id) => { const c = est.catalogo.find((x) => x.id === id); return canon((c && c.grupo) || ""); };
+  const quedan = A && (p.modo === "toca" || p.modo === "curso") ? suma(p.ejercicios.filter((e) => !grupos.size || grupos.has(grupoDe(e.ejercicioId)))) : 0;
+  const racha = A && A.racha.viva ? A.racha.racha : 0, pct = objetivo ? Math.round((hechas / objetivo) * 100) + " %" : A ? String(hechas) : "";
+  return h("section", { class: "carta semana", "aria-label": "Esta semana" },
+    h("div", { class: "cab" }, "Esta semana", racha ? h("span", { class: "racha num", "aria-label": plural(racha, "semana seguida", "semanas seguidas") }, icono("llama", { tam: 16, grosor: 2 }), plural(racha, "semana", "semanas")) : null),
+    h("div", { class: "medio" },
+      anillo({ frac: objetivo ? hechas / objetivo : 0, previsto: objetivo ? (hechas + quedan) / objetivo : 0, tam: 58, grosor: 6, ok: objetivo > 0 && hechas >= objetivo, etiqueta: objetivo ? pct + " de las series de la semana" : "Series de la semana", centro: h("span", { class: "num" }, pct) }),
+      h("div", { class: "dias", role: "img", "aria-label": entrenados.length ? "Entrenado: " + entrenados.join(", ") : "Sin entrenos esta semana" },
+        dias.map((d) => h("span", { class: ["dia-sem", color.has(d.dia) && "hecho", d.dia === hoy && "hoy"], style: color.has(d.dia) ? { "--dia": color.get(d.dia) } : null }, d.letra, h("i"))))),
+    h("div", { class: "pie num" }, h("span", null, h("b", null, !A ? "–" : objetivo ? hechas + " / " + objetivo : String(hechas)), " series efectivas"), quedan ? h("b", { class: "suma" }, "+" + quedan + " hoy") : null));
 }
 
-function tarjetaHoy(A, est, app) {
-  if (est.borrador) {
-    const b = est.borrador;
-    const hechas = b.ejercicios.reduce((a, e) => a + e.series.filter((s) => s.hecha).length, 0);
-    return h("div", { class: "seccion compacta" }, h("div", { class: "hero", role: "region", "aria-label": "Entrenamiento en curso" },
-      h("div", { class: "hero-top" }, h("span", { class: "hero-kicker" }, "En curso")),
-      h("h2", { class: "hero-title" }, b.rutina || "Entrenamiento libre"),
-      h("div", { class: "hero-meta num" }, plural(hechas, "serie hecha", "series hechas")),
-      h("div", { class: "cta-split" }, h("button", { class: "btn", onClick: () => abrirEntreno() }, icono("play"), h("span", null, "Continuar · "), h("span", { class: "num", dataset: { relojHoy: "1" } }, reloj((Date.now() - b.inicio) / 1000))))));
-  }
-  const t = A.hoyToca;
-  const sig = siguienteRutina(A);
-  let titulo, meta = [], extra = null, accion, repetir = null, cifra = null, kicker = "Sesión de hoy";
-  if (t && !t.descanso && t.estado === "hecho") {
-    titulo = t.esperado;
-    const s = t.coincide[0] || t.logsHoy[0];
-    const ses = s && est.sesiones.find((x) => x.id === s.id);
-    extra = chip("Hecho" + (s && s.dur && s.dur.min ? " · " + s.dur.min + " min" : "") + " · " + plural(t.hechas, "serie", "series"), "ok", { icono: "check" });
-    accion = ses ? boton("Ver resumen", () => mostrarResumen(ses), { estilo: "gris" }) : null;
-  } else if (t && !t.descanso) {
-    titulo = t.esperado;
-    const n = t.rutina ? t.rutina.ejercicios.length : 0;
-    const dur = duracionTipica(est, t.esperado);
-    meta = [n ? plural(n, "ejercicio", "ejercicios") : null, t.objetivo ? plural(t.objetivo, "serie", "series") : null, dur ? "~" + minutos(dur) : null].filter(Boolean);
-    if (!t.rutina) meta = ["La rutina «" + t.esperado + "» no existe"];
-    if (t.estado === "otra") extra = chip("Hoy ya entrenaste otra rutina", null);
-    accion = boton("Empezar sesión", () => (t.rutina ? empezarEntreno(t.esperado) : elegirRutina(app)), { icono: "play" });
-    repetir = ultimaDe(est, t.esperado);
-    cifra = cifraClave(A, t.rutina);
-  } else if (t && t.descanso) {
-    kicker = "Hoy";
-    titulo = "Descanso";
-    meta = sig ? [(sig.i === 1 ? "Mañana: " : capital(fechaRelativa(sig.dia, A.hoy)) + ": ") + sig.rutina] : [];
-    if (t.logsHoy.length) extra = chip("Hoy ya entrenaste", "ok", { icono: "check" });
-    accion = boton("Entrenar igualmente", () => elegirRutina(app), { estilo: "gris" });
-  } else {
-    kicker = "Hoy";
-    titulo = "Sin plan";
-    meta = [sig ? "Próxima: " + sig.rutina + ", " + fechaRelativa(sig.dia, A.hoy) : "Asigna rutinas a los días en Ajustes › Horario."];
-    accion = boton("Empezar entrenamiento", () => elegirRutina(app), { icono: "play" });
-    repetir = ultimaDe(est, null);
-  }
-  const otra = repetir ? h("button", { class: "btn-cuadrado", onClick: () => empezarEntreno(repetir.rutina, { desde: repetir }),
-    "aria-label": "Repetir la última sesión" + (repetir.rutina ? " de " + repetir.rutina : "") + ", del " + fechaCorta(repetir.fecha, A.hoy) }, icono("repetir")) : null;
-  return h("div", { class: "seccion compacta" }, h("div", { class: "hero", role: "region", "aria-label": kicker + ": " + titulo },
-    h("div", { class: "hero-top" }, h("span", { class: "hero-kicker" }, kicker)),
-    h("h2", { class: "hero-title" }, titulo),
-    meta.length ? h("div", { class: "hero-meta num" }, meta.join(" · ")) : null,
-    cifra ? h("div", { class: "cifra-clave" },
-      h("div", { class: "izq" }, h("div", { class: "etiqueta" }, "Objetivo principal"), h("div", { class: "nombre" }, cifra.nombre),
-        cifra.ajuste ? h("span", { class: "ajuste num" }, cifra.ajuste) : null),
-      h("div", { class: "der num" }, h("div", { class: "cifra" }, kgCorto(cifra.peso), h("small", null, " kg")), h("div", { class: "reps" }, "× " + plural(cifra.reps, "rep", "reps")))) : null,
-    extra ? h("div", { class: "hero-extra" }, extra) : null,
-    accion ? h("div", { class: ["cta-split", !otra && "solo"] }, accion, otra) : null));
-}
-
-/** Mediana de la duración de las últimas sesiones de la rutina (minutos), si hay al menos dos. */
-function duracionTipica(est, nombre) {
-  const d = sesionesOrdenadas(est).filter((s) => s.rutina === nombre && s.duracion > 0).slice(0, 4).map((s) => s.duracion).sort((a, b) => a - b);
-  return d.length >= 2 ? d[Math.floor(d.length / 2)] : null;
-}
-
-/** Cifra clave de la sesión: la carga sugerida para el primer ejercicio de la rutina que tenga una. */
-function cifraClave(A, rutina) {
-  if (!rutina) return null;
-  try {
-    for (const e of rutina.ejercicios.slice(0, 3)) {
-      const p = A.progresionDe(e.k), s = p ? sugerenciaPara(A, e.k, e.rpe) : null;
-      if (s) {
-        const d = Math.round((s.peso - p.pesoMax) * 100) / 100, rpe = esRpe(e.rpe) ? e.rpe : null;
-        const aj = s.descarga ? "Descarga" : d > 0 ? "Sube " + kgCorto(d) + " kg" : d < 0 ? "Baja " + kgCorto(-d) + " kg" : "Mismo peso";
-        return { nombre: e.nombre, peso: s.peso, reps: s.reps, ajuste: aj + (rpe ? " · @" + kgCorto(rpe) : "") };
-      }
-    }
-  } catch (err) { /* sin sugerencia */ }
-  return null;
-}
-
-/** Última sesión de la rutina `nombre` (o la última de todas si es null). */
-function ultimaDe(est, nombre) {
-  const l = sesionesOrdenadas(est).filter((s) => (nombre ? s.rutina === nombre : true) && s.ejercicios && s.ejercicios.length);
-  return l[0] || null;
-}
-
-/** «Esta semana»: anillo y días en una fila, series frente al objetivo y racha. */
-function semana(A, est) {
-  const lunes = lunesDe(A.hoy), hechos = new Set(est.sesiones.map((s) => s.fecha));
-  const letras = ["L", "M", "X", "J", "V", "S", "D"];
-  const tira = h("div", { class: "tira-semana", role: "list", "aria-label": "Días de esta semana" }, letras.map((l, i) => {
-    const d = masDias(lunes, i), r = A.C.horario.get(i + 1), desc = !r || canon(r) === "descanso";
-    const estado = hechos.has(d) ? "hecho" : desc ? "nada" : d >= A.hoy ? "previsto" : "fallado";
-    return h("div", { class: ["dia-sem", d === A.hoy && "hoy", estado], role: "listitem", "aria-label": l + ": " + (estado === "hecho" ? "entrenado" : estado === "previsto" ? r : estado === "fallado" ? r + ", no entrenado" : "descanso") },
-      h("span", { class: "letra" }, l), h("span", { class: "marca" }));
-  }));
-  const so = A.seriesObjetivo;
-  const hechas = so ? so.lista.reduce((a, g) => a + g.hechas, 0) : A.resumen.act.ser;
-  const objetivo = so ? so.lista.reduce((a, g) => a + g.min, 0) : 0;
-  const previstas = so ? so.lista.reduce((a, g) => a + g.previstas, 0) : 0;
-  const r = A.racha, n = r.viva ? r.racha : 0;
-  const frac = objetivo ? hechas / objetivo : 0;
-  const anilloEl = anillo({ frac, tam: 56, grosor: 6.5, ok: objetivo > 0 && hechas >= objetivo, etiqueta: objetivo ? hechas + " de " + objetivo + " series" : plural(hechas, "serie", "series") + " esta semana",
-    centro: h("div", { class: "centro-anillo" }, objetivo ? Math.round(frac * 100) + " %" : String(hechas)) });
-  const rachaEl = h("span", { class: ["racha-pill", "num", !r.viva && "apagada"], "aria-label": plural(n, "semana", "semanas") + " de racha" },
-    icono("llama", { tam: 13 }), plural(n, "sem", "sem") + " racha");
-  return h("div", { class: "seccion compacta" }, h("div", { class: "tarjeta semana-card" },
-    h("div", { class: "semana-cab" }, h("span", { class: "kicker" }, "Esta semana"), rachaEl),
-    h("div", { class: "semana-fila" }, anilloEl, tira),
-    h("div", { class: "semana-pie" },
-      h("div", { class: "dato" }, h("b", { class: "num" }, objetivo ? hechas + " / " + objetivo : String(hechas)), " series efectivas"),
-      previstas > 0 ? h("div", { class: "previstas num" }, "+" + previstas + " previstas") : null)));
-}
-
-/** Última sesión y peso en dos teselas; debajo, «Otra rutina». */
-function lineas(A, est, app) {
-  const s = sesionesOrdenadas(est)[0];
-  const ult = est.pesajes.length ? est.pesajes.slice().sort((a, b) => (a.fecha < b.fecha ? 1 : -1))[0] : null;
-  const tendencia = A.peso.puntos.slice(-14).map((p) => (p.media != null ? p.media : p.kg));
-  const tot = s ? totalesSesion(s, est) : null;
-  const teselaSesion = s ? h("button", { class: "tesela", onClick: () => app.nav.ir("sesion/" + encodeURIComponent(s.id), { pestana: "historial" }),
-    "aria-label": "Última sesión: " + (s.rutina || "Entrenamiento libre") + ", " + lineaSesion(s, est) },
-    h("div", { class: "kicker" }, "Última · " + capital(fechaRelativa(s.fecha, A.hoy))),
-    h("div", null, h("div", { class: "tesela-tit" }, s.rutina || "Entrenamiento libre"),
-      h("div", { class: "tesela-sub num" }, [tot.series + " ser", tot.vol ? fmt(tot.vol / 1000, 1) + " t" : null, s.duracion ? minutos(s.duracion) : null].filter(Boolean).join(" · ")))) : null;
-  const teselaPeso = h("div", { class: "tesela" },
-    h("div", { class: "tesela-cab" }, h("span", { class: "kicker" }, "Peso"),
-      h("button", { class: "btn-mas", "aria-label": "Añadir pesaje", onClick: () => abrirPesaje(app) }, icono("mas"))),
-    h("div", { class: "tesela-peso" },
-      h("div", null, h("div", { class: "tesela-val num" }, ult ? kgCorto(ult.kg) : "—", ult ? h("small", null, " kg") : null)),
-      tendencia.length >= 3 ? sparkline(tendencia, { ancho: 46, alto: 22 }) : null));
-  return h("div", { class: "seccion" },
-    teselaSesion || teselaPeso ? h("div", { class: ["teselas", !(teselaSesion && teselaPeso) && "una"] }, teselaSesion, teselaPeso) : null,
-    est.borrador ? null : lista([celda({ icono: "lista", colorIcono: "var(--g-naranja)", titulo: "Otra rutina", chevron: true, alPulsar: () => elegirRutina(app) })], { iconos: false }));
+/** Peso corporal: el último, su ritmo (o de cuándo es) y la curva. Toca para ver todos; + para apuntar. */
+function peso(A, app) {
+  const { store } = app, hoy = store.hoy();
+  let ult = null;
+  for (const x of store.estado.pesajes) if (!ult || x.fecha > ult.fecha) ult = x;
+  const puntos = A ? A.peso.puntos.slice(-14) : [], fin = puntos[puntos.length - 1], ritmo = fin && fin.ritmo != null ? fin.ritmo : null;
+  const detalle = !ult ? null : ritmo == null ? h("span", { class: "r num" }, haceDias(ult.fecha, hoy))
+    : h("span", { class: ["r num", { verde: "c-ok", rojo: "c-bad" }[fin.color]] }, conSigno(Math.round(ritmo * 10) / 10, 1) + " kg/sem");
+  return h("section", { class: "carta peso-hoy", "aria-label": "Peso" },
+    ult ? h("button", { class: "ver", "aria-label": "Peso: " + kgCorto(ult.kg) + " kg. Ver todos", onClick: () => app.nav.ir("pesajes") },
+      h("span", { class: "t" }, h("span", { class: "k num" }, kgCorto(ult.kg), h("small", null, " kg")), detalle),
+      puntos.length > 2 ? sparkline(puntos.map((x) => (x.media != null ? x.media : x.kg)), { ancho: 132, alto: 44, punto: 4.5 }) : null) : h("span", { class: "vacia" }, "Peso"),
+    h("button", { class: "mas", "aria-label": "Apuntar peso", onClick: () => abrirPesaje(app) }, icono("mas", { tam: 24, grosor: 2.4 })));
 }
 
 /** En Safari sin instalar: cómo añadirla a la pantalla de inicio (una vez, hasta «Entendido»). */
@@ -230,11 +172,11 @@ function avisoFatiga(A, app) {
   try { f = avisoDescarga(A.C, A.ejercicios, A.hoy); } catch (_) { return null; }
   if (!f) return null;
   const texto = f.ejercicios.slice(0, 2).map((x) => x.nombre + " −" + fmt(x.caida, 1) + " %").join(" · ");
-  return h("div", { class: "seccion compacta" }, h("button", { class: "tira-aviso", "aria-label": "Fatiga acumulada. " + texto, onClick: async () => {
+  return h("button", { class: "carta tira-aviso", "aria-label": "Fatiga acumulada. " + texto, onClick: async () => {
     const r = await app.hojaAcciones({ mensaje: "Rendimiento por debajo de lo habitual dos sesiones seguidas", opciones: [{ texto: "Descarga 7 días", valor: "descarga" }, { texto: "Posponer 7 días", valor: "posponer" }] });
     if (r === "descarga") {
       await st.guardarAjustes((a) => { a.bloques = (a.bloques || []).concat([{ id: "b" + Date.now().toString(36), inicio: A.hoy, fin: masDias(A.hoy, 6), tipo: "deload", grupos: [] }]); });
       app.toast("Descarga hasta el " + fechaCorta(masDias(A.hoy, 6), A.hoy));
     } else if (r === "posponer") await st.guardarAjustes((a) => { a.avisoFatiga = { pospuestoHasta: masDias(A.hoy, 7) }; }, { analitico: false });
-  } }, h("span", { class: "ico" }, icono("aviso")), h("span", { class: "txt" }, h("b", null, "Fatiga acumulada"), h("span", null, texto)), h("span", { class: "acto" }, "Ver")));
+  } }, icono("aviso", { tam: 22 }), h("span", { class: "txt" }, h("b", null, "Fatiga acumulada"), h("span", null, texto)), icono("chevron", { tam: 18, grosor: 2.4 }));
 }

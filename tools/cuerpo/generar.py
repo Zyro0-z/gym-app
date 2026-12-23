@@ -3,6 +3,7 @@
   fuentes/segmentos.png  la misma figura con cada zona en un color plano
 Salida: assets/cuerpo-frente.webp, assets/cuerpo-espalda.webp y assets/cuerpo-muscular.svg (una región por trozo de
 músculo, ids «m-<músculo>-<lado>-<n>», lado i = izquierda de la imagen, d = derecha).
+Las imágenes y el contorno de las piernas los hace recortar.py.
 Uso (desde la raíz del repositorio): python3 tools/cuerpo/generar.py
 Necesita numpy, opencv-python, scikit-learn, scipy y pillow. Los números de región dependen del orden de los clústeres,
 por eso el script comprueba el total y se detiene si cambia.
@@ -12,6 +13,7 @@ import numpy as np, cv2
 from PIL import Image
 from scipy import ndimage as ndi
 from sklearn.cluster import KMeans
+from recortar import recortar
 
 AQUI = "tools/cuerpo/fuentes/"
 B = cv2.cvtColor(cv2.imread(AQUI + "segmentos.png"), cv2.COLOR_BGR2RGB)
@@ -86,7 +88,6 @@ for v, etiq, eje, x0, x1, nombre in VISTAS:
     ws = cv2.watershed(cv2.cvtColor(cv2.GaussianBlur(Ag, (0, 0), 0.8), cv2.COLOR_GRAY2BGR), marc.copy())
     idx2 = ndi.distance_transform_edt(ws <= 0, return_distances=False, return_indices=True); ws = ws[idx2[0], idx2[1]]
     w, h = int((x1 - x0) * ESCALA), int((Y1 - Y0) * ESCALA)
-    A.crop((x0, Y0, x1, Y1)).resize((w, h), Image.LANCZOS).save(f"assets/cuerpo-{nombre}.webp", quality=88, method=6)
     cajas[v] = (x_off, w, h)
     for k, nm in enumerate(nombres):
         base = piezas[nm] | espejo(piezas[nm], eje)
@@ -118,6 +119,7 @@ for v, etiq, eje, x0, x1, nombre in VISTAS:
 (fx, fw, h), (ex, ew, _) = cajas["f"], cajas["e"]
 svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {fw + ew} {h}">\n'
   f'<!-- Mapa corporal: imagen de Gemini (frente y espalda) con una región tocable por músculo. Generado por tools/cuerpo/generar.py. -->\n'
+  + recortar() +
   f'<image data-v="f" href="assets/cuerpo-frente.webp" x="0" y="0" width="{fw}" height="{h}"/>\n'
   f'<image data-v="e" href="assets/cuerpo-espalda.webp" x="{fw}" y="0" width="{ew}" height="{h}"/>\n'
   '<g class="musculos">\n' + "\n".join(salida) + "\n</g>\n</svg>\n")

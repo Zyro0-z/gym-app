@@ -31,7 +31,7 @@ await p.evaluate(async () => {
 assert.equal((await estado()).sesiones.length, 3);
 
 paso("exportar la copia");
-await p.evaluate(() => window.__gym.nav.ir("datos", { pestana: "ajustes" })); await espera(700);
+await p.evaluate(() => window.__gym.nav.ir("datos", { pestana: "hoy" })); await espera(700);
 const [descarga] = await Promise.all([p.waitForEvent("download"), p.getByRole("button", { name: "Guardar copia en Archivos" }).click()]);
 const copia = readFileSync(await descarga.path(), "utf8");
 const json = JSON.parse(copia);
@@ -64,7 +64,7 @@ await ctx.setOffline(true);
 await recargar(p); await p.waitForFunction(() => window.__gym); await espera(800);
 assert.equal((await estado()).sesiones.length, 3);
 await p.locator(".tabbar [data-tab=historial]").click(); await espera(600);
-assert.ok(await p.locator(".pestana.activa .calor button.dia").count(), "el historial se ve sin conexión");
+assert.ok(await p.locator(".pestana.activa .calor button.casilla").count(), "el historial se ve sin conexión");
 await ctx.setOffline(false);
 
 paso("versión nueva: con un entreno en curso el aviso espera; al terminarlo sale y la recarga conserva los datos");

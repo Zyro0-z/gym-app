@@ -2,6 +2,7 @@
 import { chromium, webkit } from "playwright";
 import assert from "node:assert/strict";
 import { servir, recargar } from "../serve.mjs";
+import { manejar } from "../manejo.mjs";
 
 const motor = process.argv[2] || "chromium", nav = { chromium, webkit }[motor];
 const PUERTO = 8795;
@@ -31,6 +32,7 @@ await p.evaluate(async () => {
   const ej = (id, nombre, grupo) => ({ id, nombre, grupo, unilateral: false, tipoAncla: "peso", tipoMaterial: "barra", incremento: null, rangoReps: { min: 6, max: 10 }, top: false, estandar: null });
   await s.guardarCatalogo([ej("pressbanca", "Press banca", "Pecho"), ej("remo", "Remo", "Espalda")]);
   await s.guardarRutinas([{ id: "torso", nombre: "Torso", ejercicios: [{ ejercicioId: "pressbanca", series: 2 }, { ejercicioId: "remo", series: 2 }] }]);
+  await s.guardarAjustes((a) => { a.objetivos.seriesSemana = [{ grupo: "Pecho", min: 10, max: 20 }, { grupo: "Espalda", min: 10, max: 20 }]; });
   const dia = (n) => new Date(Date.UTC(2026, 10, 16 - n)).toISOString().slice(0, 10);
   let k = 0;
   for (let w = 10; w >= 1; w--) for (const d of [0, 3]) {
@@ -44,7 +46,7 @@ await recargar(p); await p.waitForFunction(() => window.__gym); await espera(100
 
 paso("Hoy: anillo de la semana con el porcentaje en el centro");
 await limpio();
-assert.ok(await p.locator(".semana-card .centro-anillo").count() >= 1); await foto("hoy");
+assert.match(await p.locator(".carta.semana .anillo .centro").innerText(), /^\d+ %$/); await foto("hoy");
 
 let est;
 paso("Tarjeta para compartir: PNG de 1080×1350");
@@ -59,8 +61,7 @@ assert.deepEqual([png.tipo, png.w, png.h], ["image/png", 1080, 1350]); assert.ok
 
 paso("Entreno: al ocultarse la página (pagehide) se guarda el borrador al instante");
 await p.evaluate(async () => { await window.__gym.entreno.empezar("Torso"); }); await espera(900);
-const serie = p.locator(".modal-completo .serie").first();
-await serie.locator("input").first().fill("101"); await espera(100);
+await manejar(p).escribir("Peso", "101"); await espera(100);
 await p.evaluate(() => window.dispatchEvent(new Event("pagehide")));
 const espejo = await p.evaluate(() => JSON.parse(localStorage.getItem("gym-espejo") || "null"));
 assert.ok(espejo && espejo.borrador, "borrador replicado en localStorage");

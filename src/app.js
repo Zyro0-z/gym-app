@@ -48,12 +48,11 @@ async function arrancar() {
     if (tema === "ajustes") { const ap = store.estado.ajustes.apariencia; aplicarApariencia(ap); configurarHaptica(ap.haptica !== false); }
     if (tema === "borrador" && document.body.classList.contains("con-modal")) return;   // el autoguardado al teclear no repinta el fondo; se repinta al cerrar el entreno
     nav.refrescar();
-    marcarAvisos(nav);
   });
   let ultimoDia = store.hoy();
   const alVolver = () => {
     if (document.visibilityState !== "visible") return;
-    if (store.hoy() !== ultimoDia) { ultimoDia = store.hoy(); nav.refrescar(); marcarAvisos(nav); }
+    if (store.hoy() !== ultimoDia) { ultimoDia = store.hoy(); nav.refrescar(); }
     store.reanudarPuente();
     store.actualizarPasos();
   };
@@ -63,21 +62,11 @@ async function arrancar() {
   await nav.iniciar(location.hash);
   store.reanudarPuente();
   store.actualizarPasos();
-  marcarAvisos(nav);
   iniciarEntreno(ctx);
   store.pedirPersistencia();
   registrarSW();
   // Solo bajo Playwright, para las pruebas
   if (navigator.webdriver) window.__gym = { store, nav, toast, confirmar: ctx.confirmar, entreno: { empezar: empezarEntreno, descartar: async () => { minimizarSiAbierto(); await store.guardarBorrador(null); } } };
-}
-
-/** Preferencia de tema de la versión anterior, para conservarla al migrar. */
-
-/** Punto rojo en Ajustes si hay problemas en los datos. */
-function marcarAvisos(nav) {
-  let aviso = false;
-  try { aviso = store.analisis().calidad.problemas > 0; } catch (e) {}
-  nav.marcarPestana("ajustes", aviso);
 }
 
 /**

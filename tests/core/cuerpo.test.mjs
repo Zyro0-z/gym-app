@@ -1,9 +1,10 @@
-// Mapa corporal: cada músculo del catálogo tiene región, las vistas declaradas coinciden con el SVG y las regiones antiguas se migran.
+// Mapa corporal: cada músculo del catálogo tiene región, la portada recorta la mitad que trabaja y las regiones antiguas se migran.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { MUSCULOS } from "../../src/core/musculos.js";
-import { VISTA_MUSCULO, vistaPara, encaja } from "../../src/ui/cuerpo.js";
+import { encaja } from "../../src/ui/cuerpo.js";
+import { zonaDe } from "../../src/ui/portada.js";
 import { migrarRegiones, REGIONES_BASE, completarAjustes } from "../../src/data/modelo.js";
 
 const svg = readFileSync(new URL("../../assets/cuerpo-muscular.svg", import.meta.url), "utf8");
@@ -16,18 +17,17 @@ test("ids de región únicos y todos los músculos tienen alguna", () => {
   for (const m of con) assert.ok(MUSCULOS.some((x) => x.id === m), "región de un músculo desconocido: " + m);
 });
 
-test("VISTA_MUSCULO coincide con las vistas en las que el SVG dibuja cada músculo", () => {
-  for (const m of MUSCULOS) {
-    const vistas = [...new Set(regiones.filter((r) => r.musculo === m.id).map((r) => r.v))].sort().join("");
-    assert.equal([...VISTA_MUSCULO[m.id]].sort().join(""), vistas, m.id);
-  }
+test("la portada enseña la mitad del cuerpo con más series", () => {
+  assert.equal(zonaDe({ dorsal: 7, biceps: 6, erectores: 2 }), "tronco");
+  assert.equal(zonaDe({ "recto-femoral": 4, vastos: 4, "gluteo-mayor": 2, "recto-abdominal": 3 }), "piernas");
+  assert.equal(zonaDe({ dorsal: 5, vastos: 5 }), "tronco", "a partes iguales, el tronco");
+  assert.equal(zonaDe({}), "tronco");
 });
 
-test("vistaPara elige la vista con menos recorte", () => {
-  assert.equal(vistaPara(["pecho-esternal", "triceps-lateral-medial"]), "frente");
-  assert.equal(vistaPara(["dorsal", "biceps"]), "ambas");
-  assert.equal(vistaPara(["dorsal", "triceps-lateral-medial", "gluteo-mayor"]), "espalda");
-  assert.equal(vistaPara([]), "ambas");
+test("el mapa trae las dos figuras y el recorte de las piernas que usa la portada", () => {
+  assert.equal((svg.match(/<image /g) || []).length, 2);
+  assert.match(svg, /id="solo-piernas"/);
+  for (const [, ruta] of svg.matchAll(/<image [^>]*href="([^"]+)"/g)) assert.ok(readFileSync(new URL("../../" + ruta, import.meta.url)).length > 1000, ruta);
 });
 
 test("los grupos base y el patrón «músculo-*» encajan con las regiones, sin cruces entre músculos", () => {

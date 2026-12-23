@@ -54,32 +54,15 @@ ok((await pestana()) === "hoy", "el scroll vertical no cambia de pestaña");
 const vivo = await tocaEnVivo([[60, 780]][0], [200, 780], 6, () => p.evaluate(() => [...document.querySelectorAll(".pestana")].filter((e) => e.classList.contains("deslizando")).map((e) => e.dataset.tab + ":" + Math.round(new DOMMatrix(getComputedStyle(e).transform).m41))));
 ok(vivo.length === 2 && vivo.some((x) => !x.endsWith(":0")), "arrastrando por la tab bar las pantallas siguen al dedo a mitad de camino (" + vivo.join(" ") + ")");
 await toque([[60, 780], [330, 780]]);
-ok((await pestana()) === "ajustes" && await limpio(), "arrastrar por la tab bar de Hoy a Ajustes abre Ajustes");
+ok((await pestana()) === "historial" && await limpio(), "arrastrar por la tab bar de Hoy al final abre Historial");
 await toque([[330, 780], [200, 780]]);
-ok((await pestana()) === "progreso" || (await pestana()) === "historial", "arrastrar por la tab bar hacia atrás abre la pestaña bajo el dedo (" + (await pestana()) + ")");
+ok((await pestana()) === "progreso", "arrastrar por la tab bar hacia atrás abre la pestaña bajo el dedo (" + (await pestana()) + ")");
 await p.locator(".tabbar [data-tab=hoy]").click(); await p.waitForTimeout(700);
 ok((await pestana()) === "hoy" && await limpio(), "tocar una pestaña la abre y no deja capas a medias");
 
-await p.locator(".tabbar [data-tab=progreso]").click(); await p.waitForTimeout(700);
-const segActual = () => p.evaluate(() => document.querySelector(".pestana.activa .segmentado [aria-checked=true], .pestana.activa .segmentado [aria-pressed=true]")?.textContent);
-const s0 = await segActual();
-const enVivoSec = await tocaEnVivo([320, 400], [235, 400], 20, () => p.evaluate(() => {
-  const a = document.querySelector(".pestana.activa");
-  return { cab: new DOMMatrix(getComputedStyle(a.querySelector(".cab-grande")).transform).m41, seg: Math.round(a.querySelector(".segmentado").getBoundingClientRect().left), cuerpo: Math.round(new DOMMatrix(getComputedStyle(a.querySelector(".cuerpo")).transform).m41), pant: new DOMMatrix(getComputedStyle(a.querySelector(".pantalla")).transform).m41 };
-}));
-ok(enVivoSec.cab === 0 && enVivoSec.pant === 0 && enVivoSec.cuerpo < -50, "al deslizar secciones solo se mueve el cuerpo, la cabecera queda quieta " + JSON.stringify(enVivoSec));
+await p.getByRole("button", { name: "Ajustes" }).click(); await p.waitForTimeout(700);
 await toque([[320, 400], [60, 400]]);
-const s1 = await segActual();
-ok((await pestana()) === "progreso" && s0 !== s1, "en Progreso deslizar cambia de sección (" + s0 + " → " + s1 + ")");
-await toque([[60, 400], [330, 400]]);
-ok((await pestana()) === "progreso" && (await segActual()) === s0, "y al revés vuelve a la anterior");
-await toque([[60, 400], [330, 400]]);
-ok((await pestana()) === "hoy" && await limpio(), "en la primera sección deslizar a la derecha pasa a la pestaña anterior");
-
-await p.locator(".tabbar [data-tab=ajustes]").click(); await p.waitForTimeout(700);
-await p.getByText("Apariencia").click(); await p.waitForTimeout(700);
-await toque([[320, 400], [60, 400]]);
-ok((await pestana()) === "ajustes" && await p.evaluate(() => window.__gym.nav.profundidad) === 1, "en una pantalla interior no se desliza de pestaña");
+ok((await pestana()) === "hoy" && await p.evaluate(() => window.__gym.nav.profundidad) === 1, "en una pantalla interior no se desliza de pestaña");
 
 ok(errores.length === 0, "sin errores de consola " + errores.join("|"));
 await b.close(); srv.close?.();

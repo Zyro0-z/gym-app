@@ -1,5 +1,4 @@
-// Arreglos de interfaz (Fase 1.5): comparaciones a inicio de semana, botón de volver sin truncar y
-// theme-color en vivo. Uso: node e2e/interfaz.mjs [chromium|webkit]
+// Interfaz: Progreso a inicio de semana, botón de volver sin truncar y theme-color en vivo. Uso: node e2e/interfaz.mjs [chromium|webkit]
 import { chromium, webkit } from "playwright";
 import assert from "node:assert/strict";
 import { servir, recargar } from "../serve.mjs";
@@ -27,13 +26,15 @@ await p.evaluate(async () => {
   await s.analisisFresco();
 });
 
-paso("lunes sin series: ni «−100 %» ni «Faltan»");
+paso("lunes sin series: Progreso enseña la semana cerrada, y con las flechas se llega a la de ahora");
 await p.locator(".tabbar [data-tab=progreso]").click(); await p.waitForTimeout(500);
-await p.locator(".pestana.activa .segmentado button", { hasText: "Resumen" }).first().click(); await p.waitForTimeout(400);
-let t = await p.locator(".pestana.activa .pantalla:not([hidden])").innerText();
-assert.ok(!/−100|-100/.test(t), "sin −100 %");
-assert.ok(!/Faltan \d/.test(t), "sin déficit a inicio de semana");
-assert.ok(!t.includes("Semana en curso"), "sin etiqueta «Semana en curso»");
+const bloque = p.locator(".pestana.activa .bloque", { has: p.locator(".series-grupos") });
+assert.match(await bloque.innerText(), /Semana del 9[\s\S]*Falta pecho/);
+assert.match(await bloque.getByRole("button", { name: /^Pecho: 3 series/ }).getAttribute("aria-label"), /objetivo de 10 a 20/);
+await bloque.getByRole("button", { name: "Semana siguiente" }).click(); await p.waitForTimeout(300);
+assert.match(await bloque.innerText(), /Esta semana[\s\S]*Sin entrenos/, "sin reprochar lo que aún no toca");
+assert.equal(await bloque.getByRole("button", { name: "Semana siguiente" }).isDisabled(), true);
+assert.ok(!/−100|-100/.test(await p.locator(".pestana.activa .pantalla:not([hidden])").innerText()), "sin −100 %");
 
 paso("botón de volver: solo el chevrón, con el nombre completo para lectores");
 await p.evaluate(() => window.__gym.nav.ir("ejercicio/pressbanca")); await p.waitForTimeout(600);

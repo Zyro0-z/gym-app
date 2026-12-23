@@ -21,7 +21,7 @@ export async function nuevaRutina(app) {
   while (store.estado.rutinas.some((r) => r.id === id)) id += "-";
   await store.guardarRutinas([...store.estado.rutinas, { id, nombre, ejercicios: [] }]);
   const pantalla = app.nav.pantalla;
-  if (app.nav.pestana !== "ajustes" || !pantalla || !/^rutinas$/.test(pantalla.ruta || "")) await app.nav.ir("rutinas", { pestana: "ajustes" });
+  if (app.nav.pestana !== "hoy" || !pantalla || !/^rutinas$/.test(pantalla.ruta || "")) await app.nav.ir("rutinas", { pestana: "hoy" });
   await app.nav.ir("rutina/" + encodeURIComponent(id));
 }
 
@@ -40,7 +40,7 @@ export function vistaRutinas(_p, app) {
     },
   };
 }
-vistaRutinas.pestana = "ajustes";
+vistaRutinas.pestana = "hoy";
 
 export function vistaRutina([id], app) {
   const { store } = app;
@@ -122,4 +122,4 @@ export function vistaRutina([id], app) {
     },
   };
 }
-vistaRutina.pestana = "ajustes";
+vistaRutina.pestana = "hoy";

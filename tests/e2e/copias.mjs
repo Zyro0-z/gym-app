@@ -50,7 +50,7 @@ r = await respaldos();
 assert.deepEqual(r.map((x) => [x.clave, x.motivo, x.sesiones]), [["respaldo-auto-1", "importar", 20], ["respaldo-auto-2", "sesiones", 20], ["respaldo-auto-3", "sesiones", 15], ["respaldo-importacion", "importar", 20], ["respaldo-ejercicio", "ejercicio", 2]]);
 
 paso("Ajustes › Datos: restaurar una copia interna (con confirmación)");
-await p.evaluate(() => window.__gym.nav.ir("datos", { pestana: "ajustes" })); await espera(900);
+await p.evaluate(() => window.__gym.nav.ir("datos", { pestana: "hoy" })); await espera(900);
 const txt = await p.locator(".pestana.activa .pantalla:not([hidden])").innerText();
 assert.ok(/Copias internas/.test(txt) && /Antes de importar/.test(txt));
 await p.locator(".pestana.activa .celda", { hasText: "Antes de importar" }).first().click(); await espera(500);
@@ -64,7 +64,7 @@ for (const m of ["NaN", "undefined", "[object"]) assert.ok(!t2.includes(m), m);
 paso("Ajustes › Datos: borrar solo el historial conserva rutinas, catálogo y tablas");
 await p.evaluate(() => window.__gym.store.guardarAjustes((a) => { a.estandares = { squat: [{ pc: 80, niveles: [1, 2, 3, 4, 5] }] }; }));
 const antes = await p.evaluate(() => { const s = window.__gym.store.estado; return [s.rutinas.length, s.catalogo.length]; });
-await p.evaluate(() => window.__gym.nav.ir("datos", { pestana: "ajustes" })); await espera(900);
+await p.evaluate(() => window.__gym.nav.ir("datos", { pestana: "hoy" })); await espera(900);
 await p.locator(".pestana.activa .pantalla:not([hidden]) .celda", { hasText: "Borrar historial" }).click(); await espera(500);
 await p.locator(".alerta button", { hasText: "Borrar historial" }).click(); await espera(1200);
 const hist = await p.evaluate(() => { const s = window.__gym.store.estado; return [s.sesiones.length, s.pesajes.length, s.rutinas.length, s.catalogo.length, Object.keys(s.ajustes.estandares || {}).join()]; });
@@ -74,7 +74,7 @@ await p.locator(".alerta button", { hasText: "Restaurar" }).click(); await esper
 assert.equal(await p.evaluate(() => window.__gym.store.estado.sesiones.length), 20, "se puede deshacer restaurando");
 
 paso("Ajustes › Datos: borrar todos los datos (con copia interna previa)");
-await p.evaluate(() => window.__gym.nav.ir("datos", { pestana: "ajustes" })); await espera(900);
+await p.evaluate(() => window.__gym.nav.ir("datos", { pestana: "hoy" })); await espera(900);
 await p.locator(".pestana.activa .pantalla:not([hidden]) .celda", { hasText: "Borrar todos los datos" }).click(); await espera(500);
 await p.locator(".alerta button", { hasText: "Cancelar" }).click(); await espera(400);
 assert.equal(await p.evaluate(() => window.__gym.store.estado.sesiones.length), 20, "cancelar no borra");
@@ -86,7 +86,7 @@ r = await respaldos();
 assert.equal(r[0].motivo, "borrar"); assert.equal(r[0].sesiones, 20, "los datos borrados quedan en una copia interna");
 await recargar(p); await p.waitForFunction(() => window.__gym); await espera(800);
 assert.equal(await p.evaluate(() => window.__gym.store.estado.sesiones.length), 0, "sigue vacío tras recargar");
-await p.evaluate(() => window.__gym.nav.ir("datos", { pestana: "ajustes" })); await espera(900);
+await p.evaluate(() => window.__gym.nav.ir("datos", { pestana: "hoy" })); await espera(900);
 await p.locator(".pestana.activa .pantalla:not([hidden]) .celda", { hasText: "Antes de borrar" }).first().click(); await espera(500);
 await p.locator(".alerta button", { hasText: "Restaurar" }).click(); await espera(1200);
 assert.equal(await p.evaluate(() => window.__gym.store.estado.sesiones.length), 20, "se puede deshacer restaurando");

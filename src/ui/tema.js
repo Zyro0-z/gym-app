@@ -1,5 +1,7 @@
 // Tema y acento. La preferencia vive en los ajustes (IndexedDB) y se replica en localStorage
 // para aplicarla antes del primer pintado, sin parpadeo (ver el script de index.html).
+import { canon } from "../core/nombres.js";
+
 const CLAVE = "gym-apariencia";
 const oscuroSistema = matchMedia("(prefers-color-scheme: dark)");
 let pref = { tema: "auto", acento: "azul" }, alCambiar = null;
@@ -47,7 +49,7 @@ export const escalaMapa = (p) => ESCALAS_MAPA[p.mapa] || ESCALAS_MAPA.termico;
 /** Tonos claros suaves: tema claro con otras superficies (tokens.css). `fondo` es el de la barra de estado; `sup`, las superficies
  *  sobre las que va texto en acento (fondo agrupado, celda, celda secundaria), para oscurecer la tinta hasta 4,5:1. */
 export const TONOS = {
-  niebla: { fondo: "#E3E7EC", sup: ["#E3E7EC", "#EFF2F5", "#DBE0E7"] },
+  niebla: { fondo: "#E3E7EC", sup: ["#E3E7EC", "#F1F4F7", "#E0E5EB"] },
 };
 /** Tinta del acento legible en un tono: también sobre el relleno tenue del acento (pestaña activa, chips). */
 export function tintaEnTono(tinta, acento, tono) {
@@ -99,4 +101,11 @@ export function colorGrupo(grupos, nombre) {
   const g = grupos[i];
   if (g && g.color) return temaEfectivo() === "dark" ? g.color.oscuro || g.color.claro : g.color.claro || g.color.oscuro;
   return `var(${PALETA[(i < 0 ? 0 : i) % PALETA.length]})`;
+}
+
+const N_RUTAS = 8;
+/** Color de una rutina: el de su posición en la lista. Sin rutina (libre o borrada), la tinta. */
+export function colorRuta(rutinas, nombre) {
+  const k = nombre ? canon(nombre) : null, i = k ? rutinas.findIndex((r) => canon(r.nombre) === k) : -1;
+  return i < 0 ? "var(--label)" : `var(--ruta-${i % N_RUTAS})`;
 }

@@ -43,7 +43,7 @@ await p.evaluate(async () => {
 await recargar(p); await p.waitForFunction(() => window.__gym); await espera(1000);
 
 paso("Ajustes › Datos: CSV de series");
-await ir("datos", "ajustes");
+await ir("datos", "hoy");
 const csvS = await descarga(() => p.getByText("Exportar series (CSV)").click());
 const l = csvS.texto.split("\r\n");
 assert.ok(l[0].startsWith("﻿fecha;hora;rutina;ejercicio;grupo;orden;serie;tipo;peso_kg;reps;segundos;rpe;e1rm_kg"));

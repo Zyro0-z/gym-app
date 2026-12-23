@@ -1,14 +1,14 @@
 // Controles básicos: secciones y listas inset grouped, celdas (con deslizar para borrar),
-// interruptor, segmentado, stepper, chip, estado vacío, anillo y barra fina.
+// interruptor, segmentado, stepper, chip, estado vacío y anillo.
 import { h, s } from "./dom.js";
 import { icono } from "./iconos.js";
 import { seleccion } from "./haptica.js";
 import { PILL_DRAG_START, pillDragX, nearestSegment, rowGestureIntent, startsAtEdge } from "./gestos.js";
 
 /** Sección: cabecera opcional (texto o nodo), contenido y pie de una línea. */
-export function seccion({ cab = null, pie = null, accion = null, grande = false, clase = null } = {}, ...hijos) {
-  return h("section", { class: ["seccion", clase] },
-    cab || accion ? h("div", { class: ["seccion-cab", grande && "grande"] }, h("span", null, cab), accion ? h("button", { class: "accion", onClick: accion.alPulsar }, accion.texto) : null) : null,
+export function seccion({ cab = null, pie = null, accion = null } = {}, ...hijos) {
+  return h("section", { class: "seccion" },
+    cab || accion ? h("div", { class: "seccion-cab" }, h("span", null, cab), accion ? h("button", { class: "accion", onClick: accion.alPulsar }, accion.texto) : null) : null,
     hijos,
     pie ? h("div", { class: "seccion-pie" }, pie) : null);
 }
@@ -27,7 +27,7 @@ export function lista(celdas, { iconos = false } = {}) {
  *   chevron, check         accesorios
  *   control                nodo a la derecha (interruptor, stepper)
  *   alPulsar               la hace pulsable
- *   estilo                 "destructiva" | "accion" | "centrada"
+ *   estilo                 "destructiva" | "accion"
  *   alBorrar               activa deslizar para borrar
  */
 export function celda(o) {
@@ -39,7 +39,7 @@ export function celda(o) {
     o.icono ? h("span", { class: "celda-icono", style: { "--c": o.colorIcono || "var(--tab-off)" } }, icono(o.icono)) : null,
     o.punto ? h("span", { class: "celda-punto", style: { background: o.punto } }) : null,
     o.izquierda || null,
-    h("span", { class: ["celda-texto", o.sub && "dos"] },
+    h("span", { class: "celda-texto" },
       h("div", { class: "celda-titulo" }, o.titulo),
       o.sub ? h("div", { class: "celda-sub" }, o.sub) : null),
     o.valor !== undefined && o.valor !== null ? h("span", { class: "celda-valor" }, o.valor) : null,
@@ -119,7 +119,7 @@ export function segmentado(opciones, valor, alCambiar, { etiqueta = "" } = {}) {
     botones.forEach((b, j) => b.setAttribute("aria-checked", String(i === j)));
     pildora.style.visibility = i < 0 ? "hidden" : "";
     if (i < 0) return;
-    pildora.style.width = `calc((100% - 4px) / ${opciones.length})`;
+    pildora.style.width = `calc((100% - 6px) / ${opciones.length})`;
     if (!anim) pildora.style.transition = "none";
     pildora.style.translate = `${i * 100}% 0`;   // translate (no transform): el scale del arrastre no lo multiplica
     if (!anim) requestAnimationFrame(() => { pildora.style.transition = ""; });
@@ -200,8 +200,8 @@ export function stepper({ valor, min = -Infinity, max = Infinity, paso = 1, form
 }
 
 /** Etiqueta de estado: punto (o icono) y texto. estado: "ok" | "warn" | "bad" | "accent" | null. */
-export function chip(texto, estado = null, { icono: ic = null, relleno = false } = {}) {
-  return h("span", { class: ["chip", estado, relleno && "relleno"] }, ic ? icono(ic) : h("span", { class: "punto" }), h("span", null, texto));
+export function chip(texto, estado = null, { icono: ic = null } = {}) {
+  return h("span", { class: ["chip", estado] }, ic ? icono(ic) : h("span", { class: "punto" }), h("span", null, texto));
 }
 
 /** Estado vacío: icono de 48, título, una línea y acciones [{ texto, alPulsar, estilo }]. */
@@ -221,19 +221,14 @@ export function boton(texto, alPulsar, { estilo = "", peq = false, icono: ic = n
 }
 
 /** Anillo de progreso. frac 0..1 (se recorta). `ok` lo pinta en verde. `centro`: nodo. */
-export function anillo({ frac, tam = 64, grosor = 8, ok = false, centro = null, etiqueta = "" }) {
-  const r = (tam - grosor) / 2, c = 2 * Math.PI * r, f = Math.max(0, Math.min(1, frac || 0));
+export function anillo({ frac, previsto = 0, tam = 64, grosor = 8, ok = false, centro = null, etiqueta = "" }) {
+  const r = (tam - grosor) / 2, c = 2 * Math.PI * r, lim = (x) => Math.max(0, Math.min(1, x || 0)), f = lim(frac), p = lim(previsto);
+  const arco = (clase, x) => (x > 0 ? s("circle", { class: clase, cx: tam / 2, cy: tam / 2, r, "stroke-width": grosor, "stroke-dasharray": c, "stroke-dashoffset": c * (1 - x) }) : null);
   return h("div", { class: ["anillo", ok && "ok"], style: { width: tam + "px", height: tam + "px" }, role: "img", "aria-label": etiqueta },
     s("svg", { width: tam, height: tam, viewBox: `0 0 ${tam} ${tam}` },
       s("circle", { class: "fondo", cx: tam / 2, cy: tam / 2, r, "stroke-width": grosor }),
-      f > 0 ? s("circle", { class: "hecho", cx: tam / 2, cy: tam / 2, r, "stroke-width": grosor, "stroke-dasharray": c, "stroke-dashoffset": c * (1 - f) }) : null),
+      p > f ? arco("previsto", p) : null, arco("hecho", f)),
     centro ? h("div", { class: "centro" }, centro) : null);
-}
-
-/** Barra fina de progreso (4 pt). */
-export function barrita(frac, color = null) {
-  const f = Math.max(0, Math.min(1, frac || 0));
-  return h("div", { class: "barrita", role: "presentation" }, h("i", { style: { width: (f * 100).toFixed(1) + "%", background: color } }));
 }
 
 /**
@@ -292,16 +287,10 @@ export function pedirTexto(app, { titulo, valor = "", placeholder = "", accion =
   });
 }
 
-/**
- * Esqueleto de carga: bloques grises con un brillo suave (sin animación con movimiento reducido).
- * `forma`: "tarjetas" (Hoy, Progreso) o "lista" (pantallas de detalle e historial).
- */
-export function esqueleto(forma = "lista") {
-  const linea = (w) => h("span", { class: "esq esq-linea", style: { width: w } });
-  const tarjeta = (alto) => h("div", { class: "seccion" }, h("div", { class: "tarjeta esq-tarjeta", style: { minHeight: alto + "px" } }, linea("40%"), linea("70%"), linea("55%")));
-  const filas = (n) => h("div", { class: "seccion" }, h("div", { class: "lista" }, Array.from({ length: n }, () => h("div", { class: "celda esq-celda" }, linea("60%")))));
-  const partes = forma === "tarjetas" ? [tarjeta(150), tarjeta(64), tarjeta(96), filas(3)] : [tarjeta(120), filas(6)];
-  return h("div", { class: "esqueleto", role: "status", "aria-live": "polite", "aria-busy": "true" }, h("span", { class: "solo-lectores" }, "Calculando…"), partes);
+/** Esqueleto de carga: líneas grises con un brillo suave (sin animación con movimiento reducido). */
+export function esqueleto() {
+  return h("div", { class: "esqueleto pagina", role: "status", "aria-live": "polite", "aria-busy": "true" }, h("span", { class: "solo-lectores" }, "Calculando…"),
+    [62, 48, 55, 40, 58, 46, 52].map((w) => h("div", null, h("span", { style: { width: w + "%" } }))));
 }
 
 /**
@@ -309,9 +298,9 @@ export function esqueleto(forma = "lista") {
  * que no compita con el bloque principal. acciones: [{ texto, alPulsar }].
  */
 export function avisoCompacto({ icono: ic = "aviso", tono = "warn", titulo, texto, acciones = [], etiqueta = titulo }) {
-  return h("div", { class: "tarjeta aviso-compacto", role: "region", "aria-label": etiqueta },
-    h("div", { class: "fila", style: { gap: "10px", alignItems: "flex-start" } },
-      h("span", { class: "c-" + tono + " aviso-icono", "aria-hidden": "true" }, icono(ic, { tam: 20 })),
-      h("div", { class: "aviso-cuerpo" }, h("div", { class: "aviso-titulo" }, titulo), texto ? h("div", { class: "aviso-texto" }, texto) : null,
-        acciones.length ? h("div", { class: "aviso-acciones" }, acciones.map((a) => h("button", { class: "btn texto peq tap", onClick: a.alPulsar }, a.texto))) : null)));
+  const dibujo = icono(ic, { tam: 22 });
+  dibujo.classList.add("c-" + tono);
+  return h("div", { class: "tarjeta aviso-compacto", role: "region", "aria-label": etiqueta }, dibujo,
+    h("div", null, h("div", { class: "aviso-titulo" }, titulo), texto ? h("div", { class: "aviso-texto" }, texto) : null,
+      acciones.length ? h("div", { class: "aviso-acciones" }, acciones.map((a) => h("button", { class: "btn texto peq", onClick: a.alPulsar }, a.texto))) : null));
 }

@@ -8,19 +8,6 @@ const margenRuido = (h) => { const r = ruidoE1rm(h); return r ? r.sd : 0; };
 import { MIN_SESIONES_VEREDICTO, VENTANA_SESIONES, DIAS_ESTANCADO, DIAS_INACTIVO, UMBRAL_RETROCESO,
   FLECHA_PLANA_PCT, FLECHA_FUERTE_PCT } from "./constantes.js";
 
-/** Estados del semáforo, de más a menos urgente. */
-export const ESTADOS = {
-  retrocede: { orden: 0, texto: "Retrocede", tono: "bad" },
-  estancado: { orden: 1, texto: "Estancado", tono: "warn" },
-  sinPR: { orden: 2, texto: "Sin récord reciente", tono: "neutro" },
-  deload: { orden: 2.4, texto: "En descarga", tono: "neutro" },
-  foco: { orden: 2.6, texto: "Fuera de foco", tono: "neutro" },
-  progresa: { orden: 3, texto: "Progresa", tono: "ok" },
-  inactivo: { orden: 4, texto: "Inactivo", tono: "neutro" },
-  sinDatos: { orden: 5, texto: "Sin datos suficientes", tono: "neutro" },
-  sinPeso: { orden: 6, texto: "Sin peso", tono: "neutro" },
-};
-
 /**
  * Pendiente por mínimos cuadrados de los 3 últimos 1RM de sesión (x = 0, 1, 2), en % del
  * 1RM medio por registro. Es una pista visual, no una estadística.

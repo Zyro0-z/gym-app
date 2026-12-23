@@ -21,20 +21,13 @@ export function ultimasSemanas(C, SESIONES, n = SEMANAS) {
   return out;
 }
 
-/** Igual que ultimasSemanas, pero agrupa las sesiones en una sola pasada (para 26 o 52 semanas). */
-export function ultimasSemanasRapido(C, SESIONES, n = SEMANAS) {
-  const por = new Map();
-  for (const s of SESIONES) {
-    if (!s.dia) continue;
-    const k = claveSemana(s.dia), g = por.get(k) || { vol: 0, ser: 0, n: 0 };
-    g.vol += s.volumen; g.ser += s.series; g.n++; por.set(k, g);
-  }
-  const out = [];
-  for (let i = n - 1; i >= 0; i--) {
-    const ref = masDias(C.hoy, -7 * i), k = claveSemana(ref), g = por.get(k) || { vol: 0, ser: 0, n: 0 };
-    out.push({ clave: k, etiqueta: ddmm(lunesDe(ref)), vol: g.vol, ser: g.ser, n: g.n });
-  }
-  return out;
+/** Lunes de la primera semana con sesiones (la de `hoy` si aún no hay ninguna). */
+export const primeraSemana = (SESIONES, hoy) => SESIONES.reduce((m, s) => (s.dia && (!m || lunesDe(s.dia) < m) ? lunesDe(s.dia) : m), null) || lunesDe(hoy);
+
+/** Semana que se enseña de entrada: la última cerrada (el domingo, la que termina) y nunca antes de la primera con sesiones. */
+export function semanaInicial(SESIONES, hoy) {
+  const esta = lunesDe(hoy), base = diaSemana(hoy) === 7 ? esta : masDias(esta, -7), primera = primeraSemana(SESIONES, hoy);
+  return base < primera ? primera : base;
 }
 
 export function resumenSemana(C, SESIONES) {
@@ -89,26 +82,43 @@ export function hoyToca(C, SESIONES, progresionDe) {
   };
 }
 
+/** Series de cada grupo (clave canónica) en la semana de `ref`. */
+function seriesPorGrupo(TODAS, ref) {
+  const k = claveSemana(ref), m = new Map();
+  for (const x of TODAS) {
+    if (!x.dia || claveSemana(x.dia) !== k) continue;
+    const g = m.get(canon(x.grupo)) || { grupo: x.grupo, n: 0 };
+    g.n += 1;
+    m.set(canon(x.grupo), g);
+  }
+  return m;
+}
+
+/** Bloque de descarga que incluye el grupo algún día de la semana de `ref`, o null. */
+function descargaEn(C, ref, grupo) {
+  const lunes = lunesDe(ref);
+  for (let i = 0; i < 7; i++) for (const b of C.bloquesActivos(masDias(lunes, i))) if (b.esDeload && C.protege(b, canon(grupo))) return b;
+  return null;
+}
+
+/**
+ * Series de cada grupo en la semana de `ref` frente a su objetivo: primero los que lo tienen, en su orden, y detrás el resto
+ * de los entrenados (sin `min` ni `max`). `falta`: por debajo del mínimo sin estar en descarga.
+ * @returns {{ grupo: string, n: number, min: number|null, max: number|null, falta: boolean, pasa: boolean }[]}
+ */
+export function gruposDeSemana(C, TODAS, ref) {
+  const hechas = seriesPorGrupo(TODAS, ref), n = (g) => (hechas.get(canon(g)) || { n: 0 }).n;
+  const con = C.volumenObj.map((o) => ({ grupo: o.grupo, n: n(o.grupo), min: o.min, max: o.max,
+    falta: n(o.grupo) < o.min && !descargaEn(C, ref, o.grupo), pasa: n(o.grupo) > o.max }));
+  const vistos = new Set(con.map((x) => canon(x.grupo)));
+  return con.concat([...hechas].filter(([k]) => !vistos.has(k)).map(([, g]) => ({ grupo: g.grupo, n: g.n, min: null, max: null, falta: false, pasa: false })));
+}
+
 /** Series semanales por grupo frente al objetivo, con las previstas hasta el domingo. */
 export function seriesObjetivo(C, SESIONES, TODAS) {
   if (!C.volumenObj.length) return null;
-  const seriesSemana = (ref) => {
-    const k = claveSemana(ref), m = new Map();
-    for (const x of TODAS) {
-      if (!x.dia || claveSemana(x.dia) !== k) continue;
-      const g = m.get(canon(x.grupo)) || { grupo: x.grupo, n: 0 };
-      g.n += 1;
-      m.set(canon(x.grupo), g);
-    }
-    return m;
-  };
-  const deloadEn = (ref, grupo) => {
-    const lunes = lunesDe(ref);
-    for (let i = 0; i < 7; i++) for (const b of C.bloquesActivos(masDias(lunes, i))) if (b.esDeload && C.protege(b, canon(grupo))) return b;
-    return null;
-  };
   const refAnt = masDias(C.hoy, -7);
-  const sAct = seriesSemana(C.hoy), sAnt = seriesSemana(refAnt);
+  const sAct = seriesPorGrupo(TODAS, C.hoy), sAnt = seriesPorGrupo(TODAS, refAnt);
   const nDe = (m, g) => (m.get(canon(g)) || { n: 0 }).n;
   const prevista = new Map(), diasPrevistos = [], sinPlantilla = [];
   if (C.horario.size) {
@@ -133,18 +143,18 @@ export function seriesObjetivo(C, SESIONES, TODAS) {
   }
   const prevDe = (g) => prevista.get(canon(g)) || 0;
   // Semana cerrada: sólo hechas. Semana en curso: hechas + previstas al cierre.
-  const estadoAnt = (n, o) => (n < o.min ? (deloadEn(refAnt, o.grupo) ? { estado: "deload" } : { estado: "debajo", faltan: o.min - n })
+  const estadoAnt = (n, o) => (n < o.min ? (descargaEn(C, refAnt, o.grupo) ? { estado: "deload" } : { estado: "debajo", faltan: o.min - n })
     : n > o.max ? { estado: "encima" } : { estado: "enRango" });
   const estadoCierre = (hechas, prev, o) => {
     const total = hechas + prev;
-    if (total < o.min) return deloadEn(C.hoy, o.grupo) ? { estado: "deload" } : { estado: "noLlega", faltan: o.min - total };
+    if (total < o.min) return descargaEn(C, C.hoy, o.grupo) ? { estado: "deload" } : { estado: "noLlega", faltan: o.min - total };
     if (total > o.max) return { estado: "encima" };
     return { estado: prev ? "llegara" : "enRango" };
   };
   const lista = C.volumenObj.map((o) => {
     const hechas = nDe(sAct, o.grupo), previstas = prevDe(o.grupo), anterior = nDe(sAnt, o.grupo);
     return { grupo: o.grupo, min: o.min, max: o.max, hechas, previstas, anterior,
-      cierre: estadoCierre(hechas, previstas, o), ant: estadoAnt(anterior, o), deloadHoy: !!deloadEn(C.hoy, o.grupo) };
+      cierre: estadoCierre(hechas, previstas, o), ant: estadoAnt(anterior, o), deloadHoy: !!descargaEn(C, C.hoy, o.grupo) };
   });
   const total = (o) => o.hechas + o.previstas;
   const conObj = new Set(C.volumenObj.map((o) => canon(o.grupo)));

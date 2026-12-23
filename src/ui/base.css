@@ -32,32 +32,19 @@ h1, h2, h3, p { margin: 0; font: inherit; }
 input:focus-visible, textarea:focus-visible, select:focus-visible, .celda:focus-visible { outline-offset: -2px; }
 
 .num { font-variant-numeric: tabular-nums; }
-.t-large    { font-size: var(--f-large);    line-height: 1.206; font-weight: 700; letter-spacing: .011em; }
-.t-title1   { font-size: var(--f-title1);   line-height: 1.214; font-weight: 700; letter-spacing: .013em; }
-.t-title2   { font-size: var(--f-title2);   line-height: 1.273; font-weight: 700; letter-spacing: -.012em; }
-.t-title3   { font-size: var(--f-title3);   line-height: 1.25;  font-weight: 600; letter-spacing: -.022em; }
-.t-headline { font-size: var(--f-headline); line-height: 1.294; font-weight: 600; letter-spacing: -.024em; }
-.t-body     { font-size: var(--f-body);     line-height: 1.294; }
-.t-callout  { font-size: var(--f-callout);  line-height: 1.313; letter-spacing: -.02em; }
-.t-subhead  { font-size: var(--f-subhead);  line-height: 1.333; letter-spacing: -.015em; }
-.t-footnote { font-size: var(--f-footnote); line-height: 1.385; letter-spacing: -.005em; }
-.t-caption1 { font-size: var(--f-caption1); line-height: 1.333; letter-spacing: 0; }
-.t-caption2 { font-size: var(--f-caption2); line-height: 1.182; letter-spacing: .006em; font-weight: 500; }
 .c-2 { color: var(--label-2); }
 .c-3 { color: var(--label-icono); }   /* iconos y marcas (3:1); el texto secundario es .c-2 */
 .c-accent { color: var(--accent-ink); }
 .c-ok { color: var(--ok-ink); } .c-warn { color: var(--warn-ink); } .c-bad { color: var(--bad-ink); }
-.visualmente-oculto { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* ── estructura ── */
 #app { position: fixed; inset: 0; overflow: hidden; }
 .pestana { position: absolute; inset: 0; display: none; }
 .pestana.activa { display: block; }
 .pantalla { position: absolute; inset: 0; background: var(--bg-grouped); overflow: hidden; contain: layout paint; }
-.pantalla.plana { background: var(--bg); }
 .pantalla > .scroll {
   position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch;
-  padding: calc(var(--safe-t) + var(--nav-h)) var(--safe-r) calc(var(--tab-h) + var(--safe-b) + 32px) var(--safe-l);
+  padding: calc(var(--safe-t) + var(--nav-h)) var(--safe-r) calc(var(--tab-h) + var(--safe-b) + 10px) var(--safe-l);
   overscroll-behavior-y: contain;
 }
 body.sin-tabbar .pantalla > .scroll { padding-bottom: calc(var(--safe-b) + 32px); }
@@ -79,50 +66,62 @@ body.sin-tabbar .pantalla > .scroll { padding-bottom: calc(var(--safe-b) + 32px)
 }
 .barra-nav .titulo {
   grid-column: 2; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center;
-  font-size: min(var(--f-headline), 20px); font-weight: 600; opacity: 1; transition: opacity var(--dur-1) linear;
+  font-size: min(var(--f-body), 20px); font-weight: 600; opacity: 1; transition: opacity var(--dur-1) linear;
 }
 .pantalla.titulo-grande:not(.colapsada) > .barra-nav .titulo { opacity: 0; }
 .barra-nav .izq { grid-column: 1; justify-self: stretch; display: flex; min-width: 0; }
 .barra-nav .der { grid-column: 3; justify-self: end; display: flex; gap: 4px; align-items: center; }
 .btn-atras {
   display: flex; align-items: center; min-height: var(--tap); min-width: var(--tap); padding: 0 8px 0 0; margin-left: -2px;
-  color: var(--accent-ink); font-size: var(--f-body); max-width: 100%;
+  color: var(--label-2); font-size: var(--f-body); max-width: 100%;
 }
 .btn-atras svg { width: 24px; height: 24px; flex: none; stroke-width: 2.4; margin-right: 1px; }
 .btn-barra { min-height: var(--tap); min-width: var(--tap); padding: 0 8px; color: var(--accent-ink); font-size: var(--f-body); display: flex; align-items: center; justify-content: center; }
 .btn-barra.fuerte { font-weight: 600; }
+.barra-nav .btn-barra:not(.fuerte) { color: var(--label-2); }
 /* Como en iOS, las barras y cabeceras no crecen sin límite con el texto grande (sí el contenido) */
-.barra-nav .btn-barra, .hoja-cab .btn-barra, .modal-cab .btn-barra { font-size: min(var(--f-body), 20px); }
+.barra-nav .btn-barra, .hoja-cab .btn-barra { font-size: min(var(--f-body), 20px); }
 .btn-barra svg { width: 24px; height: 24px; }
 .btn-barra:disabled { color: var(--label-3); }
 
-.cab-grande { padding: 0 calc(var(--gutter) + 0px); margin: 0 0 10px; }
-.cab-grande .sobre { color: var(--label-2); font-size: var(--f-footnote); line-height: 1.385; font-weight: 600; margin-bottom: 1px; }
-.cab-grande h1 { font-size: var(--f-large); line-height: 1.206; font-weight: 700; letter-spacing: .011em; overflow-wrap: anywhere; }
-.cab-grande .bajo { margin-top: 6px; }
+.cab-grande { max-width: 560px; margin: 0 auto 10px; padding: 0 var(--gutter); }
+.cab-grande h1 { font-size: var(--f-large); line-height: 1.206; font-weight: 750; letter-spacing: -.019em; overflow-wrap: anywhere; }
 
-/* ── tab bar ── */
+/* ── pestañas: barra flotante con la píldora que las sigue (src/ui/deslizar.js y src/ui/cristal.js) ──
+   La píldora (.pildora-tab) va en --pill-x / --pill-w (px). Con data-arrastre sigue al dedo y crece como una burbuja; con
+   data-siguiendo acompaña sin retraso al deslizar la pantalla. */
+/* lo que pasa por debajo de la barra se apaga antes de llegar a ella */
+#app::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--tab-h) + var(--safe-b) + 6px); background: linear-gradient(transparent, var(--bg-grouped) 72%); pointer-events: none; }
+body.sin-tabbar #app::after { display: none; }
 .tabbar {
-  position: fixed; left: max(16px, var(--safe-l)); right: max(16px, var(--safe-r)); bottom: max(10px, calc(var(--safe-b) - 12px)); z-index: 20;
-  height: 60px; padding: 4.5px; display: grid; grid-template-columns: repeat(4, 1fr); border-radius: 30px;
-  background: var(--bar-bg); -webkit-backdrop-filter: saturate(180%) blur(22px); backdrop-filter: saturate(180%) blur(22px);
-  box-shadow: var(--borde-card), 0 14px 36px rgba(0, 0, 0, .28);
-  transition: transform var(--t-fast) var(--spring);
+  position: fixed; left: 0; right: 0; bottom: max(10px, calc(var(--safe-b) - 13px)); z-index: 20;
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 300px; height: 60px; margin: 0 auto; padding: 4px; border-radius: 30px; touch-action: none; -webkit-user-select: none; user-select: none;
+  background: radial-gradient(circle at calc(var(--glass-px, 50) * 1%) calc(var(--glass-py, 50) * 1%), rgb(255 255 255 / calc(var(--glass-glow-a) * var(--glass-glow))), transparent 60%), var(--barra);
+  -webkit-backdrop-filter: blur(24px) saturate(1.7); backdrop-filter: blur(24px) saturate(1.7); box-shadow: var(--sombra-panel);
+  transition: transform var(--t-fast) var(--spring), scale .4s var(--spring), --glass-glow-a .45s ease-out;
 }
+.tabbar[data-glass-touch] { --glass-glow-a: 1; scale: 1.02 1.05; transition: transform var(--t-fast) var(--spring), scale .4s var(--spring), --glass-glow-a .12s ease-out; }
 body.sin-tabbar .tabbar { transform: translateY(calc(100% + 48px)); }
-.tabbar button {
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2.5px;
-  border-radius: 25px; color: var(--tab-off); position: relative; min-height: 0;
-}
-.tabbar button svg { width: 26px; height: 24px; }
+.tabbar button { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; border-radius: 26px; color: var(--tab-off); }
+.tabbar button svg { width: 24px; height: 24px; }
 .tabbar button .contorno { display: contents; }
 .tabbar button .relleno { display: none; }
-.tabbar button[aria-selected="true"] { color: var(--accent-ink); background: color-mix(in srgb, var(--accent) 16%, transparent); }
-.tabbar button[aria-selected="true"] .contorno { display: none; }
-.tabbar button[aria-selected="true"] .relleno { display: contents; }
-.tabbar span { font-size: 11px; line-height: 12px; font-weight: 600; letter-spacing: .01em; }
-@supports (font: -apple-system-body) { .tabbar span { font-size: 11px; } }
-.tabbar .punto { position: absolute; top: 7px; left: calc(50% + 9px); width: 9px; height: 9px; border-radius: 50%; background: var(--bad); box-shadow: 0 0 0 2px var(--cell); }
+.tabbar button[aria-selected="true"], .tabbar button.previo { color: var(--label); }
+.tabbar button[aria-selected="true"] .contorno, .tabbar button.previo .contorno { display: none; }
+.tabbar button[aria-selected="true"] .relleno, .tabbar button.previo .relleno { display: contents; }
+.tabbar span { font-size: min(var(--f-footnote), 13px); line-height: 15px; font-weight: 600; letter-spacing: -.008em; }
+.tabbar[data-arrastre] button[aria-selected="true"]:not(.previo) { color: var(--tab-off); }
+.tabbar[data-arrastre] button[aria-selected="true"]:not(.previo) .contorno { display: contents; }
+.tabbar[data-arrastre] button[aria-selected="true"]:not(.previo) .relleno { display: none; }
+.pildora-tab {
+  position: absolute; top: 4px; bottom: 4px; left: 0; border-radius: 26px; pointer-events: none; background: var(--pildora); opacity: 0;
+  width: calc(var(--pill-w, 0) * 1px); translate: calc(var(--pill-x, 0) * 1px) 0;   /* translate, no transform: el scale de la burbuja no debe multiplicar el desplazamiento */
+  transition: translate var(--dur-2) var(--spring), width var(--dur-2) var(--spring), scale .3s var(--spring), opacity var(--dur-1);
+}
+.tabbar[data-pill="on"] .pildora-tab { opacity: 1; }
+.tabbar[data-siguiendo] .pildora-tab, .tabbar[data-arrastre] .pildora-tab { transition: scale .3s var(--spring), opacity var(--dur-1); }
+.tabbar[data-arrastre] .pildora-tab { scale: 1.08 1.1; }
+@media (prefers-reduced-motion: reduce) { .tabbar[data-glass-touch], .tabbar[data-arrastre] .pildora-tab { scale: none; } }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: var(--dur-1) !important; animation-duration: var(--dur-1) !important; }
@@ -132,48 +131,3 @@ body.sin-tabbar .tabbar { transform: translateY(calc(100% + 48px)); }
 .pestana.deslizando { display: block; will-change: transform; }
 .pantalla { touch-action: pan-y; }
 .pestana.fuera { display: none !important; }
-.tabbar { touch-action: none; }
-.tabbar[data-arrastre] button[aria-selected="true"]:not(.previo) { color: var(--tab-off); background: transparent; }
-.tabbar[data-arrastre] button[aria-selected="true"]:not(.previo) .contorno { display: contents; }
-.tabbar[data-arrastre] button[aria-selected="true"]:not(.previo) .relleno { display: none; }
-.tabbar button.previo { color: var(--accent-ink); background: color-mix(in srgb, var(--accent) 16%, transparent); }
-.tabbar button.previo .contorno { display: none; }
-.tabbar button.previo .relleno { display: contents; }
-
-/* ── tab bar de cristal líquido con píldora deslizante (como el Dashboard; src/ui/deslizar.js y src/ui/cristal.js) ──
-   La píldora (.pildora-tab) va en --pill-x / --pill-w (px). Con data-arrastre sigue al dedo, crece como una burbuja y se
-   vuelve una lente transparente; con data-siguiendo acompaña sin retraso al deslizar la pantalla. */
-.tabbar {
-  background:
-    radial-gradient(circle at calc(var(--glass-px, 50) * 1%) calc(var(--glass-py, 50) * 1%), rgb(255 255 255 / calc(var(--glass-glow-a) * var(--glass-glow))), transparent 60%),
-    linear-gradient(to bottom, var(--glass-sheen), transparent 55%),
-    var(--glass-fill);
-  -webkit-backdrop-filter: var(--glass-filter); backdrop-filter: var(--glass-filter);
-  box-shadow: var(--glass-specular), var(--glass-shadow);
-  -webkit-user-select: none; user-select: none;
-  transition: transform var(--t-fast) var(--spring), scale .4s var(--spring), --glass-glow-a .45s ease-out;
-}
-.tabbar[data-glass-touch] { --glass-glow-a: 1; scale: 1.02 1.05; transition: transform var(--t-fast) var(--spring), scale .4s var(--spring), --glass-glow-a .12s ease-out; }
-.pildora-tab {
-  position: absolute; top: 4.5px; bottom: 4.5px; left: 0; z-index: 0; border-radius: 25px; pointer-events: none;
-  width: calc(var(--pill-w, 0) * 1px); translate: calc(var(--pill-x, 0) * 1px) 0;   /* translate, no transform: el scale de la burbuja no debe multiplicar el desplazamiento */
-  background: color-mix(in srgb, var(--accent) 16%, transparent);
-  opacity: 0; transition: translate var(--dur-2) var(--spring), width var(--dur-2) var(--spring), scale .3s var(--spring), opacity var(--dur-1);
-}
-.tabbar[data-pill="on"] .pildora-tab { opacity: 1; }
-.tabbar[data-pill="on"] button { z-index: 1; }
-.tabbar[data-pill="on"] button[aria-selected="true"], .tabbar[data-pill="on"] button.previo { background: transparent; }
-.tabbar[data-siguiendo] .pildora-tab { transition: scale .3s var(--spring), opacity var(--dur-1); }
-.tabbar[data-arrastre] .pildora-tab {
-  scale: 1.1 1.14; transition: scale .3s var(--spring), opacity var(--dur-1);
-  background: linear-gradient(to bottom, rgba(255, 255, 255, .22), transparent 60%), color-mix(in srgb, var(--accent) 14%, transparent);
-  box-shadow: var(--glass-specular), 0 6px 18px rgba(0, 0, 0, .14);
-  -webkit-backdrop-filter: saturate(200%) brightness(1.08); backdrop-filter: saturate(200%) brightness(1.08);
-}
-@media (prefers-reduced-motion: reduce) { .tabbar[data-glass-touch], .tabbar[data-arrastre] .pildora-tab { scale: none; } }
-@media (prefers-reduced-transparency: reduce) {
-  .tabbar { background: var(--bar-bg); }
-  .tabbar[data-arrastre] .pildora-tab { background: color-mix(in srgb, var(--accent) 16%, var(--bar-bg)); -webkit-backdrop-filter: none; backdrop-filter: none; }
-}
-/* píldora en reposo: cristal teñido del acento */
-.tabbar:not([data-arrastre]) .pildora-tab { background: var(--glass-pill); box-shadow: var(--glass-pill-shadow); }

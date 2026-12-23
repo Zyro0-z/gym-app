@@ -3,7 +3,7 @@ import { h, poner } from "../ui/dom.js";
 import { seccion, lista, celda, segmentado, interruptor } from "../ui/controles.js";
 import { icono } from "../ui/iconos.js";
 import { plural, fmt } from "../core/formato.js";
-import { canon } from "../core/nombres.js";
+import { esDescanso } from "../core/contexto.js";
 import { temaEfectivo, paletaDe, ACENTOS_CALC, COLOR_PERSONAL, ESCALAS_MAPA, NOMBRES_ESCALA } from "../ui/tema.js";
 
 export const VERSION = "3.0";
@@ -11,15 +11,14 @@ export const VERSION = "3.0";
 export function vistaAjustes(_p, app) {
   const { store } = app;
   return {
-    titulo: "Ajustes", sobre: "Configuración",
-    cabDerecha: () => h("span", { class: "pie-mini" }, "v" + VERSION + " PWA"),
+    titulo: "Ajustes",
     render(c) {
       const est = store.estado;
       let problemas = 0;
       try { problemas = store.analisis().calidad.problemas; } catch (e) {}
       const ap = est.ajustes.apariencia || {}, TNOM = { auto: "Automático", claro: "Claro", niebla: "Niebla", oscuro: "Oscuro" }, ANOM = Object.fromEntries(ACENTOS);
       let diasEnt = 0;
-      try { const H = store.analisis().C.horario; diasEnt = [1, 2, 3, 4, 5, 6, 7].filter((d) => { const r = H.get(d); return r && canon(r) !== "descanso"; }).length; } catch (e) {}
+      try { const H = store.analisis().C.horario; diasEnt = [1, 2, 3, 4, 5, 6, 7].filter((d) => { const r = H.get(d); return r && !esDescanso(r); }).length; } catch (e) {}
       const pes = est.pesajes.length ? est.pesajes.slice().sort((a, b) => (a.fecha < b.fecha ? 1 : -1))[0] : null;
       const descanso = est.ajustes.entreno && est.ajustes.entreno.descanso;
       const grupo = (titulo, ...celdas) => seccion({ cab: titulo }, lista(celdas, { iconos: true }));
@@ -59,6 +58,8 @@ const COLOR_ACENTO = {
   dark: { azul: "#0A84FF", indigo: "#5E5CE6", morado: "#BF5AF2", rosa: "#FF375F", rojo: "#FF453A", naranja: "#FF9F0A", verde: "#30D158", grafito: "#98989D" },
 };
 
+vistaAjustes.pestana = "hoy";
+
 export function vistaApariencia(_p, app) {
   const { store } = app;
   const guardar = (f) => store.guardarAjustes((a) => f(a.apariencia), { analitico: false });
@@ -90,7 +91,7 @@ export function vistaApariencia(_p, app) {
     },
   };
 }
-vistaApariencia.pestana = "ajustes";
+vistaApariencia.pestana = "hoy";
 
 /** Círculo que abre el selector de color del sistema; guarda al soltar (evento `change`, no en cada arrastre). */
 function selectorColor(nombre, valor, activo, alElegir, clase) {

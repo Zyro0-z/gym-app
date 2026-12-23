@@ -3,7 +3,7 @@ import { h, poner } from "../../ui/dom.js";
 import { icono } from "../../ui/iconos.js";
 import { seccion, lista, celda, vacio, interruptor, stepper, pedirTexto } from "../../ui/controles.js";
 import { colorGrupo } from "../../ui/tema.js";
-import { fmt, plural } from "../../core/formato.js";
+import { plural } from "../../core/formato.js";
 import { canon, sinTildes } from "../../core/nombres.js";
 import { capital, reloj } from "../../ui/textos.js";
 import { elegirEjercicio, nuevoEjercicio } from "../selector.js";
@@ -28,7 +28,7 @@ export function vistaEjercicios(_p, app) {
     const por = new Map();
     for (const x of vis) { const g = x.grupo || "Sin grupo"; if (!por.has(g)) por.set(g, []); por.get(g).push(x); }
     const orden = [...grupos.map((g) => g.nombre).filter((g) => por.has(g)), ...[...por.keys()].filter((g) => g !== "Sin grupo" && !grupos.some((x) => x.nombre === g)), ...(por.has("Sin grupo") ? ["Sin grupo"] : [])];
-    poner(resultados, vis.length ? orden.map((g) => seccion({ cab: g }, lista(por.get(g).sort((a, b) => a.nombre.localeCompare(b.nombre, "es")).map((x) => celda({
+    poner(resultados, vis.length ? orden.map((g) => seccion({ cab: capital(g) }, lista(por.get(g).sort((a, b) => a.nombre.localeCompare(b.nombre, "es")).map((x) => celda({
       punto: x.grupo ? colorGrupo(grupos, x.grupo) : "var(--fill)", titulo: x.nombre,
       sub: [x.rangoReps ? x.rangoReps.min + "–" + x.rangoReps.max + " reps" : null, x.unilateral ? "por lado" : null, x.tipoMaterial].filter(Boolean).join(" · ") || null,
       chevron: true, alPulsar: () => app.nav.ir("ejercicioCat/" + encodeURIComponent(x.id)) })))))
@@ -59,7 +59,7 @@ export function vistaEjercicios(_p, app) {
     },
   };
 }
-vistaEjercicios.pestana = "ajustes";
+vistaEjercicios.pestana = "hoy";
 
 const INCREMENTOS = [1, 1.25, 2, 2.5, 5];
 
@@ -143,7 +143,7 @@ export function vistaEjercicioCat([id], app) {
     },
   };
 }
-vistaEjercicioCat.pestana = "ajustes";
+vistaEjercicioCat.pestana = "hoy";
 
 const musculosTxt = (e) => {
   const m = e.musculos;

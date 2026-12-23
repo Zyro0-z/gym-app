@@ -46,4 +46,4 @@ export function vistaEntrenamiento(_p, app) {
     },
   };
 }
-vistaEntrenamiento.pestana = "ajustes";
+vistaEntrenamiento.pestana = "hoy";
