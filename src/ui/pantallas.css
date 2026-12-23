@@ -96,7 +96,7 @@
 .fila-ej, .fila-mas, .fila-dato { display: grid; align-items: center; width: 100%; border-top: 1px solid var(--linea); text-align: left; }
 .fila-ej { grid-template-columns: minmax(0, 1fr) 76px minmax(62px, max-content); gap: 8px; min-height: 56px; padding: 6px 0; --serie: var(--label-2); }
 .fila-ej.sube { --serie: var(--ok-ink); } .fila-ej.baja { --serie: var(--warn-ink); }
-.fila-ej .n { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; line-height: 1.2; font-weight: 500; }
+.fila-ej .n { line-height: 1.2; font-weight: 500; overflow-wrap: anywhere; }
 .fila-ej .v { color: var(--serie); font-weight: 700; text-align: right; white-space: nowrap; }
 .fila-mas { grid-template-columns: minmax(0, 1fr) auto auto; gap: 10px; min-height: 56px; color: var(--label-2); font-weight: 600; }
 .fila-dato { grid-template-columns: minmax(0, 1fr) auto; gap: 10px; min-height: 52px; background: var(--bg-grouped); font-weight: 500; }
