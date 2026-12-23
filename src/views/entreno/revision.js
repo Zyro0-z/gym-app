@@ -24,6 +24,7 @@ export function aSesion(d, { id, fecha, inicio, fin }) {
       const out = { peso: leerNumero(s.peso) || 0, reps: leerNumero(s.reps) || 0, tipo: s.tipo || "normal", hecha: true };
       if (s.segundos != null) out.segundos = s.segundos;
       if (esRpe(s.rpe)) out.rpe = s.rpe;
+      if (s.hora) out.hora = s.hora;
       return out;
     });
     const x = { ejercicioId: e.ejercicioId, nombre: e.nombre || nombreDe(e.ejercicioId), tipo: e.tipo || "peso", series };

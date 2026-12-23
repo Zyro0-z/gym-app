@@ -1,7 +1,7 @@
-// Sesiones: qué series cuentan, volumen, 1RM estimado y fiabilidad de la duración.
+// Sesiones: qué series cuentan, volumen, 1RM estimado, descanso real y fiabilidad de la duración.
 import { canon } from "./nombres.js";
 import { implementosDe } from "./musculos.js";
-import { minutosDelDia } from "./fechas.js";
+import { minutosDelDia, segundosDelDia } from "./fechas.js";
 import { fmt, leerNumero } from "./formato.js";
 import { MAX_DURACION_MIN, MAX_MIN_POR_SERIE, TOLERANCIA_MIN, REPS_UMBRAL_FIABILIDAD_1RM } from "./constantes.js";
 
@@ -95,6 +95,42 @@ export function volumenBorrador(d, catalogo, pesajes = [], fecha = null) {
 const OLVIDO_MS = 10 * 60000;
 /** Fin por defecto de un entreno: ahora o, si hace más de 10 min de la última serie (se te olvidó terminar), la hora de esa serie. */
 export const finPorDefecto = (ultima, ahora) => (ultima && ahora - ultima > OLVIDO_MS ? ultima : ahora);
+
+const SEG_POR_REP = 3, DESCANSO_MIN = 10, DESCANSO_MAX = OLVIDO_MS / 1000, DIA_S = 86400;
+/**
+ * Descanso real de una sesión, en segundos: de marcar una serie a marcar la siguiente, menos lo que dura esta (sus segundos o
+ * unos 3 por repetición, el doble si se hace un lado y luego el otro). Pasar de un ejercicio a otro va aparte (`entre`).
+ * De varias series marcadas seguidas solo es real la hora de la última, y más de 10 minutos ya no es descanso.
+ * @returns {{ media:number|null, entre:number|null, ejercicios:{ media:number|null, tras:(number|null)[] }[] }}
+ *   tras[j]: lo que descansaste entre la serie j y la siguiente · null donde no se sabe
+ */
+export function descansosDe(ses, catalogo) {
+  const marcas = ses.ejercicios.flatMap((e, i) => {
+    const lados = (catalogo.find((c) => c.id === e.ejercicioId) || {}).unilateral ? 2 : 1;
+    return e.series.map((st, j) => ({ i, j, t: segundosDelDia(st.hora), dura: Number(st.segundos) || Number(st.reps) * SEG_POR_REP * lados }));
+  }).filter((m) => m.t != null);
+  const ultima = Math.max(...marcas.map((m) => m.t));
+  for (const m of marcas) if (ultima - m.t > DIA_S / 2) m.t += DIA_S;   // la sesión cruzó la medianoche
+  marcas.sort((a, b) => a.t - b.t);
+  const huecos = [], tras = ses.ejercicios.map((e) => e.series.map(() => null));   // hueco: n descansos de `seg` s en el ejercicio i, o al pasar a otro (i null)
+  let a = -1;
+  marcas.forEach((m, b) => {
+    const sig = marcas[b + 1];
+    if (sig && sig.t - m.t < sig.dura + DESCANSO_MIN) return;   // no da tiempo a hacer la siguiente: se marcaron seguidas
+    if (a >= 0) {
+      const tramo = marcas.slice(a, b + 1), n = b - a, mismo = tramo.every((x) => x.i === m.i);
+      const seg = (m.t - tramo[0].t - tramo.slice(1).reduce((s, x) => s + x.dura, 0)) / n;
+      if (seg >= DESCANSO_MIN && seg <= DESCANSO_MAX && (mismo || n === 1)) {
+        huecos.push({ i: mismo ? m.i : null, seg, n });
+        if (mismo && m.j === tramo[0].j + 1) tras[m.i][m.j - 1] = seg;
+      }
+    }
+    a = b;
+  });
+  const media = (l) => (l.length ? l.reduce((s, x) => s + x.seg * x.n, 0) / l.reduce((s, x) => s + x.n, 0) : null);
+  return { media: media(huecos.filter((x) => x.i !== null)), entre: media(huecos.filter((x) => x.i === null)),
+    ejercicios: tras.map((l, i) => ({ media: media(huecos.filter((x) => x.i === i)), tras: l })) };
+}
 
 export function leerSesiones(C) {
   const orden = (C.modelo.sesiones || []).slice().sort((a, b) =>

@@ -73,7 +73,7 @@ src/
   core/               PURO
     fechas.js, formato.js, nombres.js, constantes.js
     contexto.js       contexto de cálculo: catálogo, grupos, objetivos, plantillas (con RPE objetivo), bloques, horario
-    sesiones.js       normaliza sesiones: series que cuentan, volumen, e1RM, duración fiable; alinearAnteriores
+    sesiones.js       normaliza sesiones: series que cuentan, volumen, e1RM, duración fiable, descanso real (descansosDe); alinearAnteriores
     estancamiento.js  semáforo (progresa solo por encima del ruido), días sin PR descontando bloques, tendencia
     objetivo.js       rutina que toca (rotación), vez anterior de la misma rutina, objetivo de cada serie y récords:
                       la única fuente para Hoy, el entreno, el resumen y la ficha

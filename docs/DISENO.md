@@ -86,10 +86,10 @@ solo a lo siguiente. Cada serie viene con su objetivo (`core/objetivo.js`): una 
 siguiente al llegar al tope del rango. Tocar una serie hecha deja corregirla y poner el RPE. Deslizarla la quita. El menú tiene
 cambiar, ordenar, historial, discos (solo con barra) y quitar; el rango se cambia tocándolo.
 
-**Terminar** guarda y enseña el resumen: músculos, récords, totales y cada ejercicio frente a la vez anterior. El día, el inicio y
-el fin se cambian ahí. Si terminas más de 10 minutos después de la última serie, el fin es la hora de esa serie
-(`finPorDefecto`). Con series por hacer se puede volver atrás y seguir; si has cambiado ejercicios o series, ofrece
-actualizar la rutina.
+**Terminar** guarda y enseña el resumen: músculos, récords, totales y cada ejercicio frente a la vez anterior, con tu descanso
+medio debajo de la mejor serie. El día, el inicio y el fin se cambian ahí. Si terminas más de 10 minutos después de la última
+serie, el fin es la hora de esa serie (`finPorDefecto`). Con series por hacer se puede volver atrás y seguir; si has cambiado
+ejercicios o series, ofrece actualizar la rutina.
 
 **Progreso.** Tres apartados que se eligen arriba, en una cápsula como la de las pestañas y siempre a mano, y que caben casi enteros sin bajar: ejercicios
 que suben y bajan en los últimos 30 días, series por grupo de la última semana cerrada sobre el mapa y su objetivo, y el peso.
@@ -98,8 +98,8 @@ Se recuerda el último. En una sola página había que bajar demasiado (Sergio, 
 **Ficha del ejercicio.** 1RM a lo grande con lo ganado en el periodo, curva, próxima vez, sesiones, récords por repeticiones y
 músculos.
 
-**Historial.** El mes con el color de cada rutina y la lista de sesiones. La sesión enseña cada serie y lo que cambia frente a la
-vez anterior.
+**Historial.** El mes con el color de cada rutina y la lista de sesiones. La sesión enseña cada serie, lo que cambia frente a la
+vez anterior y, entre cada dos, lo que descansaste.
 
 ### Lo que se quitó en el rediseño
 

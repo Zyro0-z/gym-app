@@ -29,13 +29,15 @@ const A = (m) => analizar(m, HOY);
 test("CSV: BOM, «;», coma decimal y comillas", () => {
   const m = modelo((w) => ({ kg: 82.5, rpe: 8.5 }));
   m.sesiones[0].nota = 'Bien; "fuerte"';
+  m.sesiones[0].ejercicios[0].series[1].hora = "18:07:42";
   const t = csvSeries(m.sesiones, CAT, m.ajustes);
   assert.ok(t.startsWith("﻿fecha;hora;rutina;ejercicio;grupo;"));
   const l = t.split("\r\n");
   assert.equal(l.length, 1 + 20 * 4 + 1);
   const c = l[1].split(";");
   assert.equal(c[8], "82,5"); assert.equal(c[11], "8,5"); assert.equal(c[12], "104,5");
-  assert.ok(l[1].endsWith('"Bien; ""fuerte"""'));
+  assert.ok(l[1].endsWith('"Bien; ""fuerte""";'), "nota de la sesión y hora de la serie, que aquí falta");
+  assert.ok(l[0].endsWith(";hora_serie") && l[2].endsWith(";18:07:42"));
   assert.ok(!t.includes("NaN") && !t.includes("undefined"));
   assert.equal(csvPesajes([{ fecha: "2026-11-02", kg: 78.4 }, { fecha: "2026-11-01", kg: 79 }]), "﻿fecha;peso_kg\r\n2026-11-01;79\r\n2026-11-02;78,4\r\n");
   assert.equal(aCsv(["a"], [[1.5]], { separador: ",", decimal: "." }), "﻿a\r\n1.5\r\n");

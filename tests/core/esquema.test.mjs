@@ -12,6 +12,9 @@ const buena = () => JSON.parse(JSON.stringify(crearCopia(JSON.parse(readFileSync
 
 test("copia válida: la sintética exportada", () => {
   assert.deepEqual(validarCopia(buena()), []);
+  const o = buena();
+  Object.assign(o.sesiones[0].ejercicios[0].series[0], { hora: "00:07:42" });
+  assert.deepEqual(validarCopia(o), [], "con la hora de una serie");
 });
 
 const CASOS = [
@@ -35,6 +38,8 @@ const CASOS = [
   ["tipo de serie desconocido", (o) => { o.sesiones[0].ejercicios[0].series[0].tipo = "superserie"; }, /tipo de serie desconocido/],
   ["RPE fuera de rango", (o) => { o.sesiones[0].ejercicios[0].series[0].rpe = 11; }, /RPE fuera de rango/],
   ["RPE con paso raro", (o) => { o.sesiones[0].ejercicios[0].series[0].rpe = 8.3; }, /RPE fuera de rango/],
+  ["hora de una serie sin segundos", (o) => { o.sesiones[0].ejercicios[0].series[0].hora = "18:07"; }, /serie 1: hora no válida/],
+  ["hora de una serie imposible", (o) => { o.sesiones[0].ejercicios[0].series[0].hora = "24:00:00"; }, /serie 1: hora no válida/],
   ["ejercicio repetido en el catálogo", (o) => { o.catalogo[1].id = o.catalogo[0].id; }, /repetido en el catálogo/],
   ["rutina sin nombre", (o) => { o.rutinas[0].nombre = ""; }, /incompleta/],
   ["rutina repetida", (o) => { o.rutinas[1].id = o.rutinas[0].id; }, /repetida/],

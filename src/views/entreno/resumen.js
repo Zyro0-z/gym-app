@@ -5,9 +5,9 @@ import { record } from "../../ui/haptica.js";
 import { atraparFoco, contarCapa } from "../../ui/capas.js";
 import { portada } from "../../ui/portada.js";
 import { compartirTarjeta } from "../../ui/tarjeta.js";
-import { kgTotal, pctTxt, serieTxt } from "../../ui/textos.js";
+import { descansoTxt, kgTotal, pctTxt, serieTxt } from "../../ui/textos.js";
 import { plural } from "../../core/formato.js";
-import { totalesSesion, cuentaSerie } from "../../core/sesiones.js";
+import { totalesSesion, cuentaSerie, descansosDe } from "../../core/sesiones.js";
 import { compararSesion } from "../../core/objetivo.js";
 import { seriesPorMusculo } from "../../core/musculos.js";
 import { datosTarjeta } from "../../core/tarjeta.js";
@@ -27,6 +27,7 @@ export function mostrarResumen(ses0, { seguir = null, cambio = null } = {}) {
   const { store } = E.app, est = store.estado;
   let ses = ses0, cerrada = false;
   const comparada = compararSesion(ses, est), records = comparada.filter((x) => x.record), { series, volumen } = totalesSesion(ses, est.catalogo, est.pesajes);
+  const descansos = descansosDe(ses, est.catalogo).ejercicios.map((x) => x.media);
   const nombre = ses.rutina || "Entrenamiento", kilos = volumen > 0 ? kgTotal(volumen) : null, nSeries = plural(series, "serie", "series");
 
   const el = h("div", { class: "modal-completo fin", role: "dialog", "aria-modal": "true", "aria-label": "Resumen de " + nombre });
@@ -41,9 +42,10 @@ export function mostrarResumen(ses0, { seguir = null, cambio = null } = {}) {
   }
 
   const horas = pildoraHoras(() => ses, async (x) => { await store.guardarSesion(x); ses = x; });
-  const filas = comparada.map(({ e, modo, mejor, pct, record: esRecord }) => h("li", { class: "fila-fin" },
+  const filas = comparada.map(({ e, modo, mejor, pct, record: esRecord }, i) => h("li", { class: "fila-fin" },
     h("span", { class: "n" }, h("span", null, e.nombre), esRecord ? h("span", { class: "c-ok", role: "img", "aria-label": "Récord" }, icono("trofeo", { tam: 16, grosor: 2 })) : null),
-    h("span", { class: "v num" }, mejor ? serieTxt(mejor, e, modo) : plural(e.series.length, "serie", "series")),
+    h("span", { class: "v num" }, mejor ? serieTxt(mejor, e, modo) : plural(e.series.length, "serie", "series"),
+      descansos[i] ? h("small", null, h("span", { role: "img", "aria-label": "Descanso" }, icono("cronometro", { tam: 14, grosor: 2 })), descansoTxt(descansos[i])) : null),
     h("span", { class: ["d num", pct > 0 && "sube"] }, pct == null ? "" : pctTxt(pct))));
 
   const filaRutina = cambio ? h("div", { class: "fila-rutina" }, h("span", null, cambio.textos.join(" · ")), h("button", { class: "btn peq suave", onClick: async (ev) => {
