@@ -7,7 +7,7 @@ import { record } from "../../ui/haptica.js";
 import { guardarYa, pintarTodo } from "./pantalla.js";
 import { empezarDescanso } from "./descanso.js";
 import { abrirTeclado } from "./panel.js";
-import { E, aTexto, deCatalogo, hhmm } from "./estado.js";
+import { E, aTexto, deCatalogo, hhmm, hhmmss } from "./estado.js";
 
 const REPS_SIN_RANGO = 10;
 
@@ -96,6 +96,7 @@ export function marcar() {
   if (!soloReps) heredar(e, j);
   if (viva) {
     M.d.ultima = Date.now();
+    s.hora = hhmmss(M.d.ultima);   // de aquí sale el descanso real (descansosDe)
     if (s.tipo !== "calentamiento" && !esRpe(s.rpe) && esRpe(e.rpeObjetivo)) s.rpe = e.rpeObjetivo;   // marcarla da por bueno el RPE de la rutina
     if (esRecord(e, s)) { record(); E.app.toast("Récord · " + kgCorto(leerNumero(s.peso)) + " kg × " + s.reps, { icono: "trofeo" }); }
     empezarDescanso(descansoDe(e));
@@ -109,7 +110,7 @@ export function marcar() {
 export function desmarcar() {
   const a = serieActual();
   if (!a || !a.s.hecha) return;
-  a.s.hecha = false; delete a.s.rpe; E.M.sel = null;
+  a.s.hecha = false; delete a.s.rpe; delete a.s.hora; E.M.sel = null;
   guardarYa(); pintarTodo();
 }
 

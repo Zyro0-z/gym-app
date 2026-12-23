@@ -14,6 +14,8 @@ export const aTexto = (n) => (n === null || n === undefined || n === "" ? "" : S
 
 export const hhmm = (ms) => { const d = new Date(ms); return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); };
 
+export const hhmmss = (ms) => hhmm(ms) + ":" + String(new Date(ms).getSeconds()).padStart(2, "0");
+
 export const fechaLocal = (ms) => { const d = new Date(ms); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
 
 export const vacia = () => ({ peso: "", reps: "", tipo: "normal", hecha: false });

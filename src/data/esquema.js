@@ -11,6 +11,7 @@ const esTexto = (v) => typeof v === "string" && v.trim() !== "";
 const esNum = (v) => typeof v === "number" && Number.isFinite(v);
 const opcional = (v) => v === undefined || v === null;
 const hora = (v) => opcional(v) || (typeof v === "string" && /^\d{1,2}:\d{2}$/.test(v) && +v.split(":")[0] < 24 && +v.split(":")[1] < 60);
+const horaExacta = (v) => typeof v === "string" && /^([01]\d|2[0-3])(:[0-5]\d){2}$/.test(v);
 export const rpeValido = (v) => esNum(v) && v >= 5 && v <= 10 && Number.isInteger(v * 2);
 
 /**
@@ -57,6 +58,7 @@ export function validarCopia(o, { version = 3, esquema = 4 } = {}) {
         if (!opcional(st.tipo) && !TIPOS_SERIE.includes(st.tipo)) return mal(qs + ": tipo de serie desconocido (" + JSON.stringify(st.tipo) + ")");
         if (!opcional(st.hecha) && typeof st.hecha !== "boolean") return mal(qs + ": «hecha» no es sí/no");
         if (!opcional(st.rpe) && !rpeValido(st.rpe)) return mal(qs + ": RPE fuera de rango (5 a 10, de 0,5 en 0,5)");
+        if (!opcional(st.hora) && !horaExacta(st.hora)) return mal(qs + ": hora no válida (" + JSON.stringify(st.hora) + ")");
         return false;
       });
     });

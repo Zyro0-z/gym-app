@@ -157,6 +157,8 @@
 .fila-fin .n { display: flex; align-items: center; gap: 6px; min-width: 0; font-weight: 500; }
 .fila-fin .n > :first-child { min-width: 0; line-height: 1.15; overflow-wrap: anywhere; }
 .fila-fin .v { font-weight: 600; }
+.fila-fin small { display: flex; align-items: center; justify-content: flex-end; gap: 3px; color: var(--label-2); font-size: var(--f-footnote); line-height: 1.385; }
+.fila-fin small svg { display: block; }
 .fila-fin .d { color: var(--label-2); font-weight: 700; text-align: right; }
 .fila-fin .d.sube { color: var(--ok-ink); }
 .fila-rutina { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-top: 1px solid var(--linea); color: var(--label-2); font-size: var(--f-footnote); }

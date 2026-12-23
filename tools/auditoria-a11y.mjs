@@ -24,7 +24,10 @@ const motor = args.find((a) => a === "chromium" || a === "webkit") || "chromium"
 const opt = (k) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : null; };
 const fotos = opt("--fotos"), solo = opt("--solo");
 if (fotos) mkdirSync(fotos, { recursive: true });
-const datos = JSON.stringify(crearCopia(JSON.parse(readFileSync(new URL("../tests/golden/modelo-sintetico.json", import.meta.url), "utf8")), "2026-11-15T12:00:00.000Z"));
+const modelo = JSON.parse(readFileSync(new URL("../tests/golden/modelo-sintetico.json", import.meta.url), "utf8"));
+// Con la hora de cada serie (una cada tres minutos), para que la sesión enseñe también los descansos
+for (const s of modelo.sesiones) { let min = 0; for (const e of s.ejercicios) for (const x of e.series) x.hora = "18:" + String(min += 3).padStart(2, "0") + ":00"; }
+const datos = JSON.stringify(crearCopia(modelo, "2026-11-15T12:00:00.000Z"));
 const PUERTO = 8791;
 const srv = await servir(PUERTO);
 const nav = { chromium, webkit }[motor];
@@ -55,7 +58,7 @@ function recorrido(ids) {
     ["entreno-teclado", async (g) => { await g.en.campo("Repeticiones").click(); await g.espera(500); }, { capa: ".modal-completo" }],
     ["entreno-corregir", async (g) => { await g.p.keyboard.press("Escape"); await g.en.fila(1).click(); await g.espera(500); }, { capa: ".modal-completo" }],
     ["entreno-menu", async (g) => { await g.en.pulsar(); await g.p.getByRole("button", { name: /^Opciones de / }).click(); await g.espera(500); }, { capa: ".menu" }],
-    ["resumen", async (g) => { await g.p.keyboard.press("Escape"); await g.espera(400); await g.en.terminar(); await g.espera(900); }, { capa: ".modal-completo.fin", rol: "dialog" }],
+    ["resumen", async (g) => { await g.p.keyboard.press("Escape"); await g.espera(400); await g.p.evaluate(() => { const n = Date.now.bind(Date); Date.now = () => n() + 180000; }); await g.en.pulsar(); await g.en.terminar(); await g.espera(900); }, { capa: ".modal-completo.fin", rol: "dialog" }],
   );
   return P;
 }
