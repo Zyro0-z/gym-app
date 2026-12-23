@@ -1,5 +1,5 @@
 // Hoy: qué toca entrenar (con lo que trabaja como portada), cómo va la semana y el peso. La portada y el botón salen de los
-// datos y se pintan al momento; lo que necesita el análisis (la semana, el ritmo del peso y la fatiga) se rellena al llegar.
+// datos; la semana, el ritmo del peso y la fatiga, del análisis (si falla, se ve el resto).
 import { h, poner } from "../ui/dom.js";
 import { icono } from "../ui/iconos.js";
 import { vacio, anillo, chip, avisoCompacto } from "../ui/controles.js";

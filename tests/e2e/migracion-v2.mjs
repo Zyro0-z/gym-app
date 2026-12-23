@@ -36,7 +36,7 @@ const leerBase = () => new Promise((ok) => { const r = indexedDB.open("gymapp");
   t.oncomplete = () => { db.close(); ok(out); }; }; });
 const porId = (l) => JSON.stringify([...l].sort((a, b) => (a.id < b.id ? -1 : 1)));
 
-const srv = await servir(PUERTO);
+const srv = await servir(PUERTO, { repo: true });
 for (const nombre of motores) for (const f of FIXTURES) {
   const dump = JSON.parse(readFileSync(fx(f), "utf8"));
   const nav = await { chromium, webkit }[nombre].launch();

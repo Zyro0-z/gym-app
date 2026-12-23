@@ -1,8 +1,8 @@
 # Gym
 
-App de registro de entrenamientos y análisis de progreso para iPhone. Es una PWA estática, sin build ni
-dependencias en tiempo de ejecución, publicada en GitHub Pages. Funciona sin conexión y los datos viven
-solo en el dispositivo (IndexedDB).
+App de registro de entrenamientos y análisis de progreso para iPhone. Es una PWA estática sin dependencias en
+tiempo de ejecución, publicada en GitHub Pages. Funciona sin conexión y los datos viven solo en el dispositivo
+(IndexedDB). En el repo se abre tal cual, sin build; al publicarla, el código y los estilos se juntan en tres ficheros.
 
 Instalar: en Safari, Compartir → Añadir a pantalla de inicio.
 
@@ -21,6 +21,8 @@ Instalar: en Safari, Compartir → Añadir a pantalla de inicio.
 `sw.js` precachea todos los ficheros de `FICHEROS` en una caché por versión y sirve siempre desde ella,
 sin mezclar versiones. `V` vale `"dev"` en el repo: CI la estampa con el commit y una huella del
 contenido. Todo fichero nuevo va en `FICHEROS` (un test sigue los imports desde `index.html` y lo comprueba).
+La copia publicada (`tools/publicar.mjs`) lleva su propia lista: la app, el Worker y los estilos van en un fichero
+cada uno, porque pedir un centenar era la mitad del arranque.
 
 ## Datos
 
@@ -89,7 +91,7 @@ nueva no los toca.
 
 ## Pruebas
 
-Solo hacen falta para desarrollar; la app no tiene build ni dependencias.
+Solo hacen falta para desarrollar; la app no tiene dependencias.
 
 ```
 npm ci && npx playwright install chromium
@@ -103,6 +105,7 @@ npm run golden        # regenera el golden master con el dashboard antiguo (solo
 npm run serve         # sirve la app en http://127.0.0.1:8765
 node tests/e2e/capturas.mjs <carpeta> [chromium|webkit]   # todas las pantallas, 390×844 y 430×932, claro y oscuro
 sh tests/webkit.sh e2e/entreno.mjs webkit                 # una sola prueba e2e con WebKit
+node tools/publicar.mjs _site && SITIO=_site npm run test:e2e   # las e2e sobre la copia que se publica, como en CI
 ```
 
 Las e2e cubren las vistas de análisis, la tarjeta PNG, la migración en IndexedDB real, el arranque con datos de la versión 1, la navegación,
@@ -110,9 +113,9 @@ un entrenamiento completo con recarga a mitad, editar y borrar sesiones, exporta
 el uso sin conexión, una caché que no se deja leer, los guardados que fallan y el aviso de versión nueva. Fallan con cualquier error de consola o con textos
 «NaN», «undefined» o «[object».
 
-`.github/workflows/ci.yml` ejecuta en cada push y PR el núcleo, el bench, las e2e y la auditoría de accesibilidad en Chromium. En
-`main`, si pasan, publica en GitHub Pages con la versión del service worker estampada
-(`tools/estampar-version.mjs`). Las e2e en WebKit corren en cada push, pero no bloquean la publicación.
+`.github/workflows/ci.yml` ejecuta en cada push y PR el núcleo, el bench y, sobre la copia publicable
+(`tools/publicar.mjs`), las e2e y la auditoría de accesibilidad en Chromium. En `main`, si pasan, esa misma copia va a
+GitHub Pages. Las e2e en WebKit corren en cada push, pero no bloquean la publicación.
 
 `index.html` lleva una CSP estricta (`style-src 'self'`, script en línea por hash). Los estilos desde JS
 van siempre por CSSOM (`el.style`), nunca por el atributo `style`; si tocas el script en línea,

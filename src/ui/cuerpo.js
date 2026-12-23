@@ -6,13 +6,16 @@
 import { h, s as sv } from "./dom.js";
 import { seleccion } from "./haptica.js";
 
-let plantilla = null, serie = 0;
-/** Plantilla del SVG (se pide una vez); quien la use la clona. */
-export const cargarCuerpo = () => (plantilla ||= fetch("assets/cuerpo-muscular.svg").then((r) => { if (!r.ok) throw new Error("sin diagrama"); return r.text(); }).then((txt) => {
+let pedida = null, plantilla = null, serie = 0;
+/** Pide la plantilla del SVG y sus imágenes (una vez). La app lo hace al abrirse, para que la portada salga con la primera pantalla. */
+export const cargarCuerpo = () => (pedida ||= fetch("assets/cuerpo-muscular.svg").then((r) => { if (!r.ok) throw new Error("sin diagrama"); return r.text(); }).then((txt) => {
   const t = document.createElement("template");
   t.innerHTML = txt.replace(/<!--[\s\S]*?-->/g, "");
-  return t.content.firstElementChild;
+  plantilla = t.content.firstElementChild;
+  for (const i of plantilla.querySelectorAll("image")) new Image().src = i.getAttribute("href");
 }));
+/** Llama a `fn` con la plantilla, que tiene que clonar: al momento si ya está o cuando llegue. */
+export function conCuerpo(fn) { if (plantilla) fn(plantilla); else cargarCuerpo().then(() => fn(plantilla)).catch(() => {}); }
 
 /** ¿La región `id` (sin «m-») encaja con el patrón (admite «*» final como prefijo)? */
 export const encaja = (id, patron) => (patron.endsWith("*") ? id.startsWith(patron.slice(0, -1)) : id === patron);
@@ -55,11 +58,11 @@ export function diagramaCuerpo(grupos, { etiqueta = "Diagrama muscular", unidad 
   const el = h("div", { class: "figura", role: "img",
     "aria-label": etiqueta + (orden.length ? ". De más a menos: " + orden.map((g) => g.nombre + ", " + unidad(g.valor)).join("; ") + "." : ". Sin datos.") });
   const grupoDe = (id) => grupos.find((g) => g.tokens.some((t) => encaja(id, t)));
-  cargarCuerpo().then((base) => {
+  conCuerpo((base) => {
     el.replaceChildren(pintarCuerpo(base, (id) => { const g = grupoDe(id); return g ? (color ? color(g) : colorNivel(nivelDe(g.valor, max))) : null; }));
     el.classList.add("cargada");
     if (alTocar) tocable(base);
-  }).catch(() => {});
+  });
 
   /** Capa transparente con todas las regiones que pertenecen a algún grupo. */
   function tocable(base) {

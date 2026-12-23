@@ -4,10 +4,11 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { leerFicheros } from "../../tools/estampar-version.mjs";
 
 const RAIZ = fileURLToPath(new URL("../..", import.meta.url));
 const sw = readFileSync(join(RAIZ, "sw.js"), "utf8");
-const lista = JSON.parse(sw.match(/const FICHEROS = (\[[\s\S]*?\]);/)[1].replace(/,\s*\]$/, "]"));
+const lista = leerFicheros(RAIZ);
 
 test("FICHEROS incluye cada módulo y hoja de estilo de src/", () => {
   const faltan = [];

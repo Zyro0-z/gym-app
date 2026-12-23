@@ -2,14 +2,11 @@
 // sin red la app arranca con todos los datos. Uso: node e2e/sw-versiones.mjs [chromium|webkit]
 import { chromium, webkit } from "playwright";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
-import { servir, recargar } from "../serve.mjs";
+import { leerFicheros } from "../../tools/estampar-version.mjs";
+import { RAIZ, servir, recargar } from "../serve.mjs";
 
 const motor = process.argv[2] || "chromium", nav = { chromium, webkit }[motor];
-const RAIZ = fileURLToPath(new URL("../..", import.meta.url));
-const FICHEROS = JSON.parse(readFileSync(RAIZ + "sw.js", "utf8").match(/const FICHEROS = (\[[\s\S]*?\]);/)[1].replace(/,\s*\]$/, "]"));
-const TEXTO = FICHEROS.filter((f) => /\.(js|css|html|webmanifest)$/.test(f));
+const TEXTO = leerFicheros(RAIZ).filter((f) => /\.(js|css|html|webmanifest)$/.test(f));
 let ver = "A";
 // Cada versión marca TODOS sus ficheros de texto; así se ve de qué versión viene cada uno
 const marca = (p, b) => {

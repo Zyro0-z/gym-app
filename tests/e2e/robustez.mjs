@@ -15,6 +15,8 @@ p.on("console", (m) => m.type() === "error" && errores.push(m.text()));
 const paso = (t) => console.log("·", t);
 const espera = (ms = 400) => p.waitForTimeout(ms);
 
+// La conexión que abre la app, para cerrársela como hace iOS
+await p.addInitScript(() => { const abrir = IDBFactory.prototype.open; IDBFactory.prototype.open = function (...a) { const r = abrir.apply(this, a); r.addEventListener("success", () => { window.base = r.result; }); return r; }; });
 await p.clock.install({ time: new Date(2026, 10, 16, 23, 50) });
 await p.goto(`http://127.0.0.1:${PUERTO}/`);
 await p.waitForFunction(() => window.__gym);
@@ -23,14 +25,12 @@ await p.evaluate(() => { const g = window.__gym; g.cuenta = 0; const f = g.nav.r
 const cuenta = () => p.evaluate(() => window.__gym.cuenta);
 
 paso("si iOS cierra la conexión de IndexedDB, el guardado la reabre y no falla");
-await p.evaluate(async () => { const m = await import("./src/data/db.js"); (await m.abrir()).close(); });
-await p.evaluate(() => window.__gym.store.guardarPesajes([{ fecha: "2026-11-10", kg: 80 }]));
-const guardado = await p.evaluate(async () => { const m = await import("./src/data/db.js"); return m.leerKV("pesajes"); });
-assert.deepEqual(guardado, [{ fecha: "2026-11-10", kg: 80 }]);
-await p.evaluate(async () => { const m = await import("./src/data/db.js"); (await m.abrir()).close(); });
-assert.equal(await p.evaluate(async () => { const m = await import("./src/data/db.js"); return (await m.leerKV("pesajes")).length; }), 1, "la lectura también se recupera");
+await p.evaluate(() => { window.base.close(); return window.__gym.store.guardarPesajes([{ fecha: "2026-11-10", kg: 80 }]); });
+assert.deepEqual(await p.evaluate(() => new Promise((ok) => { window.base.transaction("kv").objectStore("kv").get("pesajes").onsuccess = (e) => ok(e.target.result); })), [{ fecha: "2026-11-10", kg: 80 }]);
+assert.deepEqual(await p.evaluate(() => { window.base.close(); return window.__gym.store.listarRespaldos(); }), [], "la lectura también se recupera");
 
 paso("con el entreno abierto, el autoguardado no repinta el fondo; al cerrarlo sí");
+await p.evaluate(() => window.__gym.store.analisisFresco());      // el del pesaje de antes también repinta al llegar
 const antes = await cuenta();
 await p.evaluate(() => { document.body.classList.add("con-modal"); return window.__gym.store.guardarBorrador({ ejercicios: [{ ejercicioId: "x", nombre: "X", series: [] }], inicio: "10:00", fecha: "2026-11-16" }); });
 await p.evaluate(() => window.__gym.store.guardarBorrador({ ejercicios: [{ ejercicioId: "x", nombre: "X", series: [{ peso: 85 }] }], inicio: "10:00", fecha: "2026-11-16" }));
@@ -50,6 +50,13 @@ assert.ok(c1 > c0, "día nuevo: se repinta");
 await p.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
 assert.equal(await cuenta(), c1, "y no se repite");
 
+paso("si el análisis falla, la app abre igual y se puede entrenar");
+const averiado = await servir(8802, { repo: true, transformar: (f, x) => (f === "/src/core/analisis.js" ? Buffer.from(String(x).replace(/(export function analizar\([^)]*\) \{)/, '$1 throw new Error("avería");')) : x) });
+const q = await (await b.newContext()).newPage();
+await q.goto("http://127.0.0.1:8802/"); await q.waitForFunction(() => window.__gym);
+assert.equal(await q.evaluate(() => window.__gym.store.analisis()), null);
+await q.evaluate(() => window.__gym.entreno.empezar(null)); await q.locator(".modal-completo.entreno").waitFor({ timeout: 3000 });
+
 assert.deepEqual(errores, []);
-await b.close(); srv.close();
+await b.close(); srv.close(); averiado.close();
 console.log("OK robustez");

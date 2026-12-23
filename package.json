@@ -2,7 +2,7 @@
   "name": "gym-app",
   "private": true,
   "type": "module",
-  "description": "Solo desarrollo: la app no tiene build ni dependencias. Estas son las de las pruebas.",
+  "description": "Solo desarrollo: la app no tiene dependencias. Estas son las de las pruebas y la que junta el código al publicar (esbuild).",
   "scripts": {
     "test": "node --test \"tests/core/*.test.mjs\"",
     "test:e2e": "node tests/e2e/todas.mjs chromium",
@@ -16,6 +16,7 @@
     "demo:completo": "node tools/demo.mjs --completo gym-seed-completa.json"
   },
   "devDependencies": {
+    "esbuild": "0.28.2",
     "playwright": "1.65.1"
   }
 }

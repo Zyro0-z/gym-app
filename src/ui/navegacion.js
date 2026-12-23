@@ -10,8 +10,7 @@
 //   derecha/izquierda  () => nodos para la barra
 //   render(cuerpo, pantalla)  pinta el contenido; se vuelve a llamar al cambiar los datos
 //   alMostrar(), alOcultar(), destruir()  opcionales
-// Si la fábrica de la vista lleva `analisis = true`, mientras no haya ningún análisis calculado se
-// pinta un esqueleto (el Worker aún no ha respondido) y se repinta cuando llega.
+// Si la fábrica de la vista lleva `analisis = true`, sin análisis (el primero ha fallado) se pinta un esqueleto.
 import { h, poner, animar, reducirMovimiento } from "./dom.js";
 import { icono } from "./iconos.js";
 import { seleccion } from "./haptica.js";

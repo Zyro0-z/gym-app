@@ -7,6 +7,7 @@ import { prepararSonido } from "./ui/sonido.js";
 import { abrirHoja, cerrarHojaAbierta, hayCapaAbierta, alerta, confirmar, hojaAcciones, toast } from "./ui/capas.js";
 import { h } from "./ui/dom.js";
 import { iniciarCristal } from "./ui/cristal.js";
+import { cargarCuerpo } from "./ui/cuerpo.js";
 import { VISTAS, PESTANAS } from "./views/indice.js";
 import { iniciarEntreno, modalAbierto, minimizarSiAbierto, empezarEntreno, guardarEntrenoYa } from "./views/entreno.js";
 
@@ -40,6 +41,7 @@ window.addEventListener("unhandledrejection", async (e) => {
 
 async function arrancar() {
   aplicarApariencia(leerEspejoApariencia());
+  cargarCuerpo().catch(() => {});
   let informe = null;
   try { informe = await store.cargar(); }
   catch (e) {

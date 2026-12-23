@@ -2,8 +2,8 @@
 
 ## 1. Restricciones
 
-- PWA estática: HTML, CSS y JS vanilla con módulos ES, sin build, sin dependencias en tiempo de
-  ejecución, sin CDNs, y sin analítica. La única conexión es opcional: el puente con el Dashboard habla con
+- PWA estática: HTML, CSS y JS vanilla con módulos ES, sin dependencias en tiempo de ejecución, sin CDNs, y sin
+  analítica. El repo se abre sin build; la copia publicada junta el código y los estilos en tres ficheros (§6). La única conexión es opcional: el puente con el Dashboard habla con
   `api.github.com` (único origen extra de `connect-src`; el service worker no toca peticiones de otro origen).
   Se publica en GitHub Pages desde `main`.
 - Los datos viven solo en el dispositivo, en IndexedDB. Ninguna migración destruye datos: antes de
@@ -51,9 +51,10 @@ componentes; partirla añadiría peticiones sin ganar claridad).
 
 - Las vistas leen `store.estado` y `store.analisis()`; nunca recalculan por su cuenta.
 - `store.analisis()` devuelve al momento el último análisis disponible (aunque sea del cambio
-  anterior) y pide uno nuevo si los datos o el día cambiaron. Mientras no hay ninguno, la navegación
-  pinta un esqueleto en las vistas marcadas con `vista.analisis = true`; mientras se recalcula, una
-  línea fina bajo la barra lo indica.
+  anterior) y pide uno nuevo si los datos o el día cambiaron; mientras se recalcula, una línea fina bajo
+  la barra lo indica. El primero se hace en el hilo principal antes de pintar nada: tarda menos que
+  levantar el Worker. Si falla, la app abre igual, con un esqueleto en las vistas marcadas con
+  `vista.analisis = true`.
 - Solo hay una petición al Worker en curso; las que llegan mientras tanto se funden en una y una
   respuesta obsoleta se descarta. Si no hay Worker o falla, se calcula en el hilo principal.
 - Si iOS corta la conexión con IndexedDB, `data/db.js` abre otra y repite la operación una vez. Una escritura que
@@ -141,7 +142,7 @@ tests/
   e2e/*.mjs           Playwright (todas.mjs las lanza todas con un motor)
   manejo.mjs          cómo se maneja la app en las pruebas (escribir, marcar, terminar): una sola copia
   webkit.sh           ejecuta una prueba con WebKit en un contenedor Ubuntu (docker)
-tools/                estampar-version.mjs (CI), fixture-v2.mjs, cuerpo/generar.py (mapa corporal), auditoria-a11y.mjs
+tools/                publicar.mjs y estampar-version.mjs (la copia que se publica), fixture-v2.mjs, cuerpo/generar.py (mapa corporal), auditoria-a11y.mjs
   auditoria-a11y.mjs  auditoría de accesibilidad con Playwright (npm run a11y; en CI)
   a11y-pagina.mjs     comprobaciones que se ejecutan dentro de la página (contraste, objetivos,
                       nombres, foco, texto grande)
@@ -153,7 +154,8 @@ docs/                 DISENO.md, ARQUITECTURA.md, ESQUEMA.md
 - No hay variables globales (`window.*`): todo pasa por imports y por el store. La única excepción es
   `window.__gym`, que solo existe bajo Playwright (`navigator.webdriver`) para las pruebas.
 - Todo fichero que cargue la app va en `FICHEROS` de `sw.js`; `tests/core/sw.test.mjs` sigue los
-  imports desde `index.html` y lo comprueba.
+  imports desde `index.html` y lo comprueba. En la copia publicada, `tools/publicar.mjs` cambia los de `src/` por los tres
+  que genera.
 
 ## 3. Modelo de datos (esquema 3)
 
@@ -294,6 +296,7 @@ Solo se corrige cuando se decide explícitamente, y entonces se regenera el gold
 | Ajustes estructurados | archivos de texto `clave:: valor` | Se editan con controles nativos; se validan al guardar, no al leer. |
 | Réplica en localStorage del borrador | solo IndexedDB | iOS puede expulsar el almacenamiento de una web; la réplica pequeña permite recuperar un entrenamiento a medias. |
 | Banner de actualización | recarga silenciosa | No se recarga en mitad de un entrenamiento. |
+| Juntar el código al publicar (esbuild) | publicar los módulos sueltos | Cada fichero pasa por el service worker, y un centenar era la mitad del arranque. En el repo se sigue trabajando sin build. |
 
 ## 7. Ideas tomadas de openGym (reescritas, sin copiar código)
 

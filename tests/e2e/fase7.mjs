@@ -48,16 +48,14 @@ paso("Hoy: anillo de la semana con el porcentaje en el centro");
 await limpio();
 assert.match(await p.locator(".carta.semana .anillo .centro").innerText(), /^\d+ %$/); await foto("hoy");
 
-let est;
-paso("Tarjeta para compartir: PNG de 1080×1350");
-const png = await p.evaluate(async () => {
-  const { dibujarTarjeta } = await import("/src/ui/tarjeta.js"), { datosTarjeta } = await import("/src/core/tarjeta.js");
-  const s = window.__gym.store.estado.sesiones[0];
-  const blob = await dibujarTarjeta(datosTarjeta(s, ["Press banca"]));
-  const img = await createImageBitmap(blob);
-  return { tipo: blob.type, tam: blob.size, w: img.width, h: img.height };
-});
+paso("Compartir una sesión: tarjeta PNG de 1080×1350");
+await p.evaluate(() => { for (const [k, f] of [["canShare", () => true], ["share", async (d) => { window.tarjeta = d.files[0]; }]]) Object.defineProperty(navigator, k, { value: f, configurable: true }); });
+await ir("sesion/" + (await estado()).sesiones[0].id);
+await p.getByRole("button", { name: "Opciones", exact: true }).click(); await p.getByRole("menuitem", { name: "Compartir" }).click();
+await p.waitForFunction(() => window.tarjeta);
+const png = await p.evaluate(async () => { const f = window.tarjeta, img = await createImageBitmap(f); return { tipo: f.type, tam: f.size, w: img.width, h: img.height }; });
 assert.deepEqual([png.tipo, png.w, png.h], ["image/png", 1080, 1350]); assert.ok(png.tam > 5000);
+await p.evaluate(() => window.__gym.nav.atras()); await espera();
 
 paso("Entreno: al ocultarse la página (pagehide) se guarda el borrador al instante");
 await p.evaluate(async () => { await window.__gym.entreno.empezar("Torso"); }); await espera(900);
