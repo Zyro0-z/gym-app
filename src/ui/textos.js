@@ -21,6 +21,8 @@ export const pctTxt = (pct) => (pct ? (pct > 0 ? "+" : "−") + Math.abs(pct) + 
 export const minutos = (m) => { const t = Math.round(m); return t >= 60 ? Math.floor(t / 60) + " h " + String(t % 60).padStart(2, "0") + " min" : t + " min"; };
 /** 1:05 · 12:30 (segundos → m:ss) */
 export const reloj = (seg) => { seg = Math.max(0, Math.round(seg)); const h = Math.floor(seg / 3600), m = Math.floor((seg % 3600) / 60), s = seg % 60; return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(s).padStart(2, "0"); };
+/** Un descanso, de 5 en 5 s: lo que dura cada serie es una estimación. */
+export const descansoTxt = (seg) => reloj(Math.round(seg / 5) * 5);
 /** Duración corta: «1 h 11», «2 h», «47 min». */
 export const durCorta = (m) => { const t = Math.round(m); return t < 60 ? t + " min" : Math.floor(t / 60) + " h" + (t % 60 ? " " + String(t % 60).padStart(2, "0") : ""); };
 /** «Jueves 17». */

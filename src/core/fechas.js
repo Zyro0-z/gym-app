@@ -66,5 +66,11 @@ export function minutosDelDia(v) {
   return Number.isFinite(n) ? n : null;
 }
 
+/** Segundos desde medianoche de «HH:MM:SS», o null. */
+export function segundosDelDia(v) {
+  const m = /^(\d{2}):(\d{2}):(\d{2})$/.exec(v || "");
+  return m ? m[1] * 3600 + m[2] * 60 + +m[3] : null;
+}
+
 /** «dd/MM» */
 export const ddmm = (iso) => iso.slice(8, 10) + "/" + iso.slice(5, 7);

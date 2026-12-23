@@ -63,7 +63,8 @@ base sin error (`VersionError`) y nada se bloquea durante la actualización.
   segundos: 45,        // opcional: ejercicios de duración
   tipo: "normal" | "calentamiento" | "fallo" | "descendente",
   hecha: true,
-  rpe: 8.5             // esquema 4, opcional: de 5 a 10 en pasos de 0,5; ausente o null = sin RPE
+  rpe: 8.5,            // esquema 4, opcional: de 5 a 10 en pasos de 0,5; ausente o null = sin RPE
+  hora: "18:07:42"     // opcional: HH:MM:SS local en que se marcó; falta en las añadidas al editar y en las anteriores al 23-12-2026
 }
 ```
 
@@ -183,7 +184,7 @@ de compresión hace fallar el descifrado. El identificador de la copia (`id`, 32
 | > 3 | > 4 | no: «La copia es de una versión más nueva de la app» |
 
 Reglas de validación (`validarCopia`): listas obligatorias (`sesiones`, `catalogo`, `rutinas`,
-`pesajes`), ids no vacíos y sin repetir (sesiones, catálogo, rutinas), fechas reales, horas `H:MM`,
+`pesajes`), ids no vacíos y sin repetir (sesiones, catálogo, rutinas), fechas reales, horas `H:MM` (`HH:MM:SS` en las series),
 pesos de 0 a 2000, repeticiones de 0 a 1000, tipos de serie y de ejercicio conocidos, RPE de 5 a 10 en
 pasos de 0,5, recuperación en rango, pesajes de 0 a 700 kg, medidas de 0 a 400 cm, molestias con articulación y nivel válidos e ids únicos, y mesociclos con id, nombre, inicio y semanas. Si algo falla, el
 mensaje dice qué y dónde (por ejemplo, «sesión 3 (2026-02-30): fecha imposible o ausente») y no se

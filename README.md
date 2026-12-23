@@ -50,6 +50,9 @@ La app no sincroniza entre dispositivos: el camino soportado es la copia a mano 
 - **Récord**: superar tu mejor 1RM estimado o tu mejor peso. Igualarlos no cuenta, y la primera vez tampoco.
 - **Fin del entreno**: si terminas más de 10 minutos después de la última serie, el fin es la hora de esa serie. El día, el
   inicio y el fin se pueden cambiar en el resumen y desde Historial.
+- **Descanso**: cada serie guarda la hora en que la marcaste. El descanso es lo que pasa hasta marcar la siguiente, menos lo que
+  dura esta (unos 3 s por repetición, el doble si se hace un lado y luego el otro). El resumen da la media de cada ejercicio, y
+  Historial, lo que descansaste entre cada dos series y al pasar de un ejercicio a otro (`descansosDe`, `src/core/sesiones.js`).
 - **Tarjeta de sesión** (Historial y resumen): imagen PNG 1080 × 1350 con lo esencial, para compartir.
 
 ## Con la pantalla bloqueada

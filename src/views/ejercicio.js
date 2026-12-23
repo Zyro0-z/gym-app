@@ -105,7 +105,8 @@ function comoSeCalcula(app) {
     render(c) {
       poner(c,
         p("1RM", "Es el peso que podrías levantar una vez, estimado con la fórmula de Epley: peso × (1 + repeticiones / 30). Solo cuentan las series de trabajo."),
-        p("Próxima vez", "Una repetición más que la última vez con el mismo peso. Al llegar al máximo del rango, el siguiente peso, con las repeticiones que salen a igual 1RM. En descarga, el mismo peso y el mínimo del rango."));
+        p("Próxima vez", "Una repetición más que la última vez con el mismo peso. Al llegar al máximo del rango, el siguiente peso, con las repeticiones que salen a igual 1RM. En descarga, el mismo peso y el mínimo del rango."),
+        p("Descanso", "Lo que pasa entre marcar una serie y marcar la siguiente, menos lo que dura esta, unos 3 segundos por repetición. Más de 10 minutos no cuentan."));
     },
   });
 }

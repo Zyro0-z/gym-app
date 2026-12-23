@@ -155,4 +155,6 @@
 .ses-ej .cab .v.c-ok { color: var(--ok-ink); } .ses-ej .cab .v.c-warn { color: var(--warn-ink); }
 .ses-ej .series { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 12px; margin-top: 8px; font-weight: 500; }
 .ses-ej small { display: block; color: var(--label-2); font-size: var(--f-footnote); line-height: 1.385; font-weight: 600; }
+.ses-ej .s { display: flex; flex-wrap: wrap; align-items: baseline; margin-right: -12px; }
+.ses-ej .s small { margin: auto; }
 .nota { margin-top: 4px; color: var(--label-2); -webkit-user-select: text; user-select: text; }
