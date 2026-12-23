@@ -59,6 +59,6 @@ export function abrirHoras({ fecha, inicio, fin, duracion = null }, alGuardar) {
     pintar();
     c.append(h("div", { class: "cab" }, h("span", { class: "dia" }, dia, icono("lapiz", { tam: 16, grosor: 2 }), inFecha), dur),
       h("div", { class: "campos-num dos" }, campos.map((x) => x.el)),
-      h("button", { class: "btn principal", onClick: () => { p.cerrar(); alGuardar(v); } }, "Guardar"));
+      h("button", { class: "btn principal", onClick: async () => { await alGuardar(v); p.cerrar(); } }, "Guardar"));
   } });
 }

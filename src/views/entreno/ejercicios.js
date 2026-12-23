@@ -112,8 +112,8 @@ function editarRango(e) {
     const guardar = async () => {
       num.guardar();
       const rangoReps = { min: Math.min(v.min, v.max), max: Math.max(v.min, v.max) };
-      p.cerrar();
       await E.app.store.guardarCatalogo(E.app.store.estado.catalogo.map((x) => (x.id === e.ejercicioId ? Object.assign({}, x, { rangoReps }) : x)));
+      p.cerrar();
       if (!E.M) return;
       E.M.refs.delete(e.ejercicioId);
       if (E.M.modo === "entreno") { for (const s of e.series) if (!s.hecha && s.peso === s.meta) { s.peso = ""; s.reps = ""; } prefijar(e); guardarYa(); }

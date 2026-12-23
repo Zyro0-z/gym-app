@@ -12,6 +12,7 @@ import { compararSesion } from "../../core/objetivo.js";
 import { seriesPorMusculo } from "../../core/musculos.js";
 import { datosTarjeta } from "../../core/tarjeta.js";
 import { pildoraHoras } from "./horas.js";
+import { abrirEntreno } from "./pantalla.js";
 import { E } from "./estado.js";
 
 const CURVA = "cubic-bezier(.32,.72,0,1)";
@@ -19,7 +20,7 @@ const CURVA = "cubic-bezier(.32,.72,0,1)";
 /**
  * @param {object} ses0 sesión guardada
  * @param {{ seguir?: (() => Promise<void>)|null, cambio?: { textos:string[], guardar:() => Promise<void> }|null }} op
- *   seguir: volver al entreno (se terminó con series por hacer) · cambio: la rutina hecha no es la guardada
+ *   seguir: deja otra vez el entreno en curso (se terminó con series por hacer) · cambio: la rutina hecha no es la guardada
  * @returns {{ records:number }}
  */
 export function mostrarResumen(ses0, { seguir = null, cambio = null } = {}) {
@@ -40,7 +41,7 @@ export function mostrarResumen(ses0, { seguir = null, cambio = null } = {}) {
     else animar(el, [{ transform: "translateY(0)" }, { transform: "translateY(100%)" }], { duration: 320, easing: CURVA }).then(() => el.remove());
   }
 
-  const horas = pildoraHoras(() => ses, (x) => { ses = x; return store.guardarSesion(x); });
+  const horas = pildoraHoras(() => ses, async (x) => { await store.guardarSesion(x); ses = x; });
   const filas = comparada.map(({ e, modo, mejor, pct, record: esRecord }, i) => h("li", { class: "fila-fin" },
     h("span", { class: "n" }, h("span", null, e.nombre), esRecord ? h("span", { class: "c-ok", role: "img", "aria-label": "Récord" }, icono("trofeo", { tam: 16, grosor: 2 })) : null),
     h("span", { class: "v num" }, mejor ? serieTxt(mejor, e, modo) : plural(e.series.length, "serie", "series"),
@@ -49,14 +50,15 @@ export function mostrarResumen(ses0, { seguir = null, cambio = null } = {}) {
 
   const filaRutina = cambio ? h("div", { class: "fila-rutina" }, h("span", null, cambio.textos.join(" · ")), h("button", { class: "btn peq suave", onClick: async (ev) => {
     const b = ev.currentTarget; b.disabled = true;
-    await cambio.guardar(); filaRutina.remove(); E.app.toast("Rutina actualizada");
+    try { await cambio.guardar(); } finally { b.disabled = false; }
+    filaRutina.remove(); E.app.toast("Rutina actualizada");
   } }, "Actualizar rutina")) : null;
 
   const valores = seriesPorMusculo(ses.ejercicios.map((e) => ({ ejercicioId: e.ejercicioId, series: e.series.filter(cuentaSerie).length })), est.catalogo);
   el.append(
     h("div", { class: "fin-cuerpo" },
       h("header", { class: "fin-cab" },
-        seguir ? h("button", { class: "btn-barra atras", "aria-label": "Seguir entrenando", onClick: async () => { cerrar(true); await seguir(); } }, icono("atras", { tam: 24, grosor: 2.2 })) : null,
+        seguir ? h("button", { class: "btn-barra atras", "aria-label": "Seguir entrenando", onClick: async () => { await seguir(); cerrar(true); abrirEntreno(); } }, icono("atras", { tam: 24, grosor: 2.2 })) : null,
         h("span", { class: "t" }, nombre),
         h("button", { class: "btn-barra", "aria-label": "Compartir", onClick: () => compartirTarjeta(E.app, datosTarjeta(ses, records.map((x) => x.e.nombre), est.catalogo, est.pesajes)) }, icono("compartir", { tam: 24 }))),
       portada(valores, { etiqueta: "Músculos trabajados" }),
