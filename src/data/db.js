@@ -1,11 +1,14 @@
 // IndexedDB «gymapp». Versión 1 de la base: almacén «kv». Versión 2: añade «sesiones» (clave id).
 // La versión de los DATOS va aparte, en kv.schema (ver modelo.js y repos.js).
 const NOMBRE = "gymapp", VERSION = 2;
-let db = null;
+let conexion = null;      // promesa de la base abierta: una sola, aunque la pidan varios a la vez
+
+/** Olvida una conexión que ya no sirve; la próxima operación abre otra. */
+const soltar = (c) => { if (conexion === c) conexion = null; };
 
 export function abrir() {
-  if (db) return Promise.resolve(db);
-  return new Promise((ok, ko) => {
+  if (conexion) return conexion;
+  const c = conexion = new Promise((ok, ko) => {
     const r = indexedDB.open(NOMBRE, VERSION);
     r.onupgradeneeded = () => {
       const d = r.result;
@@ -14,43 +17,53 @@ export function abrir() {
     };
     r.onblocked = () => ko(new Error("Hay otra pestaña con una versión antigua de la app abierta. Ciérrala y vuelve a abrir esta."));
     r.onsuccess = () => {
-      db = r.result;
-      db.onversionchange = () => { db.close(); db = null; };
-      db.onclose = () => { db = null; };
-      ok(db);
+      const d = r.result;
+      d.onversionchange = () => { d.close(); soltar(c); };
+      d.onclose = () => soltar(c);
+      ok(d);
     };
     r.onerror = () => ko(r.error);
   });
+  c.catch(() => soltar(c));
+  return c;
 }
 
-/** Abre una transacción; si iOS cerró la conexión mientras la app estaba en segundo plano (InvalidStateError), la reabre una vez. */
-async function transaccion(almacenes, modo) {
-  try { return (await abrir()).transaction(almacenes, modo); }
+// Con la app en segundo plano, iOS puede cerrar la conexión o parar el proceso que atiende IndexedDB, y lo que estuviera
+// a medias falla con UnknownError. Se abre otra y se repite una vez. Los fallos de la propia operación no se repiten.
+const CORTES = ["InvalidStateError", "UnknownError"];
+async function conBase(fn) {
+  const c = abrir();
+  try { return await fn(await c); }
   catch (e) {
-    if (!e || e.name !== "InvalidStateError") throw e;
-    db = null;
-    return (await abrir()).transaction(almacenes, modo);
+    if (conexion === c && !CORTES.includes(e && e.name)) throw e;
+    soltar(c);
+    c.then((d) => d.close(), () => {});
+    return fn(await abrir());
   }
 }
 
-/** Ejecuta `fn(almacenes)` en una transacción; resuelve con lo que devuelva cuando se confirme. */
-export async function tx(almacenes, modo, fn) {
-  const t = await transaccion(almacenes, modo);
-  return new Promise((ok, ko) => {
-    const st = {};
-    for (const a of [].concat(almacenes)) st[a] = t.objectStore(a);
-    let res;
-    try { res = fn(st, t); } catch (e) { try { t.abort(); } catch (_) {} ko(e); return; }
-    t.oncomplete = () => ok(res && typeof res === "object" && "result" in res && res instanceof IDBRequest ? res.result : res);
-    t.onerror = () => ko(t.error);
-    t.onabort = () => ko(t.error || new Error("Transacción cancelada"));
-  });
+/** Una escritura que no se ha podido hacer. Si quien guardaba no la trata, app.js avisa. */
+export class NoGuardado extends Error {
+  constructor(causa) { super("No se ha guardado. Vuelve a intentarlo.", { cause: causa }); this.name = "NoGuardado"; }
 }
 
-const req = (r) => new Promise((ok, ko) => { r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); });
+/** Ejecuta `fn(almacenes)` en una transacción; resuelve con lo que devuelva cuando se confirme. Puede llamarla dos veces (conBase). */
+export const tx = (almacenes, modo, fn) => conBase((db) => new Promise((ok, ko) => {
+  const t = db.transaction(almacenes, modo), st = {};
+  for (const a of [].concat(almacenes)) st[a] = t.objectStore(a);
+  let res;
+  try { res = fn(st, t); } catch (e) { try { t.abort(); } catch (_) {} ko(e); return; }
+  t.oncomplete = () => ok(res && typeof res === "object" && "result" in res && res instanceof IDBRequest ? res.result : res);
+  t.onabort = () => ko(t.error || new Error("Transacción cancelada"));
+})).catch((e) => { throw modo === "readwrite" ? new NoGuardado(e) : e; });
 
-export async function leerKV(clave) { const t = await transaccion("kv", "readonly"); return req(t.objectStore("kv").get(clave)); }
-export async function todasSesiones() { const t = await transaccion("sesiones", "readonly"); return req(t.objectStore("sesiones").getAll()); }
+const leer = (almacen, fn) => conBase((db) => new Promise((ok, ko) => {
+  const r = fn(db.transaction(almacen, "readonly").objectStore(almacen));
+  r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error);
+}));
+
+export const leerKV = (clave) => leer("kv", (s) => s.get(clave));
+export const todasSesiones = () => leer("sesiones", (s) => s.getAll());
 export const escribirKV = (clave, valor) => tx("kv", "readwrite", (s) => { s.kv.put(valor, clave); });
 export const borrarKV = (clave) => tx("kv", "readwrite", (s) => { s.kv.delete(clave); });
 export const ponerSesion = (ses) => tx("sesiones", "readwrite", (s) => { s.sesiones.put(ses); });

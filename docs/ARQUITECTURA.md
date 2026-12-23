@@ -56,6 +56,8 @@ componentes; partirla añadiría peticiones sin ganar claridad).
   línea fina bajo la barra lo indica.
 - Solo hay una petición al Worker en curso; las que llegan mientras tanto se funden en una y una
   respuesta obsoleta se descarta. Si no hay Worker o falla, se calcula en el hilo principal.
+- Si iOS corta la conexión con IndexedDB, `data/db.js` abre otra y repite la operación una vez. Una escritura que
+  aun así falla lanza `NoGuardado`: si quien guardaba no la trata, `app.js` avisa y todo queda como estaba.
 - `aPlano` quita del análisis el contexto y las funciones; `rehidratar` los reconstruye con
   `crearContexto` y `funcionesLiga`. `tests/core/rehidratar.test.mjs` comprueba que el resultado es
   igual al de `analizar` (datos sintéticos y reales).
