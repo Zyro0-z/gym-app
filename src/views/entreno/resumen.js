@@ -1,91 +1,70 @@
-// Resumen al terminar: totales, récords y comparación con la sesión anterior.
-import { h, poner, reducirMovimiento } from "../../ui/dom.js";
-import { record } from "../../ui/haptica.js";
+// Resumen de una sesión: lo trabajado, récords, totales, día y horas (editables) y cada ejercicio frente a la vez anterior.
+import { h, animar, reducirMovimiento } from "../../ui/dom.js";
 import { icono } from "../../ui/iconos.js";
-import { seccion, lista, celda, chip } from "../../ui/controles.js";
-import { kg, kgTotal, minutos } from "../../ui/textos.js";
-import { fmt, plural } from "../../core/formato.js";
-import { epley, cargaTotal, pesoCorporalEn, totalesSesion } from "../../core/sesiones.js";
-import { E } from "./estado.js";
-import { datosTarjeta } from "../../core/tarjeta.js";
+import { record } from "../../ui/haptica.js";
+import { atraparFoco, contarCapa } from "../../ui/capas.js";
+import { portada } from "../../ui/portada.js";
 import { compartirTarjeta } from "../../ui/tarjeta.js";
-import { derivaEjercicio, UMBRAL_GENERICO_PCT } from "../../core/deriva.js";
+import { kgTotal, pctTxt, serieTxt } from "../../ui/textos.js";
+import { plural } from "../../core/formato.js";
+import { totalesSesion, cuentaSerie } from "../../core/sesiones.js";
+import { compararSesion } from "../../core/objetivo.js";
+import { seriesPorMusculo } from "../../core/musculos.js";
+import { datosTarjeta } from "../../core/tarjeta.js";
+import { pildoraHoras } from "./horas.js";
+import { E } from "./estado.js";
 
-const cuenta = (s) => s.hecha !== false && s.tipo !== "calentamiento";
-/** Mejor e1RM de unas series; `carga` convierte el peso apuntado en carga del sistema (lastre, asistido). */
-export function mejorRM(series, carga = (p) => p) { let m = 0; for (const s of series) { const w = carga(s.peso); if (cuenta(s) && w > 0 && s.reps > 0) m = Math.max(m, epley(w, s.reps)); } return m; }
+const CURVA = "cubic-bezier(.32,.72,0,1)";
 
-/** Sube de 0 al valor final en ~600 ms (ease-out); con movimiento reducido pone el valor directamente. */
-function contar(el, hasta, formato) {
-  if (reducirMovimiento() || !(hasta > 0)) { el.textContent = formato(hasta); return; }
-  const t0 = performance.now(), dur = 600;
-  const paso = (t) => {
-    if (!el.isConnected) return;
-    const k = Math.min(1, (t - t0) / dur);
-    el.textContent = formato(hasta * (1 - Math.pow(1 - k, 3)));
-    if (k < 1) requestAnimationFrame(paso);
-  };
-  el.textContent = formato(0); requestAnimationFrame(paso);
-}
+/**
+ * @param {object} ses0 sesión guardada
+ * @param {{ seguir?: (() => Promise<void>)|null, cambio?: { textos:string[], guardar:() => Promise<void> }|null }} op
+ *   seguir: volver al entreno (se terminó con series por hacer) · cambio: la rutina hecha no es la guardada
+ * @returns {{ records:number }}
+ */
+export function mostrarResumen(ses0, { seguir = null, cambio = null } = {}) {
+  const { store } = E.app, est = store.estado;
+  let ses = ses0, cerrada = false;
+  const comparada = compararSesion(ses, est), records = comparada.filter((x) => x.record), { series, volumen } = totalesSesion(ses, est.catalogo, est.pesajes);
+  const nombre = ses.rutina || "Entrenamiento", kilos = volumen > 0 ? kgTotal(volumen) : null, nSeries = plural(series, "serie", "series");
 
-export async function mostrarResumen(ses) {
-  const { store } = E.app;
-  let prs = [], deriva = [];
-  try {
-    // Los récords salen del análisis CON esta sesión: se espera al Worker (como mucho 2 s)
-    const A = await Promise.race([store.analisisFresco(), new Promise((ok) => setTimeout(() => ok(store.analisis()), 2000))]);
-    for (const e of ses.ejercicios) {
-      const ej = A.ejercicios.find((x) => x.k === e.ejercicioId || x.nombre === e.nombre);
-      if (!ej || !ej.hist.length || ej.hist[ej.hist.length - 1].dia !== ses.fecha) continue;
-      const c = E.app.store.estado.catalogo.find((x) => x.id === e.ejercicioId);
-      const d = derivaEjercicio(ej.hist, { top: !!(c && c.top) });
-      if (d) deriva.push({ nombre: e.nombre, d });
-    }
-    const ids = new Set(ses.ejercicios.map((e) => e.ejercicioId));
-    prs = A.nuevosPR.filter((p) => (p.rm && p.e.rmMax && p.e.rmMax.ses && p.e.rmMax.ses.id === ses.id) || (p.peso && p.e.pesoMax && p.e.pesoMax.ses && p.e.pesoMax.ses.id === ses.id));
-  } catch (e) { prs = []; }
-  const anteriorDe = (id) => {
-    let mejor = null;
-    for (const s of store.estado.sesiones) {
-      if (s.id === ses.id || s.fecha > ses.fecha || (s.fecha === ses.fecha && s.id > ses.id)) continue;
-      const e = s.ejercicios.find((x) => x.ejercicioId === id);
-      if (e && (!mejor || s.fecha > mejor.s.fecha || (s.fecha === mejor.s.fecha && s.id > mejor.s.id))) mejor = { s, e };
-    }
-    return mejor;
-  };
-  const cargaDe = (id, dia) => { const c = store.estado.catalogo.find((x) => x.id === id), modo = (c && c.modoCarga) || "total", bw = modo === "total" ? null : pesoCorporalEn(store.estado.pesajes, dia); return (p) => cargaTotal(modo, p, bw); };
-  const { series, volumen: vol } = totalesSesion(ses, store.estado.catalogo, store.estado.pesajes);
-  const nSeries = h("span"), nVol = vol ? h("span") : null;
-  if (prs.length) record();
-  E.app.abrirHoja({
-    titulo: "", cancelar: null, alturas: ["grande"],
-    accion: { texto: "Hecho", alPulsar: () => {} },
-    render(c) {
-      contar(nSeries, series, (v) => plural(Math.round(v), "serie", "series"));
-      if (nVol) contar(nVol, vol, kgTotal);
-      poner(c,
-        h("div", { class: "seccion resumen-cab" },
-          h("div", { class: "fila", style: { gap: "10px" } }, h("span", { class: "c-ok", style: { display: "flex" } }, icono("check", { tam: 30, grosor: 2.6 })), h("div", { class: "t-title1" }, ses.rutina || "Entrenamiento")),
-          h("div", { class: "t-subhead c-2 num", style: { marginTop: "4px" } }, ...[ses.duracion ? minutos(ses.duracion) : null, nSeries, nVol].filter(Boolean).flatMap((x, i) => (i ? [" · ", x] : [x])))),
-        prs.length ? h("div", { class: "seccion" }, h("div", { class: "tarjeta" },
-          h("div", { class: "fila", style: { gap: "8px", marginBottom: "8px" } }, h("span", { class: "c-accent", style: { display: "flex" } }, icono("trofeo", { tam: 22 })),
-            h("span", { class: "t-headline" }, prs.length === 1 ? "1 récord nuevo" : prs.length + " récords nuevos")),
-          prs.map((p, i) => h("div", { class: "fila entre fila-pr", style: { "--i": Math.min(i, 6) } }, h("span", null, p.e.nombre), h("span", { class: "num c-2" }, p.rm ? "e1RM " + kg(p.rm) : kg(p.peso)))))) : null,
-        deriva.length ? seccion({ cab: "Fatiga dentro de la sesión", pie: "Caída del e1RM de la primera a la última serie. Umbral: el tuyo (mediana + 1,5 desviaciones); con menos de 4 sesiones, " + UMBRAL_GENERICO_PCT + " %." },
-          lista(deriva.map(({ nombre, d }) => celda({ titulo: nombre, sub: d.personal ? "Tu mediana " + fmt(d.personal.mediana, 1) + " % · umbral " + fmt(d.umbral, 1) + " %" : "Umbral genérico " + d.umbral + " %",
-            valor: chip((d.caida > 0 ? "−" : "+") + fmt(Math.abs(d.caida), 1) + " %", d.alta ? "warn" : "ok") })))) : null,
-        seccion({ cab: "Por ejercicio" }, lista(ses.ejercicios.map((e) => {
-          const carga = cargaDe(e.ejercicioId, ses.fecha), cat = store.estado.catalogo.find((x) => x.id === e.ejercicioId), modo = (cat && cat.modoCarga) || "total";
-          const mejor = e.series.filter(cuenta).reduce((m, s) => (!m || epley(carga(s.peso), s.reps) > epley(carga(m.peso), m.reps) ? s : m), null);
-          const txtMejor = !mejor ? "" : " · mejor " + (mejor.peso > 0 ? (modo === "lastre" ? "+" : modo === "asistido" ? "−" : "") + fmt(mejor.peso, Number.isInteger(mejor.peso) ? 0 : 1) : modo === "total" ? "" : "peso corporal") + (mejor.peso > 0 || modo !== "total" ? " × " + mejor.reps : "");
-          const ant = anteriorDe(e.ejercicioId);
-          const a = ant ? mejorRM(ant.e.series, cargaDe(e.ejercicioId, ant.s.fecha)) : 0, b = mejorRM(e.series, cargaDe(e.ejercicioId, ses.fecha));
-          const dir = !ant || !a || !b ? null : b > a * 1.005 ? "sube" : b < a * 0.995 ? "baja" : "igual";
-          return celda({ titulo: e.nombre, sub: plural(e.series.length, "serie", "series") + txtMejor,
-            valor: dir ? chip(dir === "sube" ? "Mejor" : dir === "baja" ? "Peor" : "Igual", dir === "sube" ? "ok" : dir === "baja" ? "bad" : null, { icono: dir }) : null });
-        }))),
-        seccion({}, lista([celda({ icono: "compartir", colorIcono: "var(--g-azul)", titulo: "Compartir tarjeta", estilo: "accion",
-          alPulsar: () => compartirTarjeta(E.app, datosTarjeta(ses, prs.map((p) => p.e.nombre), store.estado.catalogo, store.estado.pesajes)) })], { iconos: true })));
-    },
-  });
+  const el = h("div", { class: "modal-completo fin", role: "dialog", "aria-modal": "true", "aria-label": "Resumen de " + nombre });
+  const soltarCapa = contarCapa(), soltarFoco = atraparFoco(el, () => cerrar());
+  function cerrar(inmediato = false) {
+    if (cerrada) return;
+    cerrada = true;
+    soltarFoco(); soltarCapa(); document.body.classList.remove("sin-tabbar", "con-modal");
+    if (E.app.nav) E.app.nav.refrescar();
+    if (inmediato || reducirMovimiento()) el.remove();
+    else animar(el, [{ transform: "translateY(0)" }, { transform: "translateY(100%)" }], { duration: 320, easing: CURVA }).then(() => el.remove());
+  }
+
+  const horas = pildoraHoras(() => ses, (x) => { ses = x; return store.guardarSesion(x); });
+  const filas = comparada.map(({ e, modo, mejor, pct, record: esRecord }) => h("li", { class: "fila-fin" },
+    h("span", { class: "n" }, h("span", null, e.nombre), esRecord ? h("span", { class: "c-ok", role: "img", "aria-label": "Récord" }, icono("trofeo", { tam: 16, grosor: 2 })) : null),
+    h("span", { class: "v num" }, mejor ? serieTxt(mejor, e, modo) : plural(e.series.length, "serie", "series")),
+    h("span", { class: ["d num", pct > 0 && "sube"] }, pct == null ? "" : pctTxt(pct))));
+
+  const filaRutina = cambio ? h("div", { class: "fila-rutina" }, h("span", null, cambio.textos.join(" · ")), h("button", { class: "btn peq suave", onClick: async (ev) => {
+    const b = ev.currentTarget; b.disabled = true;
+    await cambio.guardar(); filaRutina.remove(); E.app.toast("Rutina actualizada");
+  } }, "Actualizar rutina")) : null;
+
+  const valores = seriesPorMusculo(ses.ejercicios.map((e) => ({ ejercicioId: e.ejercicioId, series: e.series.filter(cuentaSerie).length })), est.catalogo);
+  el.append(
+    h("div", { class: "fin-cuerpo" },
+      h("header", { class: "fin-cab" },
+        seguir ? h("button", { class: "btn-barra atras", "aria-label": "Seguir entrenando", onClick: async () => { cerrar(true); await seguir(); } }, icono("atras", { tam: 24, grosor: 2.2 })) : null,
+        h("span", { class: "t" }, nombre),
+        h("button", { class: "btn-barra", "aria-label": "Compartir", onClick: () => compartirTarjeta(E.app, datosTarjeta(ses, records.map((x) => x.e.nombre), est.catalogo, est.pesajes)) }, icono("compartir", { tam: 24 }))),
+      portada(valores, { etiqueta: "Músculos trabajados" }),
+      h("h1", { class: "num" }, records.length ? plural(records.length, "récord", "récords") : kilos || nSeries),
+      h("p", { class: "tot num" }, [records.length || kilos ? nSeries : null, records.length ? kilos : null].filter(Boolean).join(" · ")),
+      horas, h("ul", null, filas), filaRutina),
+    h("div", { class: "fin-pie" }, h("button", { class: "btn principal", onClick: () => cerrar() }, "Listo")));
+  document.body.append(el);
+  document.body.classList.add("sin-tabbar", "con-modal");
+  if (records.length) record();
+  if (!reducirMovimiento()) animar(el.firstChild, [{ opacity: 0, transform: "translateY(26px)" }, { opacity: 1, transform: "translateY(0)" }], { duration: 420, easing: CURVA, fill: "none" });
+  return { records: records.length };
 }

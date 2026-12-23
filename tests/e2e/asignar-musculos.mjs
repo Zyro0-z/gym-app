@@ -27,23 +27,22 @@ await p.evaluate(async () => {
   await s.importar({ sesiones: [ses(1, "pressplano(manc)", "Press Plano (Manc)"), ses(2, "pressinclinado(manc)", "Press Inclinado (Manc)")], catalogo: s.estado.catalogo, rutinas: [], pesajes: [], medidas: [], molestias: [], ajustes: s.estado.ajustes }, "borrar");
 });
 await recargar(p); await p.waitForFunction(() => window.__gym); await espera(800);
-await p.getByRole("tab", { name: /Progreso/ }).click(); await espera();
-await p.getByText("Músculos", { exact: true }).first().click(); await espera();
-await p.getByRole("button", { name: "Músculos", exact: true }).click(); await espera();
-await p.getByRole("button", { name: "8 semanas", exact: true }).click(); await espera();
+await p.evaluate(() => window.__gym.nav.ir("musculos", { pestana: "progreso" })); await espera(900);
+const pantalla = p.locator('.pantalla[data-ruta="musculos"]');
 
-paso("sin músculos asignados el mapa lo explica y ofrece asignarlos");
-let txt = await p.locator("#app").innerText();
-assert.match(txt, /Ejercicios sin músculos asignados/);
+paso("sin músculos asignados la pantalla ofrece asignarlos");
+let txt = await pantalla.innerText();
+assert.match(txt, /Músculos por asignar/i);
 assert.match(txt, /Asignar músculos automáticamente/);
 assert.match(txt, /Ejercicio raro/, "el que no está en el catálogo base se lista para asignarlo a mano");
 
 paso("al asignar, el mapa detallado separa pecho superior y resto de pecho");
-await p.getByText("Asignar músculos automáticamente").click(); await espera(800);
-txt = await p.locator("#app").innerText();
+await pantalla.getByText("Asignar músculos automáticamente").click(); await espera(800);
+txt = await pantalla.innerText();
 assert.match(txt, /Pecho superior \(clavicular\)/);
 assert.match(txt, /Pecho medio e inferior \(esternal\)/);
-assert.doesNotMatch(txt, /Ejercicios sin músculos asignados/);
+assert.doesNotMatch(txt, /Asignar músculos automáticamente/);
+assert.match(txt, /Ejercicio raro/, "el desconocido sigue en la lista");
 const e = await p.evaluate(() => JSON.parse(JSON.stringify(window.__gym.store.estado.catalogo)));
 assert.deepEqual(e.find((x) => x.id === "pressinclinado(manc)").musculos.p, ["pecho-clavicular"]);
 assert.deepEqual(e.find((x) => x.id === "pressplano(manc)").musculos.p, ["pecho-esternal"]);

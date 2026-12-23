@@ -49,23 +49,22 @@ await arrastra([320, 300], [60, 300]);
 const m2 = await pildora();
 ok(await p.evaluate(() => window.__gym.nav.pestana) === "progreso" && m2.x === m2.bx, "deslizar la pantalla también lleva la píldora");
 
-const hiC = await centro(".tabbar [data-tab=historial]");
-const fuera = await arrastra(hiC, [389, hiC[1]], { sonda: () => sobresale(".tabbar", ".tabbar .pildora-tab") });
+const prC = await centro(".tabbar [data-tab=progreso]");
+const fuera = await arrastra(prC, [389, prC[1]], { sonda: () => sobresale(".tabbar", ".tabbar .pildora-tab") });
 ok(fuera <= 1, "arrastrada hasta el borde derecho, la píldora no se sale de la tab bar (" + fuera + " px)");
 
 // ── guía: segmentado, fila y hoja ──
-await p.locator(".tabbar [data-tab=ajustes]").click(); await p.waitForTimeout(700);
 await p.evaluate(() => window.__gym.nav.ir("guia")); await p.waitForTimeout(800);
 const seg = p.locator(".pestana.activa .pantalla:last-child .segmentado[aria-label=Periodo]");
 await seg.scrollIntoViewIfNeeded(); await p.waitForTimeout(300);
 const sb = await seg.boundingBox();
 const marcado = () => seg.locator("[aria-checked=true]").innerText();
 const s0 = await marcado();
-await arrastra([sb.x + sb.width * 0.125, sb.y + sb.height / 2], [sb.x + sb.width * 0.62, sb.y + sb.height / 2]);
-ok(s0 === "1M" && (await marcado()) === "6M", "arrastrar la píldora del segmentado de 1M a 6M la elige (" + s0 + " → " + (await marcado()) + ")");
+await arrastra([sb.x + sb.width / 6, sb.y + sb.height / 2], [sb.x + sb.width / 2, sb.y + sb.height / 2]);
+ok(s0 === "3 meses" && (await marcado()) === "6 meses", "arrastrar la píldora del segmentado la lleva a la opción de al lado (" + s0 + " → " + (await marcado()) + ")");
 ok(await p.evaluate(() => window.__gym.nav.profundidad) === 1, "y no desliza de pantalla");
 const sb2 = await seg.boundingBox();
-const segFuera = await arrastra([sb2.x + sb2.width * 0.125, sb2.y + sb2.height / 2], [389, sb2.y + sb2.height / 2], { sonda: () => seg.evaluate((s) => Math.round(s.querySelector(".pildora").getBoundingClientRect().right - s.getBoundingClientRect().right)) });
+const segFuera = await arrastra([sb2.x + sb2.width / 2, sb2.y + sb2.height / 2], [389, sb2.y + sb2.height / 2], { sonda: () => seg.evaluate((s) => Math.round(s.querySelector(".pildora").getBoundingClientRect().right - s.getBoundingClientRect().right)) });
 ok(segFuera <= 1, "ni la del segmentado al llevarla al final (" + segFuera + " px)");
 
 const fila = p.locator(".celda-desliza").first();
@@ -78,15 +77,15 @@ ok(await fila.evaluate((e) => e.classList.contains("desplazada")), "y se queda a
 await p.locator(".celda-desliza .borrar button").first().click(); await p.waitForTimeout(400);
 ok(await p.locator(".toast.visible").count() === 1, "Borrar ejecuta la acción");
 
-await p.getByText("Hoja grande").scrollIntoViewIfNeeded();
-await p.getByText("Hoja grande").click(); await p.waitForTimeout(700);
+await p.getByText("Hoja", { exact: true }).scrollIntoViewIfNeeded();
+await p.getByText("Hoja", { exact: true }).click(); await p.waitForTimeout(700);
 ok(await p.locator(".hoja").count() === 1, "abre la hoja");
 const hb = await p.locator(".hoja-cuerpo").boundingBox();
 await arrastra([hb.x + hb.width / 2, hb.y + 140], [hb.x + hb.width / 2, hb.y + 400], { pasos: 12 });
 const tras = await p.locator(".hoja").count();
 if (tras) { const r = await p.getByText("Descartar cambios").count(); if (r) await p.getByText("Descartar cambios").click(); await p.waitForTimeout(600); }
 ok(tras === 0, "arrastrar hacia abajo desde el cuerpo cierra la hoja");
-await p.getByText("Hoja grande").click(); await p.waitForTimeout(700);
+await p.getByText("Hoja", { exact: true }).click(); await p.waitForTimeout(700);
 await arrastra([hb.x + hb.width / 2, hb.y + 300], [hb.x + hb.width / 2, hb.y + 120], { pasos: 10 });
 ok(await p.locator(".hoja").count() === 1, "arrastrar hacia arriba desde el cuerpo no la cierra (es scroll)");
 

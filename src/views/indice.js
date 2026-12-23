@@ -2,8 +2,9 @@
 import { poner } from "../ui/dom.js";
 import { vacio } from "../ui/controles.js";
 import { vistaHoy } from "./hoy.js";
-import { vistaProgreso } from "./progreso.js";
-import { vistaHistorial, vistaSesion } from "./historial.js";
+import { vistaProgreso, vistaMarcas } from "./progreso.js";
+import { vistaHistorial } from "./historial.js";
+import { vistaSesion } from "./sesion.js";
 import { vistaAjustes, vistaApariencia } from "./ajustes.js";
 import { vistaDatos } from "./datos.js";
 import { vistaGuia } from "./guia.js";
@@ -14,14 +15,12 @@ import { vistaRutinas, vistaRutina, vistaHorario, vistaEjercicios, vistaEjercici
   vistaBloques, vistaBloque, vistaEntrenamiento, vistaCalidad, vistaAvanzado } from "./editores.js";
 
 // Vistas que necesitan el análisis: sin él (el Worker aún calcula) se ve un esqueleto
-for (const v of [vistaHoy, vistaProgreso, vistaHistorial, vistaSesion, vistaEjercicio, vistaGrupo, vistaCalidad]) v.analisis = true;
-vistaHoy.esqueleto = vistaProgreso.esqueleto = "tarjetas";
+for (const v of [vistaProgreso, vistaMarcas, vistaMusculos, vistaPesajes, vistaHistorial, vistaSesion, vistaEjercicio, vistaGrupo, vistaCalidad]) v.analisis = true;
 
 export const PESTANAS = [
   { id: "hoy", titulo: "Hoy", icono: "hoy" },
   { id: "progreso", titulo: "Progreso", icono: "progreso" },
   { id: "historial", titulo: "Historial", icono: "historial" },
-  { id: "ajustes", titulo: "Ajustes", icono: "ajustes" },
 ];
 
 function vistaNoEncontrada() {
@@ -31,7 +30,7 @@ function vistaNoEncontrada() {
 export const VISTAS = {
   hoy: vistaHoy, progreso: vistaProgreso, historial: vistaHistorial, ajustes: vistaAjustes,
   sesion: vistaSesion, apariencia: vistaApariencia, datos: vistaDatos, guia: vistaGuia,
-  ejercicio: vistaEjercicio, grupo: vistaGrupo,
+  ejercicio: vistaEjercicio, grupo: vistaGrupo, marcas: vistaMarcas,
   rutinas: vistaRutinas, rutina: vistaRutina, horario: vistaHorario, ejercicios: vistaEjercicios, ejercicioCat: vistaEjercicioCat,
   grupos: vistaGrupos, objetivos: vistaObjetivos, cuerpo: vistaCuerpo, bloques: vistaBloques, bloque: vistaBloque,
   entrenamiento: vistaEntrenamiento, calidad: vistaCalidad, avanzado: vistaAvanzado,

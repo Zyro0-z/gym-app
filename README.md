@@ -10,7 +10,7 @@ Instalar: en Safari, Compartir → Añadir a pantalla de inicio.
 
 | Carpeta | Contenido |
 |---|---|
-| `src/core/` | Lógica de cálculo pura (progresión, sugerencia, RPE, estancamiento, fatiga, peso, semanas, calidad). Sin DOM. |
+| `src/core/` | Lógica de cálculo pura (objetivos, progresión, RPE, estancamiento, fatiga, peso, semanas, calidad). Sin DOM. |
 | `src/data/` | Modelo de datos, IndexedDB, migraciones versionadas y copias de seguridad. |
 | `src/ui/` | Sistema de diseño: tokens, iconos propios, navegación, hojas, listas, gráficas SVG. |
 | `src/views/` | Pantallas. |
@@ -26,8 +26,7 @@ contenido. Todo fichero nuevo va en `FICHEROS` (un test sigue los imports desde 
 
 - Las migraciones son atómicas y conservan siempre una copia íntegra de los datos anteriores.
 - **Copia en Archivos** (Ajustes › Datos › «Guardar copia en Archivos»): abre la hoja de Compartir con
-  `gym-copia-AAAA-MM-DD.json`; desde ahí, «Guardar en Archivos». Si la última copia exportada tiene
-  más de 7 días o hay más de 5 sesiones nuevas, Hoy lo recuerda (se puede posponer 3 días).
+  `gym-copia-AAAA-MM-DD.json`; desde ahí, «Guardar en Archivos». Ajustes dice cuánto hace de la última.
 - **Copias internas**: la app guarda sola una copia en IndexedDB cada 5 sesiones nuevas (configurable)
   y siempre antes de importar o restaurar; conserva las 3 últimas y la de la última importación.
   Renombrar, unir o borrar un ejercicio guarda su propia copia aparte, sin gastar esas. Se pueden
@@ -43,17 +42,14 @@ La app no sincroniza entre dispositivos: el camino soportado es la copia a mano 
 
 ## Progresión y análisis
 
-- **Doble progresión** por ejercicio con rango de reps (`src/core/progresion.js`). La sugerencia de
-  carga es una sola para Hoy, la Sala, «Próxima vez» y el detalle del ejercicio
-  (`sugerenciaPara` en `src/core/sugerencia.js`): progresión, ajuste por RPE y descarga.
-- **Serie top** (ejercicio marcado «top»): cuenta el RPE de la serie top, no el de los back-offs. Al
-  llegar al tope del rango con RPE apuntado, la carga siguiente sale del e1RM de esa serie y del RPE
-  objetivo de la rutina (9 si no lo fija), sin subir más que el incremento.
-- **Señal del día** (Sala): tras la serie top con RPE, si su e1RM se aleja un 5 % o más del de la
-  última sesión, propone los back-offs que salen de la serie de hoy.
-- **Semáforo** por ejercicio: «Progresa» solo si la mejora supera tu ruido personal del e1RM.
-- **Fatiga dentro de la sesión** (resumen): caída del e1RM de la primera a la última serie frente a
-  la tuya habitual; con serie top, solo entre back-offs.
+- **Rutina que toca**: la siguiente a la última hecha, en el orden de Ajustes › Rutinas (`src/core/objetivo.js`).
+- **Objetivo de cada serie**: parte de la misma serie de la última vez que hiciste esa rutina. Una repetición más con
+  el mismo peso o, al llegar al tope del rango, el peso siguiente si las repeticiones que salen con él siguen dentro.
+  En descarga, el mismo peso sin pasar del mínimo del rango. Es el mismo cálculo en Hoy, el entreno y la ficha.
+- **Salto de peso** (− y +): el que tenga puesto el ejercicio o, si no, el menor hueco entre los pesos que ya usas en él.
+- **Récord**: superar tu mejor 1RM estimado o tu mejor peso. Igualarlos no cuenta, y la primera vez tampoco.
+- **Fin del entreno**: si terminas más de 10 minutos después de la última serie, el fin es la hora de esa serie. El día, el
+  inicio y el fin se pueden cambiar en el resumen y desde Historial.
 - **Tarjeta de sesión** (Historial y resumen): imagen PNG 1080 × 1350 con lo esencial, para compartir.
 
 ## Con la pantalla bloqueada
@@ -134,7 +130,7 @@ Mide con los colores ya resueltos:
 - con texto grande, que nada se salga, se corte o se solape.
 
 Sale con error si encuentra algo; los textos truncados con «…» son solo un aviso. Opciones:
-`--solo normal|grande` y `--fotos <carpeta>`. El informe queda en `tests/salida/a11y-<motor>.json`.
+`--solo normal|grande`, `--parte i/n` (para repartirla en varios procesos) y `--fotos <carpeta>`. El informe queda en `tests/salida/a11y-<motor>.json`.
 
 Las gráficas llevan en su etiqueta un resumen textual (último valor, mínimo, máximo, tendencia) y el
 mapa corporal, la lista de grupos de más a menos. Con `prefers-reduced-motion` no hay transiciones ni
@@ -143,4 +139,4 @@ animaciones. El tamaño del texto sigue al del sistema (`-apple-system-body`).
 ## Licencias
 
 Las imágenes del diagrama corporal se generaron con Gemini ([aviso](assets/licencias/NOTICE-cuerpo-muscular.txt)). El resto
-del código, los iconos y las insignias son propios.
+del código y los iconos son propios.

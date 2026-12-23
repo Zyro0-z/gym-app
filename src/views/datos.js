@@ -141,4 +141,4 @@ export function vistaDatos(_p, app) {
     },
   };
 }
-vistaDatos.pestana = "ajustes";
+vistaDatos.pestana = "hoy";

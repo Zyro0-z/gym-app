@@ -24,4 +24,4 @@ export function vistaHorario(_p, app) {
     },
   };
 }
-vistaHorario.pestana = "ajustes";
+vistaHorario.pestana = "hoy";

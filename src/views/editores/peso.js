@@ -43,4 +43,4 @@ export function vistaCuerpo(_p, app) {
     },
   };
 }
-vistaCuerpo.pestana = "ajustes";
+vistaCuerpo.pestana = "hoy";

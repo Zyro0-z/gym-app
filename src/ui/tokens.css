@@ -17,7 +17,8 @@
   --label-3: rgba(60, 60, 67, .3);
   /* label-3 solo para lo inactivo y los placeholders; iconos que informan usan --label-icono (3:1) */
   --label-icono: rgba(60, 60, 67, .57);
-  --separator: rgba(60, 60, 67, .29);
+  --separator: rgba(60, 60, 67, .29);   /* líneas de medio píxel de las listas */
+  --linea: rgba(60, 60, 67, .15);       /* líneas de un píxel sobre el fondo o el panel */
   --bar-bg: rgba(249, 249, 249, .94);
   --sheet-bg: #F2F2F7;
   --veil: rgba(0, 0, 0, .4);
@@ -38,6 +39,22 @@
   --chevron: #C4C4C6;
   --hud: rgba(44, 44, 46, .96);
   --alert-bg: rgba(242, 242, 242, .92);
+  /* panel flotante, campos y teclas, pistas de lo pendiente y botón principal (tinta sobre el fondo, no el acento) */
+  --panel: rgba(255, 255, 255, .94);
+  --sombra-panel: 0 0 0 .5px rgba(60, 60, 67, .14), 0 18px 44px rgba(15, 23, 42, .2);
+  --velo-panel: rgba(31, 36, 43, .28);
+  --campo: #ECEFF4;
+  --barra: rgba(252, 253, 255, .86);
+  --pildora: rgba(0, 0, 0, .08);
+  --pista: #D3D8E1;
+  --principal: #16181D;
+  --sobre-principal: #FFFFFF;
+  /* texto sobre el color de la rutina y tinte de su banda y su tarjeta */
+  --sobre-ruta: #FFFFFF;
+  --tinte-banda: 10%;
+  --tinte-dia: 8%;
+  --tinte-carta: 16%;
+  --base-carta: var(--cell);
 
   /* acento: azul por defecto. --accent: rellenos con texto blanco (4,5:1) y gráficos (3:1);
      --accent-ink: texto sobre el fondo (4,5:1). Algo más oscuros que los de iOS (Fase 6.7). */
@@ -53,25 +70,23 @@
      las miniaturas de un mismo grupo comparten escala. */
   --graf-banda: color-mix(in srgb, var(--accent) 17%, transparent);
 
-  /* tipografía (rem sobre el tamaño de texto del sistema; 1rem = 17 pt por defecto) */
-  --f-large: 1.8rem;        /* 30 */
-  --f-title1: 1.647rem;     /* 28 */
-  --f-title2: 1.294rem;     /* 22 */
-  --f-title3: 1.176rem;     /* 20 */
-  --f-headline: 1rem;       /* 17 */
+  /* series frente al objetivo semanal: faltan, en rango y de más. --zona se multiplica sobre el mapa; --rango va en barras y puntos (3:1) */
+  --zona-falta: #7890B5; --zona-bien: #FF6A2A; --zona-pasa: #FF3D2E;
+  --rango-falta: #526B92; --rango-bien: #C2491A; --rango-pasa: #B3261E;
+
+  /* tipografía (rem sobre el tamaño de texto del sistema; 1rem = 17 pt por defecto): cinco tamaños y ninguno más */
+  --f-cifra: 3.059rem;      /* 52 */
+  --f-large: 1.765rem;      /* 30 */
+  --f-title: 1.294rem;      /* 22 */
   --f-body: 1rem;           /* 17 */
-  --f-callout: .941rem;     /* 16 */
-  --f-subhead: .882rem;     /* 15 */
   --f-footnote: .765rem;    /* 13 */
-  --f-caption1: .706rem;    /* 12 */
-  --f-caption2: .647rem;    /* 11 */
 
   /* geometría */
   --gutter: 16px;
   --r-control: 10px;
-  --r-cell: 12px;
-  --r-card: 20px;
-  --r-sheet: 10px;
+  --r-cell: 22px;
+  --r-card: 26px;
+  --r-sheet: 30px;
   --tap: 44px;
   --nav-h: 44px;
   --tab-h: 72px;
@@ -100,28 +115,44 @@
   /* color de rutina en el calendario: contraste ≥ 4,5 sobre la tarjeta */
   --ruta-0: #5C9EEB; --ruta-1: #19CC55; --ruta-2: #E68033; --ruta-3: #EE72A0; --ruta-4: #C180EF; --ruta-5: #19C9CC; --ruta-6: #CC9719; --ruta-7: #EE7672;
   --bg-grouped: #08090C;
-  --cell: #11141B;
-  --cell-2: #191D27;
-  --cell-pressed: #232836;
+  --cell: #13161D;
+  --cell-2: #1F232C;
+  --cell-pressed: #2A2F3A;
   --fill: rgba(120, 120, 128, .36);
   --fill-2: rgba(120, 120, 128, .24);
   --label: #F6F7FA;
-  --label-2: #97A1B5;
+  --label-2: #9AA3B5;
   --label-3: #5D677C;
   --label-icono: #7A859B;
-  --separator: rgba(255, 255, 255, .09);
+  --separator: rgba(255, 255, 255, .1);
+  --linea: rgba(255, 255, 255, .1);
   --bar-bg: rgba(20, 23, 31, .9);
   --sheet-bg: #11141B;
   --veil: rgba(0, 0, 0, .5);
   --shadow-sheet: 0 0 0 transparent;
-  --shadow-pill: none;
+  --shadow-pill: 0 1px 3px rgba(0, 0, 0, .3);
   --borde-card: inset 0 0 0 1px rgba(255, 255, 255, .075), inset 0 1px 0 rgba(255, 255, 255, .065);
   --borde-fino: inset 0 0 0 1px rgba(255, 255, 255, .075);
   --tab-off: #8E96A8;
-  --seg-pill: #2B3245;
+  --seg-pill: #414857;
   --chevron: #5D677C;
   --hud: rgba(35, 40, 54, .96);
   --alert-bg: rgba(25, 29, 39, .94);
+  --panel: rgba(24, 27, 34, .94);
+  --sombra-panel: inset 0 0 0 1px rgba(255, 255, 255, .07), 0 18px 44px rgba(0, 0, 0, .6);
+  --velo-panel: rgba(0, 0, 0, .55);
+  --campo: #262A34;
+  --barra: rgba(26, 29, 37, .86);
+  --pildora: rgba(246, 247, 250, .1);
+  --pista: #2A2F3A;
+  --principal: #F4F5F7;
+  --sobre-principal: #0B0C10;
+  --sobre-ruta: #08090C;
+  --tinte-banda: 13%;
+  --tinte-dia: 12%;
+  --tinte-carta: 14%;
+  --base-carta: var(--bg-grouped);
+  --rango-falta: #7890B5; --rango-bien: #F2682C; --rango-pasa: #FF4336;
   --ok: #30D158;
   --warn: #FF9F0A;
   --bad: #FF453A;
@@ -138,9 +169,11 @@
 
 /* ── Niebla (Ajustes › Apariencia): el claro con superficies gris azulado, sin blanco puro. Contraste AA como el claro ── */
 :root[data-tono="niebla"] {
-  --bg: #EFF2F5; --bg-grouped: #E3E7EC; --cell: #EFF2F5; --cell-2: #DBE0E7; --cell-pressed: #CFD5DD;
-  --label: #1F242B; --label-2: #58606C; --label-3: #A9B0BA; --label-icono: #6C747E;
-  --separator: rgba(40, 50, 65, .17); --bar-bg: rgba(232, 236, 241, .94); --sheet-bg: #E3E7EC;
+  --bg: #F1F4F7; --bg-grouped: #E3E7EC; --cell: #F1F4F7; --cell-2: #E0E5EB; --cell-pressed: #CBD2DB;
+  --panel: rgba(249, 250, 252, .94); --sombra-panel: 0 0 0 .5px rgba(40, 50, 65, .12), 0 18px 44px rgba(31, 36, 43, .18);
+  --campo: #E3E7EC; --pista: #CBD2DB; --principal: #1F242B; --barra: rgba(246, 248, 250, .86); --pildora: rgba(31, 36, 43, .1);
+  --label: #1F242B; --label-2: #565E6A; --label-3: #A9B0BA; --label-icono: #6C747E;
+  --separator: rgba(40, 50, 65, .17); --linea: rgba(40, 50, 65, .14); --bar-bg: rgba(232, 236, 241, .94); --sheet-bg: #E3E7EC;
   --seg-pill: #F6F8FA; --chevron: #ADB4BE; --tab-off: #5A626E; --alert-bg: rgba(232, 236, 241, .94);
   --ok: #24893D; --warn: #AD6500; --bad: #D93229; --ok-ink: #1A612C; --warn-ink: #7D4900; --bad-ink: #9D251E;
   --ruta-0: #1559A6; --ruta-1: #0D672B; --ruta-2: #8C4612; --ruta-3: #A6144A; --ruta-4: #7F1FC2; --ruta-5: #0C6363; --ruta-6: #73540E; --ruta-7: #A81A15;
@@ -153,14 +186,14 @@
 :root[data-accent="rojo"]     { --accent: #DE332A; --accent-ink: #AE2821; }
 :root[data-accent="naranja"]  { --accent: #AD6500; --accent-ink: #885000; }
 :root[data-accent="verde"]    { --accent: #23873D; --accent-ink: #1D6C31; }
-:root[data-accent="grafito"]  { --accent: #76767A; --accent-ink: #5F5F63; }
+:root[data-accent="grafito"]  { --accent: #76767A; --accent-ink: var(--label); }
 :root[data-theme="dark"][data-accent="indigo"]   { --accent: #5E5CE6; --accent-ink: #9E9DF0; }
 :root[data-theme="dark"][data-accent="morado"]   { --accent: #A64ED3; --accent-ink: #D188F6; }
 :root[data-theme="dark"][data-accent="rosa"]     { --accent: #DE3053; --accent-ink: #FF7B95; }
 :root[data-theme="dark"][data-accent="rojo"]     { --accent: #D93B31; --accent-ink: #FF7F77; }
 :root[data-theme="dark"][data-accent="naranja"]  { --accent: #A66706; --accent-ink: #FF9F0A; }
 :root[data-theme="dark"][data-accent="verde"]    { --accent: #1F8839; --accent-ink: #30D158; }
-:root[data-theme="dark"][data-accent="grafito"]  { --accent: #757579; --accent-ink: #A5A5AA; }
+:root[data-theme="dark"][data-accent="grafito"]  { --accent: #757579; --accent-ink: var(--label); }
 /* Color del mapa corporal y de su leyenda: el acento del tema claro también en oscuro, para que la escala de menos a más sea la misma */
 :root { --mapa: var(--accent); --mapa-1: #7890B5; --mapa-2: #E58C3A; --mapa-3: #FF6A2A; --mapa-4: #FF3D2E; }
 :root[data-theme="dark"] { --mapa: #0071ED; }

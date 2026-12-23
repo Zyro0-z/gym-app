@@ -1,4 +1,4 @@
-// Háptica (docs/DISENO.md §3.7). En Safari 17.4+ un <input type="checkbox" switch> da un toque
+// Háptica (docs/DISENO.md §4). En Safari 17.4+ un <input type="checkbox" switch> da un toque
 // háptico al cambiar; se pulsa uno oculto. Si no existe, navigator.vibrate; si tampoco, nada.
 let activa = true, label = null;
 
@@ -48,4 +48,20 @@ export function record() {
   if (!activa) return;
   if (!soportaSwitch() && navigator.vibrate) { if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return; try { navigator.vibrate([12, 50, 12, 50, 28]); } catch (e) {} return; }
   toque(); setTimeout(toque, 90); setTimeout(toque, 180);
+}
+
+/**
+ * Botón que vibra al tocarlo con el dedo. Desde iOS 26.5 el interruptor pulsado por código ya no vibra: solo uno nativo que se
+ * toque de verdad. Se pone uno transparente encima; el botón de debajo sigue siendo el del teclado y el lector de pantalla.
+ * @returns {HTMLElement} lo que hay que poner en la página (el botón, o su envoltorio con el interruptor)
+ */
+export function conToque(boton, alPulsar) {
+  boton.addEventListener("click", () => { impacto(); alPulsar(); });
+  if (!activa || !soportaSwitch()) return boton;
+  const i = document.createElement("input");
+  i.type = "checkbox"; i.setAttribute("switch", ""); i.tabIndex = -1; i.setAttribute("aria-hidden", "true");
+  i.addEventListener("click", () => alPulsar());
+  const c = document.createElement("span");
+  c.className = "con-toque"; c.append(boton, i);
+  return c;
 }

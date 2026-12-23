@@ -92,6 +92,10 @@ export function volumenBorrador(d, catalogo, pesajes = [], fecha = null) {
   return totalesSesion({ fecha, ejercicios }, catalogo, pesajes).volumen;
 }
 
+const OLVIDO_MS = 10 * 60000;
+/** Fin por defecto de un entreno: ahora o, si hace más de 10 min de la última serie (se te olvidó terminar), la hora de esa serie. */
+export const finPorDefecto = (ultima, ahora) => (ultima && ahora - ultima > OLVIDO_MS ? ultima : ahora);
+
 export function leerSesiones(C) {
   const orden = (C.modelo.sesiones || []).slice().sort((a, b) =>
     (b.fecha ? Date.parse(b.fecha) : 0) - (a.fecha ? Date.parse(a.fecha) : 0) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
@@ -167,14 +171,18 @@ export function porEjercicio(C, TODAS) {
   return lista;
 }
 
-/** Récords de un día: ejercicios cuyo mejor e1RM o mayor peso (de todo el historial) se hizo ese día. Para la última sesión son los «récords nuevos». */
+/**
+ * Récords de un día: ejercicios que ese día superaron su mejor 1RM estimado o su mayor peso de todos los días anteriores.
+ * Igualar una marca no es superarla, y la primera vez que se hace un ejercicio no hay ninguna que superar.
+ */
 export function prsDelDia(EJERCICIOS, dia) {
-  const out = [];
+  const out = [], tope = (h) => h.series.reduce((m, st) => Math.max(m, st.peso), 0);
   for (const e of EJERCICIOS) {
-    if (!e.rmMax || !e.rmMax.dia) continue;
-    const esRM = e.rmMax.dia === dia;
-    const esPeso = e.pesoMax && e.pesoMax.dia === dia;
-    if (esRM || esPeso) out.push({ e, peso: esPeso ? e.pesoMax.st.peso : null, rm: esRM ? e.rmMax.st.oneRM : null, reps: e.rmMax.st.reps });
+    const hoy = e.hist.find((h) => h.dia === dia), antes = e.hist.filter((h) => h.dia < dia);
+    if (!hoy || !antes.length) continue;
+    const rm = hoy.mejorRM > Math.max(...antes.map((h) => h.mejorRM)) + 1e-9 ? hoy.mejorRM : null;
+    const peso = tope(hoy) > Math.max(...antes.map(tope)) + 1e-9 ? tope(hoy) : null;
+    if (rm != null || peso != null) out.push({ e, peso, rm, reps: hoy.mejorRMReps });
   }
   return out;
 }

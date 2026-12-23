@@ -3,6 +3,7 @@
 import { chromium, webkit } from "playwright";
 import assert from "node:assert/strict";
 import { servir, recargar } from "../serve.mjs";
+import { manejar } from "../manejo.mjs";
 
 const motor = process.argv[2] || "chromium", nav = { chromium, webkit }[motor];
 const PUERTO = 8797;
@@ -28,17 +29,15 @@ await p.evaluate(async () => {
 });
 await recargar(p); await p.waitForFunction(() => window.__gym); await espera(800);
 await p.evaluate(() => window.__gym.entreno.empezar("Torso")); await espera(900);
-const press = p.locator(".modal-completo .ej").nth(0);
+const en = manejar(p);
 
 paso("el descanso propio del ejercicio sustituye al de Ajustes");
-await press.getByLabel("Peso de la serie 1").fill("60"); await press.getByLabel("Repeticiones de la serie 1").fill("8");
-await press.locator(".serie .check").first().click(); await espera(500);
+await en.serie("60", 8); await espera(500);
 let e = await estado();
 assert.equal(e.borrador.descanso.total, 45, "descanso de 45 s del ejercicio");
 
 paso("Cambiar ejercicio ofrece los del mismo músculo principal, no los de otro");
-await press.getByRole("button", { name: /Opciones de Press banca/ }).click(); await espera(500);
-await p.getByRole("button", { name: /Cambiar ejercicio/ }).click(); await espera(700);
+await en.menu("Cambiar ejercicio"); await espera(700);
 const hoja = await p.locator(".hoja").last().innerText();
 assert.match(hoja, /Mismo músculo principal/);
 assert.match(hoja, /Press en máquina/); assert.match(hoja, /Flexiones/);
@@ -52,8 +51,8 @@ assert.equal(e.borrador.ejercicios[0].ejercicioId, "flexiones");
 assert.equal(e.borrador.ejercicios[0].tipo, "reps");
 
 paso("y de vuelta a uno de peso se quita el tipo «reps»");
-await p.locator(".modal-completo .ej").nth(0).getByRole("button", { name: /Opciones de Flexiones/ }).click(); await espera(500);
-await p.getByRole("button", { name: /Cambiar ejercicio/ }).click(); await espera(700);
+assert.equal(await en.titulo(), "Flexiones");
+await en.menu("Cambiar ejercicio"); await espera(700);
 await p.locator(".hoja .celda", { hasText: "Press en máquina" }).first().click(); await espera(600);
 e = await estado();
 assert.equal(e.borrador.ejercicios[0].ejercicioId, "pressmaquina");

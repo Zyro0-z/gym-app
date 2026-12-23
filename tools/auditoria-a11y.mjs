@@ -8,12 +8,14 @@
 //   · cero saltos de layout (layout-shift sin interacción) y textos sin «NaN/undefined/[object»
 // y, con texto grande (Dynamic Type de accesibilidad, 28 px de cuerpo), que nada se corta, se
 // solapa ni desborda en horizontal.
-// Uso: node tools/auditoria-a11y.mjs [chromium|webkit] [--fotos carpeta] [--solo grande|normal]
+// Uso: node tools/auditoria-a11y.mjs [chromium|webkit] [--fotos carpeta] [--solo grande|normal] [--parte 1/4]
+// (--parte reparte las pasadas para lanzar varias a la vez)
 // Sale con código 1 si hay incumplimientos. Datos: los sintéticos del golden master.
 import { chromium, webkit } from "playwright";
 import { existsSync, readFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { servir } from "../tests/serve.mjs";
+import { manejar } from "../tests/manejo.mjs";
 import { crearCopia } from "../src/data/modelo.js";
 import { instalar, auditarVista, auditarGrande, focoActual, focoAlPrincipio, ROLES_CON_NOMBRE } from "./a11y-pagina.mjs";
 
@@ -34,26 +36,31 @@ const anotar = (mapa, pantalla, x) => { const k = x.tipo + "|" + x.donde + "|" +
 /** Pasos del recorrido: [nombre, abrir(p, g)] con g = utilidades. Los estados con capas al final. */
 function recorrido(ids) {
   const P = [["hoy", (g) => g.tab("hoy")]];
-  for (const s of ["Resumen", "Ejercicios", "Músculos", "Cuerpo"]) P.push(["progreso-" + s.toLowerCase(), async (g) => { await g.tab("progreso"); await g.seg(s); }]);
-  P.push(["historial", (g) => g.tab("historial")], ["ajustes", (g) => g.tab("ajustes")]);
-  const rutas = [["ejercicio", ids.ej && "ejercicio/" + encodeURIComponent(ids.ej), "progreso"], ["grupo", "grupo/" + encodeURIComponent(ids.grupo), "progreso"], ["musculos", "musculos", "progreso"],
-    ["sesion", ids.ses && "sesion/" + encodeURIComponent(ids.ses), "historial"], ["rutinas", "rutinas", "ajustes"], ["rutina", ids.rut && "rutina/" + encodeURIComponent(ids.rut), "ajustes"],
-    ["horario", "horario", "ajustes"], ["ejercicios", "ejercicios", "ajustes"], ["ejercicio-cat", ids.cat && "ejercicioCat/" + encodeURIComponent(ids.cat), "ajustes"],
-    ["entrenamiento", "entrenamiento", "ajustes"], ["objetivos", "objetivos", "ajustes"], ["cuerpo", "cuerpo", "ajustes"], ["bloques", "bloques", "ajustes"], ["bloque", "bloque/+", "ajustes"],
-    ["grupos", "grupos", "ajustes"], ["apariencia", "apariencia", "ajustes"], ["datos", "datos", "ajustes"], ["calidad", "calidad", "ajustes"], ["avanzado", "avanzado", "ajustes"], ["guia", "guia", "ajustes"]];
+  P.push(["progreso", (g) => g.tab("progreso")], ["historial", (g) => g.tab("historial")]);
+  const rutas = [["ejercicio", ids.ej && "ejercicio/" + encodeURIComponent(ids.ej), "progreso"], ["grupo", "grupo/" + encodeURIComponent(ids.grupo), "progreso"], ["musculos", "musculos", "progreso"], ["marcas", "marcas", "progreso"], ["ajustes", "ajustes", "hoy"], ["pesajes", "pesajes", "hoy"],
+    ["sesion", ids.ses && "sesion/" + encodeURIComponent(ids.ses), "historial"], ["rutinas", "rutinas", "hoy"], ["rutina", ids.rut && "rutina/" + encodeURIComponent(ids.rut), "hoy"],
+    ["horario", "horario", "hoy"], ["ejercicios", "ejercicios", "hoy"], ["ejercicio-cat", ids.cat && "ejercicioCat/" + encodeURIComponent(ids.cat), "hoy"],
+    ["entrenamiento", "entrenamiento", "hoy"], ["objetivos", "objetivos", "hoy"], ["cuerpo", "cuerpo", "hoy"], ["bloques", "bloques", "hoy"], ["bloque", "bloque/+", "hoy"],
+    ["grupos", "grupos", "hoy"], ["apariencia", "apariencia", "hoy"], ["datos", "datos", "hoy"], ["calidad", "calidad", "hoy"], ["avanzado", "avanzado", "hoy"], ["guia", "guia", "hoy"]];
   for (const [n, r, t] of rutas) if (r) P.push([n, async (g) => { await g.tab(t); await g.tab(t); await g.ir(r, t); }]);
   P.push(
-    ["hoja-pesaje", async (g) => { await g.tab("hoy"); await g.p.getByRole("button", { name: "Añadir pesaje" }).click(); await g.espera(600); }, { capa: ".hoja", rol: "dialog" }],
+    ["panel-pesaje", async (g) => { await g.tab("hoy"); await g.tab("hoy"); await g.p.getByRole("button", { name: "Apuntar peso" }).click(); await g.espera(600); }, { capa: ".panel", rol: "dialog" }],
+    ["panel-rutinas", async (g) => { await g.cerrarCapas(); await g.p.getByRole("button", { name: "Otra rutina" }).click(); await g.espera(600); }, { capa: ".panel", rol: "dialog" }],
+    ["panel-ejercicios", async (g) => { await g.cerrarCapas(); await g.p.locator(".hoy-portada").click(); await g.espera(600); }, { capa: ".panel", rol: "dialog" }],
     ["alerta", async (g) => { await g.cerrarCapas(); g.p.evaluate(() => { window.__alerta = window.__gym.confirmar("¿Borrar la sesión?", "No se puede deshacer.", "Borrar", true); }); await g.espera(600); }, { capa: ".alerta-capa", rol: "alertdialog" }],
     ["toast", async (g) => { await g.cerrarCapas(); await g.p.evaluate(() => window.__gym.toast("Copia exportada")); await g.espera(300); }, { toast: true }],
-    ["entreno", async (g) => { await g.cerrarCapas(); await g.p.evaluate(async (rut) => { const x = window.__gym; const r = x.store.estado.rutinas.find((y) => y.id === rut); await x.entreno.empezar(r ? r.nombre : null); }, ids.rut); await g.espera(900); }, { capa: ".modal-completo" }],
-    ["entreno-descanso", async (g) => { const c = g.p.locator(".modal-completo .serie .check").first(); if (await c.count()) await c.click(); await g.espera(600); }, { capa: ".modal-completo", descanso: true }],
+    ["entreno", async (g) => { await g.cerrarCapas(); await g.p.locator(".toast.visible").waitFor({ state: "detached", timeout: 4000 }).catch(() => {}); await g.p.evaluate(async (rut) => { const x = window.__gym; const r = x.store.estado.rutinas.find((y) => y.id === rut); await x.entreno.empezar(r ? r.nombre : null); }, ids.rut); await g.espera(900); }, { capa: ".modal-completo" }],
+    ["entreno-descanso", async (g) => { await g.en.pulsar(); await g.espera(600); }, { capa: ".modal-completo", descanso: true }],
+    ["entreno-teclado", async (g) => { await g.en.campo("Repeticiones").click(); await g.espera(500); }, { capa: ".modal-completo" }],
+    ["entreno-corregir", async (g) => { await g.p.keyboard.press("Escape"); await g.en.fila(1).click(); await g.espera(500); }, { capa: ".modal-completo" }],
+    ["entreno-menu", async (g) => { await g.en.pulsar(); await g.p.getByRole("button", { name: /^Opciones de / }).click(); await g.espera(500); }, { capa: ".menu" }],
+    ["resumen", async (g) => { await g.p.keyboard.press("Escape"); await g.espera(400); await g.en.terminar(); await g.espera(900); }, { capa: ".modal-completo.fin", rol: "dialog" }],
   );
   return P;
 }
 
 const ACENTOS = ["azul", "indigo", "marino", "turquesa", "verde", "oro", "naranja", "rojo", "rosa", "fucsia", "morado", "grafito"];
-const PANTALLAS_ACENTO = new Set(["hoy", "progreso-resumen", "historial", "apariencia"]);
+const PANTALLAS_ACENTO = new Set(["hoy", "progreso", "historial", "apariencia"]);
 
 async function pasada(tema, grande, acento = null, tono = null) {
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, colorScheme: tema, hasTouch: true, isMobile: motor === "chromium" });
@@ -80,9 +87,9 @@ async function pasada(tema, grande, acento = null, tono = null) {
   const g = {
     p, espera: (ms = 450) => p.waitForTimeout(ms),
     tab: async (id) => { await p.locator(`.tabbar [data-tab=${id}]`).click(); await p.waitForTimeout(350); },
-    seg: async (s) => { await p.locator(".pestana.activa .segmentado [role=radio]", { hasText: s }).first().click(); await p.waitForTimeout(400); },
+    en: manejar(p),
     ir: (r, t) => p.evaluate(([r, t]) => window.__gym.nav.ir(r, { pestana: t }), [r, t]),
-    cerrarCapas: async () => { for (let i = 0; i < 3 && await p.locator(".hoja, .alerta-capa").count(); i++) { await p.keyboard.press("Escape"); await p.waitForTimeout(400); } },
+    cerrarCapas: async () => { for (let i = 0; i < 3 && await p.locator(".hoja, .alerta-capa, .panel, .menu").count(); i++) { await p.keyboard.press("Escape"); await p.waitForTimeout(400); } },
   };
   const cdp = motor === "chromium" && !grande ? await ctx.newCDPSession(p) : null;
   for (const [nombre, abrir, extra = {}] of recorrido(ids)) {
@@ -135,13 +142,13 @@ async function pasada(tema, grande, acento = null, tono = null) {
   await ctx.close();
 }
 
-for (const tema of ["light", "dark"]) {
-  if (solo !== "grande") await pasada(tema, false);
-  if (solo !== "grande") for (const a of ACENTOS) await pasada(tema, false, a);
-  if (solo !== "normal" && tema === "light") await pasada(tema, true);
+const pasadas = [];
+for (const [tema, tono] of [["light", null], ["dark", null], ["light", "niebla"]]) {
+  if (solo !== "grande") pasadas.push([tema, false, null, tono], ...ACENTOS.map((a) => [tema, false, a, tono]));
+  if (solo !== "normal" && !tono) pasadas.push([tema, true]);
 }
-for (const tono of ["niebla"]) if (solo !== "grande") { await pasada("light", false, null, tono); for (const a of ACENTOS) await pasada("light", false, a, tono); }
-if (solo !== "normal") await pasada("dark", true);
+const [parte, partes] = (opt("--parte") || "1/1").split("/").map(Number);
+for (const [i, x] of pasadas.entries()) if (i % partes === parte - 1) await pasada(...x);
 await b.close(); srv.close();
 
 const linea = (x) => "  · " + x.tipo + ": " + x.donde + (x.texto ? " — " + x.texto : "") + "\n      en " + x.pantallas.slice(0, 4).join(", ") + (x.pantallas.length > 4 ? " y " + (x.pantallas.length - 4) + " más" : "");
@@ -154,5 +161,5 @@ console.log("Avisos (no bloquean): " + avisos.size + (avisos.size ? " " + JSON.s
 for (const x of avisos.values()) console.log(linea(x));
 const SALIDA = fileURLToPath(new URL("../tests/salida/", import.meta.url));
 mkdirSync(SALIDA, { recursive: true });
-writeFileSync(SALIDA + "a11y-" + motor + ".json", JSON.stringify({ fallos: [...fallos.values()], avisos: [...avisos.values()] }, null, 1));
+writeFileSync(SALIDA + "a11y-" + motor + (partes > 1 ? "-" + parte : "") + ".json", JSON.stringify({ fallos: [...fallos.values()], avisos: [...avisos.values()] }, null, 1));
 process.exit(fallos.size ? 1 : 0);

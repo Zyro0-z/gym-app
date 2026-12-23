@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import { e1rmAjustado, rir, esRpe, rpeTxt, CHIPS_RPE } from "../../src/core/rpe.js";
 import { epley } from "../../src/core/sesiones.js";
 import { calcularDiscos, agrupar } from "../../src/core/discos.js";
-import { sugerirCarga } from "../../src/core/sugerencia.js";
 
 test("RPE: validez, RIR y texto", () => {
   for (const r of CHIPS_RPE) assert.ok(esRpe(r));
@@ -32,15 +31,4 @@ test("discos: exacto, sin solución exacta y errores", () => {
   assert.equal(calcularDiscos(101, 20, D).falta, 0);
   assert.ok(calcularDiscos(10, 20, D).error);
   assert.ok(calcularDiscos(0, 20, D).error);
-});
-
-test("sugerencia de carga a partir de la doble progresión", () => {
-  const p = (clave, pesoMax, reps) => ({ clave, pesoMax, obj: { min: 6, max: 10 }, work: reps.map((r) => ({ peso: pesoMax, reps: r })) });
-  assert.deepEqual(sugerirCarga(p("sube", 80, [10, 10]), { kg: 2.5 }), { peso: 82.5, reps: 6, motivo: "Llegaste al tope del rango" });
-  assert.equal(sugerirCarga(p("sube", 80, [10, 10]), null), null);
-  assert.equal(sugerirCarga(p("mantén", 80, [8, 7]), null).reps, 9);
-  assert.equal(sugerirCarga(p("mantén", 80, [10, 7]), null).reps, 10);
-  assert.equal(sugerirCarga(p("debajo", 80, [5]), { kg: 2.5 }).peso, 77.5);
-  assert.equal(sugerirCarga(p("debajo", 2, [5]), { kg: 2.5 }), null);
-  assert.equal(sugerirCarga({ sinDatos: true }, null), null);
 });

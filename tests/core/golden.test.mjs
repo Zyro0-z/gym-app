@@ -107,7 +107,10 @@ function proyectar(A, informe) {
   R.resumen = { act: r.act, prev: r.prev, delta: r.deltaPct != null ? (r.deltaPct >= 0 ? "▲ +" : "▼ ") + fmt(r.deltaPct, 1) + " %" : r.primeraSemana ? "▲ primera semana con datos" : "—",
     mediaDur: r.mediaDur, fiables: r.fiables, total: r.total };
   R.racha = { racha: A.racha.racha, rachaViva: A.racha.viva, semanasSinEntrenar: A.racha.semanasSinEntrenar, textoRacha: A.racha.texto, estadoRacha: A.racha.estado };
-  R.nuevosPR = A.nuevosPR.map((x) => ({ k: x.e.k, peso: x.peso, rm: x.rm }));
+  // V1 contaba como récord cualquier marca máxima hecha ese día, también igualada o la primera vez del ejercicio; ahora hay que superarla (sesiones.test.mjs)
+  const dia = A.sesiones[0] && A.sesiones[0].dia;
+  R.nuevosPR = A.ejercicios.filter((e) => e.rmMax && e.rmMax.dia && (e.rmMax.dia === dia || e.pesoMax.dia === dia))
+    .map((e) => ({ k: e.k, peso: e.pesoMax.dia === dia ? e.pesoMax.st.peso : null, rm: e.rmMax.dia === dia ? e.rmMax.st.oneRM : null }));
   R.alerta = Array.from(A.diagnostico.values()).filter((d) => d.estado === "retrocede" || d.estado === "estancado").map((d) => d.e.k);
   const gs = A.grupoSemana;
   R.grupoSemana = { lista: gs.lista, ausentes: gs.ausentes, bloquesHoy: gs.bloquesHoy.map((b) => b.tipo) };

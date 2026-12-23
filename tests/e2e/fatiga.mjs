@@ -39,23 +39,10 @@ const bl = (await estado()).ajustes.bloques;
 assert.deepEqual(bl.map((x) => [x.tipo, x.inicio, x.fin]), [["deload", "2026-12-08", "2026-12-14"]]);
 assert.equal(await aviso.count(), 0, "con la descarga en curso el aviso desaparece");
 
-paso("señal del día: serie top un 5 % por encima de lo esperado propone los back-offs de hoy");
-await p.evaluate(() => window.__gym.store.guardarAjustes((a) => { a.bloques = []; a.avisoFatiga = { pospuestoHasta: "2026-12-20" }; }));
-await recargar(p); await p.waitForFunction(() => window.__gym); await espera(800);
-await p.getByRole("button", { name: /Empezar/ }).first().click(); await espera(600);
-if (await p.locator(".hoja").count()) { await p.locator(".hoja .celda", { hasText: "Torso" }).click(); await espera(800); }
-const press = p.locator(".modal-completo .ej").nth(0);
-await press.getByLabel("Repeticiones de la serie 1").fill("4");
-await press.getByLabel("Peso de la serie 1").fill("115");
-await press.locator(".serie .check").first().click(); await espera(300);
-await press.locator(".serie .rpe-serie").first().click(); await espera(200);
-await press.locator(".tira-rpe:not([hidden]) .chip-rpe", { hasText: /^8$/ }).click(); await espera(500);
-const chip = press.locator(".chip-sugerencia", { hasText: "Serie top" });
-assert.equal(await chip.count(), 1);
-assert.match(await chip.innerText(), /\+\d+ %/);
-await chip.click(); await espera(400);
-const ser = (await estado()).borrador.ejercicios[0].series;
-assert.ok(Number(String(ser[1].peso).replace(",", ".")) > 0 && Number(String(ser[1].peso).replace(",", ".")) < 115, "back-off por debajo del top");
+paso("en descarga el entreno propone el mismo peso y el mínimo del rango");
+await p.evaluate(() => window.__gym.entreno.empezar("Torso")); await espera(900);
+assert.deepEqual((await estado()).borrador.ejercicios[0].series.map((s) => [s.peso, s.reps])[0], ["107,5", "4"]);
+assert.match(await p.locator(".modal-completo .en-meta").innerText(), /Descarga/);
 
 assert.deepEqual(errores, []);
 await b.close(); srv.close();

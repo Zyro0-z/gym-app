@@ -1,4 +1,5 @@
-// Mapa corporal en Progreso › Músculos: vista única Ambas, foco con resumen, toque cercano y enlace con la lista.
+// Mapa corporal: tocar una zona (o justo al lado) en Progreso y en «Por músculo», la figura de la ficha y el calendario con
+// dos sesiones el mismo día.
 // Uso: node e2e/mapa.mjs [chromium|webkit]
 import { chromium, webkit } from "playwright";
 import assert from "node:assert/strict";
@@ -15,7 +16,7 @@ p.on("console", (m) => m.type() === "error" && errores.push(m.text()));
 const paso = (t) => console.log("·", t);
 const espera = (ms = 400) => p.waitForTimeout(ms);
 
-await p.clock.install({ time: new Date(2026, 10, 18, 12, 0) });
+await p.clock.install({ time: new Date(2026, 10, 25, 12, 0) });
 await p.goto(`http://127.0.0.1:${PUERTO}/`);
 await p.waitForFunction(() => window.__gym);
 await p.evaluate(async () => {
@@ -25,80 +26,64 @@ await p.evaluate(async () => {
   await s.guardarSesion({ id: "2026-11-16-x", rutina: "Torso", fecha: "2026-11-16", inicio: "18:00", fin: "19:00", duracion: 60, ejercicios: [
     { ejercicioId: "pressbanca", nombre: "Press banca", tipo: "peso", series: [0, 1, 2].map(() => ({ peso: 80, reps: 8, tipo: "normal", hecha: true })) },
     { ejercicioId: "remoconbarra", nombre: "Remo con barra", tipo: "peso", series: [0, 1, 2, 3].map(() => ({ peso: 60, reps: 8, tipo: "normal", hecha: true })) }] });
-  localStorage.setItem("gym-periodo-musculos", "all");
+  await s.guardarAjustes((a) => { a.objetivos.seriesSemana = [{ grupo: "Pecho", min: 3, max: 6 }, { grupo: "Espalda", min: 8, max: 12 }]; });
 });
 await recargar(p); await p.waitForFunction(() => window.__gym); await espera(800);
-await p.locator(".tabbar [data-tab=progreso]").click(); await espera(800);
-await p.locator(".pestana.activa .segmentado [role=radio]", { hasText: "Músculos" }).click(); await espera(900);
-await p.locator(".pestana.activa .mapa-filtros button", { hasText: /^Músculos$/ }).click(); await espera(1200);
 
-const viewBox = () => p.locator(".diagrama-cuerpo svg").first().getAttribute("viewBox");
-const marcadas = () => p.locator(".diagrama-cuerpo path.marcada").count();
+const pantalla = ".pestana.activa .pantalla:not([hidden])";
+const teñidas = () => p.locator(pantalla + " .figura .tinte path").evaluateAll((l) => [...new Set(l.map((x) => x.style.fill))].sort());
+/** Punto dentro de la región que se toca en la capa transparente; `fuera` px a un lado si se da. */
+const punto = (d0) => p.evaluate(([sel, d0]) => {
+  const zonas = [...document.querySelectorAll(sel + " .figura .toque path")], q = d0 ? zonas.find((z) => z.getAttribute("d") === d0) : zonas[0], r = q.getBoundingClientRect();
+  for (let y = r.top + 3; y < r.bottom; y += 4) for (let x = r.left + 3; x < r.right; x += 4) if (document.elementFromPoint(x, y) === q) return { x, y };
+  return null;
+}, [pantalla, d0]);
+const rutaDe = (id) => p.evaluate(async (id) => { const { cargarCuerpo } = await import("/src/ui/cuerpo.js"); return (await cargarCuerpo()).querySelector("#m-" + id).getAttribute("d"); }, id);
 
-paso("se ven las dos caras y no hay selector de vista");
-assert.equal(await viewBox(), "0 0 937 1050");
-assert.equal(await p.locator("[aria-label='Vista del mapa'] [aria-label=Frente], [aria-label='Vista del mapa'] [aria-label=Espalda]").count(), 0);
+paso("Progreso: cada grupo se pinta según su objetivo y tocar su zona abre el grupo");
+await p.locator(".tabbar [data-tab=progreso]").click(); await espera(900);
+await p.locator(pantalla + " .figura").scrollIntoViewIfNeeded(); await espera(300);
+assert.deepEqual(await teñidas(), ["var(--zona-bien)", "var(--zona-falta)"]);
+assert.match(await p.locator(pantalla + " .figura").getAttribute("aria-label"), /De más a menos: Espalda, 4 series; Pecho, 3 series\./);
+assert.equal(await p.evaluate(() => { const l = [...document.querySelectorAll("[id]")].map((x) => x.id); return l.length - new Set(l).size; }), 0, "ids únicos en el documento");
+const dorsal = await rutaDe("dorsal-i-1"), pecho = await rutaDe("pecho-esternal-i-1");
+let q = await punto(dorsal);
+await p.mouse.click(q.x, q.y); await espera(700);
+assert.equal(await p.evaluate(() => decodeURIComponent(location.hash)), "#/grupo/Espalda");
+await p.evaluate(() => window.__gym.nav.atras()); await espera(600);
 
-paso("cada zona con datos tiene su capa de sombra y no hay ids repetidos");
-const capas = await p.evaluate(() => ({ zonas: document.querySelectorAll(".diagrama-cuerpo path[data-nivel]").length, regiones: document.querySelectorAll(".diagrama-cuerpo .musculos path").length,
-  sombras: document.querySelectorAll(".diagrama-cuerpo .sombra").length, unicos: new Set([...document.querySelectorAll("[id]")].map((x) => x.id)).size, todos: document.querySelectorAll("[id]").length }));
-assert.ok(capas.zonas >= 4);
-assert.equal(capas.sombras, capas.regiones);
-assert.equal(capas.unicos, capas.todos, "ids únicos en el documento");
+paso("un toque a pocos píxeles de la zona también vale; uno lejos de todo, no");
+q = await p.evaluate(([sel, d0]) => {
+  const zonas = [...document.querySelectorAll(sel + " .figura .toque path")], z = zonas.find((x) => x.getAttribute("d") === d0), r = z.getBoundingClientRect();
+  const libre = (x, y) => !document.elementsFromPoint(x, y).some((e) => zonas.includes(e));
+  for (let y = r.top; y < r.bottom; y += 2) for (let x = r.left - 1; x > r.left - 7; x--) if (libre(x, y) && document.elementsFromPoint(x + 6, y).includes(z)) return { x, y };
+  for (let x = r.left; x < r.right; x += 2) for (let y = r.top - 1; y > r.top - 7; y--) if (libre(x, y) && document.elementsFromPoint(x, y + 6).includes(z)) return { x, y };
+  return null;
+}, [pantalla, pecho]);
+assert.ok(q, "hay un punto junto a la zona, fuera de todas");
+await p.mouse.click(q.x, q.y); await espera(700);
+assert.equal(await p.evaluate(() => location.hash), "#/grupo/Pecho");
+await p.evaluate(() => window.__gym.nav.atras()); await espera(600);
+const fig = await p.locator(pantalla + " .figura").boundingBox();
+await p.mouse.click(fig.x + 3, fig.y + 3); await espera(400);
+assert.equal(await p.evaluate(() => location.hash), "#/progreso");
 
-paso("tocar una zona no mueve la página ni cambia el alto del mapa");
-const medir = () => p.evaluate(() => {
-  const d = document.querySelector(".diagrama-cuerpo"); let y = 0;
-  for (let e = d; e; e = e.parentElement) y += e.scrollTop || 0;
-  return { y: Math.round(y + window.scrollY), top: Math.round(d.getBoundingClientRect().top), alto: Math.round(d.getBoundingClientRect().height) };
-});
-const antes = await medir();
-await p.locator(".diagrama-cuerpo path[data-nivel][id^='m-dorsal']").first().click({ force: true }); await espera(700);
-assert.deepEqual(await medir(), antes, "ni desplazamiento ni cambio de alto");
-assert.equal(await viewBox(), "0 0 937 1050", "enfocar una zona no cambia de cara");
-await p.locator(".diagrama-cuerpo path[data-nivel][id^='m-dorsal']").first().click({ force: true }); await espera(300);
+paso("Por músculo: tocar una zona marca su fila; tocar la fila abre el grupo");
+await p.getByRole("button", { name: "Por músculo" }).click(); await espera(900);
+assert.match(await p.locator(pantalla).innerText(), /Semana del 16[\s\S]*4 músculos/);
+await p.locator(pantalla + " .figura").scrollIntoViewIfNeeded(); await espera(200);
+q = await punto(dorsal);
+await p.mouse.click(q.x, q.y); await espera(700);
+const marcada = p.locator(pantalla + " .fila-series.marcada");
+assert.equal(await marcada.count(), 1); assert.match(await marcada.innerText(), /Dorsal ancho\s*4/);
+await p.locator(pantalla + " .fila-series", { hasText: "Bíceps" }).click(); await espera(600);
+assert.equal(await p.evaluate(() => decodeURIComponent(location.hash)), "#/grupo/Bíceps");
 
-paso("tocar una zona enfoca su músculo: resumen, resto atenuado y fila marcada");
-const dorsal = p.locator(".diagrama-cuerpo path[data-nivel][id^='m-dorsal']").first();
-await dorsal.click({ force: true }); await espera(300);
-assert.ok((await marcadas()) >= 1);
-assert.match(await p.locator(".diagrama-info .resumen").innerText(), /Dorsal ancho · 4 series/);
-assert.equal(await p.locator(".diagrama-cuerpo svg.con-foco").count(), 1);
-assert.equal(await p.locator(".celda.enfocada").count(), 1);
-assert.match(await p.locator(".celda.enfocada").innerText(), /Dorsal ancho/);
-await dorsal.click({ force: true }); await espera(300);
-assert.equal(await marcadas(), 0, "volver a tocar lo quita");
-assert.equal(await p.locator(".celda.enfocada").count(), 0);
-
-paso("tocar una fila de la lista enfoca el músculo");
-await p.locator(".celda.pulsable", { hasText: "Dorsal ancho" }).click(); await espera(400);
-assert.ok((await marcadas()) >= 1);
-await p.locator(".celda.pulsable", { hasText: "Pecho medio e inferior" }).click(); await espera(400);
-assert.equal(await viewBox(), "0 0 937 1050");
-
-paso("un toque a pocos píxeles de una zona también la enfoca");
-await p.locator(".diagrama-info .resumen").count() && await p.evaluate(() => document.querySelector(".diagrama-cuerpo svg").dispatchEvent(new MouseEvent("click", { clientX: 1, clientY: 1, bubbles: true }))); await espera(200);
-assert.equal(await marcadas(), 0, "un toque lejos de todo quita el foco");
-const candidatos = await p.evaluate(() => {
-  const q = document.querySelector(".diagrama-cuerpo path[data-nivel][id^='m-pecho-esternal']"), r = q.getBoundingClientRect(), out = [];
-  for (let x = r.left + 8; x < r.right - 8; x += 8) for (const y of [r.top - 5, r.bottom + 5]) out.push({ x, y });
-  return out.filter((c) => !document.elementsFromPoint(c.x, c.y).some((e) => e.matches && e.matches("path[data-nivel]")));
-});
-assert.ok(candidatos.length, "hay puntos junto a la zona, fuera de cualquier zona con datos");
-let acierto = false;
-for (const c of candidatos) {
-  await p.mouse.click(c.x, c.y); await espera(150);
-  const t = (await p.locator(".diagrama-info .resumen").count()) ? await p.locator(".diagrama-info .resumen").innerText() : "";
-  if (/Pecho medio e inferior/.test(t)) { acierto = true; break; }
-}
-assert.ok(acierto, "un toque fuera pero cerca enfoca la zona");
-
-paso("ficha del ejercicio: el principal se tiñe más fuerte que el secundario; las sesiones abren su detalle");
-await p.evaluate(() => window.__gym.nav.ir("ejercicio/pressbanca")); await espera(1200);
-const niveles = await p.evaluate(() => [...document.querySelectorAll(".diagrama.compacto .musculos path[data-nivel]")].map((x) => Number(x.getAttribute("data-nivel"))));
-assert.ok(niveles.includes(4) && niveles.some((n) => n < 4), "principal en el nivel más alto y secundario en uno menor");
-await p.locator(".celda.pulsable", { hasText: /16 nov/i }).first().click(); await espera(600);
-assert.match(await p.locator("#app").innerText(), /Torso|Press banca/);
+paso("ficha del ejercicio: el músculo principal va más intenso que el secundario; las sesiones abren su detalle");
+await p.evaluate(() => window.__gym.nav.ir("ejercicio/pressbanca")); await espera(900);
+assert.deepEqual(await teñidas(), ["var(--mapa-2)", "var(--mapa-4)"]);
+await p.locator(pantalla + " .tabla-series button", { hasText: "16 nov" }).click(); await espera(600);
+assert.match(await p.locator(pantalla).innerText(), /Torso[\s\S]*Press banca/);
 
 paso("dos sesiones el mismo día: el calendario pregunta cuál abrir");
 await p.evaluate(async () => {
@@ -107,10 +92,10 @@ await p.evaluate(async () => {
     { ejercicioId: "remoconbarra", nombre: "Remo con barra", tipo: "peso", series: [{ peso: 50, reps: 10, tipo: "normal", hecha: true }] }] });
 });
 await p.locator(".tabbar [data-tab=historial]").click(); await espera(900);
-await p.locator(".calor button.dia", { hasText: /^16$/ }).first().click(); await espera(500);
+await p.locator(".calor button.casilla", { hasText: /^16$/ }).click(); await espera(500);
 assert.equal(await p.locator(".acciones-capa .acciones-grupo button").count(), 3, "dos sesiones y Cancelar");
 await p.locator(".acciones-capa button", { hasText: "Brazos" }).click(); await espera(600);
-assert.match(await p.locator("#app").innerText(), /Brazos/);
+assert.match(await p.locator(pantalla).innerText(), /Brazos/);
 
 assert.deepEqual(errores, []);
 await b.close(); srv.close();

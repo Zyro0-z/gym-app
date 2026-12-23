@@ -10,7 +10,7 @@ import { renombrarEjercicio } from "./comun.js";
 
 export function vistaCalidad(_p, app) {
   const { store } = app;
-  const irEj = (k) => app.nav.ir("ejercicioCat/" + encodeURIComponent(k), { pestana: "ajustes" });
+  const irEj = (k) => app.nav.ir("ejercicioCat/" + encodeURIComponent(k), { pestana: "hoy" });
   const irSes = (id) => app.nav.ir("sesion/" + encodeURIComponent(id), { pestana: "historial" });
   async function variante(v) {
     const op = await app.hojaAcciones({ mensaje: "«" + v.nombre + "» se parece a otro ejercicio", opciones: [
@@ -27,7 +27,7 @@ export function vistaCalidad(_p, app) {
         lista(q.variantes.map((v) => celda({ titulo: v.nombre, sub: "¿" + v.cands.map((x) => x.nombre).join(", ") + "?", chevron: true, alPulsar: () => variante(v) })))));
       if (q.sinCat.length) out.push(seccion({ cab: "Ejercicios sin grupo", pie: "Sus series no cuentan para ningún grupo muscular." }, lista(q.sinCat.map((n) => celda({ titulo: n, chevron: true, alPulsar: () => irEj(canon(n)) })))));
       if (q.sinMapeoCfg.length) out.push(seccion({ cab: "Configurados sin grupo" }, lista(q.sinMapeoCfg.map((x) => celda({ titulo: x.nombre, sub: "Tiene " + x.de.join(" y ") + " pero no grupo", chevron: true, alPulsar: () => irEj(x.k) })))));
-      const avisoCel = q.avisos.filter((a) => a.codigo === "umbralSinRutina").map((a) => celda({ titulo: "Aviso de duración sin rutina", sub: "«" + a.rutina + "» no tiene sesiones", chevron: true, alPulsar: () => app.nav.ir("rutinas", { pestana: "ajustes" }) }));
+      const avisoCel = q.avisos.filter((a) => a.codigo === "umbralSinRutina").map((a) => celda({ titulo: "Aviso de duración sin rutina", sub: "«" + a.rutina + "» no tiene sesiones", chevron: true, alPulsar: () => app.nav.ir("rutinas", { pestana: "hoy" }) }));
       if (avisoCel.length) out.push(seccion({ cab: "Avisos" }, lista(avisoCel)));
       if (q.malasDur.length) out.push(seccion({ cab: "Duraciones dudosas", pie: "No cuentan para la duración media. Corrige el inicio y el fin desde Editar." }, lista(q.malasDur.map(ses))));
       if (q.sumaLados.length) out.push(seccion({ cab: "Repeticiones por lado", pie: "Ejercicios por lado con muchas repeticiones: ¿se apuntaron los dos lados juntos?" },
@@ -39,4 +39,4 @@ export function vistaCalidad(_p, app) {
     },
   };
 }
-vistaCalidad.pestana = "ajustes";
+vistaCalidad.pestana = "hoy";

@@ -44,3 +44,7 @@ test("tarjeta: totales, ejercicios principales, récords y «más»", () => {
   const v = datosTarjeta({ fecha: "2026-11-14", ejercicios: [] });
   assert.equal(v.titulo, "Entrenamiento"); assert.equal(v.series, 0); assert.equal(v.duracion, null);
 });
+test("tarjeta: no cuenta series con 0 repeticiones", () => {
+  const t = datosTarjeta({ fecha: "2026-12-07", ejercicios: [{ nombre: "Press", series: [{ peso: 100, reps: 5 }, { peso: 100, reps: 0 }] }] });
+  assert.equal(t.series, 1);
+});

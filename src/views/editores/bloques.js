@@ -23,7 +23,7 @@ export function vistaBloques(_p, app) {
     },
   };
 }
-vistaBloques.pestana = "ajustes";
+vistaBloques.pestana = "hoy";
 
 export function vistaBloque([id], app) {
   const { store } = app;
@@ -55,4 +55,4 @@ export function vistaBloque([id], app) {
     },
   };
 }
-vistaBloque.pestana = "ajustes";
+vistaBloque.pestana = "hoy";

@@ -8,6 +8,8 @@ const CURVA = "cubic-bezier(.32,.72,0,1)";
 let hojaAbierta = null, capasModales = 0;
 
 export const hayCapaAbierta = () => !!hojaAbierta || capasModales > 0;
+/** Apunta una capa propia (panel, menú) como abierta; la función devuelta la quita. */
+export function contarCapa() { let n = 1; capasModales++; return () => { capasModales -= n; n = 0; }; }
 
 /* ── Foco en las capas: Tab da la vuelta dentro de la de arriba, Escape la cancela y, al cerrarla,
    el foco vuelve a donde estaba. Pila: solo manda la última abierta. ── */

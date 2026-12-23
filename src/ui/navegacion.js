@@ -1,12 +1,12 @@
-// Navegación (docs/DISENO.md §3.6 y §4): una pila de pantallas por pestaña, push/pop con la
+// Navegación (docs/DISENO.md §4 y §7): una pila de pantallas por pestaña, push/pop con la
 // History API (el botón y el gesto de atrás del sistema también funcionan), gesto de volver desde
 // el borde izquierdo y tab bar. Cada pantalla conserva su scroll.
 //
 // Una vista es una función `(params, app) => def`, con def:
 //   titulo         texto o función que lo devuelve
 //   grande         título grande (por defecto en las raíces)
-//   sobre          texto pequeño sobre el título grande (o función)
-//   plana          fondo plano en lugar de agrupado
+//   tituloGrande   lo que dice el título grande si no es el título (o función)
+//   tituloOculto   el título solo lo dice el lector de pantalla
 //   derecha/izquierda  () => nodos para la barra
 //   render(cuerpo, pantalla)  pinta el contenido; se vuelve a llamar al cambiar los datos
 //   alMostrar(), alOcultar(), destruir()  opcionales
@@ -30,7 +30,7 @@ export function crearNavegacion({ app: raiz, tabbar, pestanas, vistas, ctx }) {
     const boton = h("button", { role: "tab", "aria-selected": "false", "aria-label": t.titulo, dataset: { tab: t.id },
       onClick: () => tocarPestana(t.id) },
       h("span", { class: "contorno" }, icono(t.icono)), h("span", { class: "relleno" }, icono(t.icono, { relleno: true })),
-      h("span", null, t.titulo), h("i", { class: "punto", hidden: true }));
+      h("span", null, t.titulo));
     tabbar.appendChild(boton);
     const el = h("div", { class: "pestana", dataset: { tab: t.id }, role: "tabpanel" });
     raiz.appendChild(el);
@@ -46,11 +46,11 @@ export function crearNavegacion({ app: raiz, tabbar, pestanas, vistas, ctx }) {
     const [nombre, ...resto] = ruta.split("/");
     const fabrica = vistas[nombre] || vistas.noEncontrada;
     const params = resto.map((x) => decodeURIComponent(x));
-    const p = { ruta, nombre, params, sucia: false, analisis: !!fabrica.analisis, esqueleto: fabrica.esqueleto || "lista" };
+    const p = { ruta, nombre, params, sucia: false, analisis: !!fabrica.analisis };
     p.def = fabrica(params, ctx, p);
     const d = p.def;
     const grande = d.grande !== undefined ? d.grande : !anterior;
-    p.tituloEl = h("div", { class: "titulo", role: "heading", "aria-level": "1" });
+    p.tituloEl = h("div", { class: ["titulo", d.tituloOculto && "solo-lectores"], role: "heading", "aria-level": "1" });
     p.izq = h("div", { class: "izq" });
     p.der = h("div", { class: "der" });
     p.barra = h("header", { class: "barra-nav" }, p.izq, p.tituloEl, p.der);
@@ -58,7 +58,7 @@ export function crearNavegacion({ app: raiz, tabbar, pestanas, vistas, ctx }) {
     p.grandeEl = grande ? h("div", { class: "cab-grande" }) : null;
     p.scroll = h("div", { class: "scroll" }, p.grandeEl, p.cuerpo);
     p.sombra = h("div", { class: "sombra" });
-    p.el = h("section", { class: ["pantalla", grande && "titulo-grande", d.plana && "plana"], dataset: { ruta } }, p.scroll, p.barra, p.sombra);
+    p.el = h("section", { class: ["pantalla", grande && "titulo-grande"], dataset: { ruta } }, p.scroll, p.barra, p.sombra);
     p.anterior = anterior;
     p.scroll.addEventListener("scroll", () => actualizarBarra(p), { passive: true });
     // Primera vez que se abre una pestaña: esqueleto ahora y contenido en la tarea siguiente, para
@@ -73,14 +73,11 @@ export function crearNavegacion({ app: raiz, tabbar, pestanas, vistas, ctx }) {
   function pintar(p) {
     const d = p.def;
     if (p.analisis && ctx.store && !ctx.store.analisis()) { pintarEsqueleto(p); return; }
-    const titulo = texto(d.titulo) || "";
+    const titulo = texto(d.titulo) || "", grande = texto(d.tituloGrande) || titulo;
     p.tituloEl.textContent = titulo;
     poner(p.izq, d.izquierda ? d.izquierda() : p.anterior ? botonAtras(p.anterior) : null);
     poner(p.der, d.derecha ? d.derecha() : null);
-    if (p.grandeEl) {
-      const sobre = texto(d.sobre);
-      poner(p.grandeEl, sobre ? h("div", { class: "sobre" }, sobre) : null, h("h1", null, titulo), d.cabDerecha ? h("div", { class: "cab-der" }, d.cabDerecha()) : null, d.bajoTitulo ? h("div", { class: "bajo" }, d.bajoTitulo()) : null);
-    }
+    if (p.grandeEl) poner(p.grandeEl, h("h1", null, grande));
     try { d.render(p.cuerpo, p); }
     catch (e) { console.error(e); poner(p.cuerpo, h("div", { class: "vacio" }, h("h2", null, "No se pudo mostrar"), h("p", null, String(e.message || e)))); }
     p.sucia = false;
@@ -95,8 +92,8 @@ export function crearNavegacion({ app: raiz, tabbar, pestanas, vistas, ctx }) {
     p.tituloEl.textContent = titulo;
     poner(p.izq, p.anterior ? botonAtras(p.anterior) : null);
     poner(p.der, null);
-    if (p.grandeEl) poner(p.grandeEl, h("h1", null, titulo), d.bajoTitulo ? h("div", { class: "bajo esq-bajo" }, h("span", { class: "esq esq-linea" })) : null);
-    poner(p.cuerpo, esqueleto(p.esqueleto));
+    if (p.grandeEl) poner(p.grandeEl, h("h1", null, titulo));
+    poner(p.cuerpo, esqueleto());
     p.sucia = true;
   }
 
@@ -198,7 +195,7 @@ export function crearNavegacion({ app: raiz, tabbar, pestanas, vistas, ctx }) {
       const t = prev.pila[prev.pila.length - 1]; if (t && t.def.alOcultar) t.def.alOcultar();
       prev.el.classList.remove("activa"); prev.boton.setAttribute("aria-selected", "false");
     }
-    actual = id;
+    actual = document.body.dataset.pestana = id;
     const T = P.get(id);
     if (!T.pila.length) { const p = crearPantalla(T.raizRuta, null, { diferir: !!prev }); T.el.appendChild(p.el); T.pila.push(p); }
     T.el.classList.add("activa"); T.boton.setAttribute("aria-selected", "true");
@@ -280,7 +277,6 @@ export function crearNavegacion({ app: raiz, tabbar, pestanas, vistas, ctx }) {
       if (visible) pintar(p); else p.sucia = true;
     }
   }
-  function marcarPestana(id, aviso) { const T = P.get(id); if (T) T.boton.querySelector(".punto").hidden = !aviso; }
 
   /** Arranque: pestaña y, si el enlace apunta a una pantalla interior, la abre encima. */
   async function iniciar(hash) {
@@ -294,7 +290,7 @@ export function crearNavegacion({ app: raiz, tabbar, pestanas, vistas, ctx }) {
   }
 
   return {
-    ir, atras, refrescar, iniciar, marcarPestana, cambiarPestana, tocarPestana,
+    ir, atras, refrescar, iniciar, cambiarPestana, tocarPestana,
     get pestana() { return actual; },
     get pantalla() { return actual ? top() : null; },
     get profundidad() { return actual ? pila().length - 1 : 0; },

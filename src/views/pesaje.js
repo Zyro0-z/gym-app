@@ -1,58 +1,80 @@
-// Hoja para añadir o editar un pesaje (peso corporal).
+// Peso corporal: panel para apuntarlo o corregirlo y la pantalla con todos los pesajes.
 import { h, poner } from "../ui/dom.js";
-import { seccion, lista, celda, vacio } from "../ui/controles.js";
-import { kg, fechaCorta, capital } from "../ui/textos.js";
-import { leerNumero } from "../core/formato.js";
+import { icono } from "../ui/iconos.js";
+import { vacio, segmentado, deslizable } from "../ui/controles.js";
+import { graficaLinea } from "../ui/graficas.js";
+import { abrirPanel } from "../ui/panel.js";
+import { camposNumericos, campoNativo } from "../ui/teclado.js";
 import { exito } from "../ui/haptica.js";
+import { kg, fechaCorta, capital, diaYNumero } from "../ui/textos.js";
+import { fmt, kgCorto, conSigno } from "../core/formato.js";
+import { numDia, masDias } from "../core/fechas.js";
+import { periodosPara } from "./comun.js";
 
-/** existente: { fecha, kg } para editarlo; si no, uno nuevo con la fecha de hoy y el último peso. */
+const MIN = 20, MAX = 400, PASO = 0.1;
+const r1 = (n) => Math.round(n * 10) / 10;
+
+/** Apunta el peso de hoy (con el último como punto de partida) o corrige `existente`: { fecha, kg }. */
 export function abrirPesaje(app, existente = null) {
-  const { store } = app;
-  const lst = store.estado.pesajes.slice().sort((a, b) => (a.fecha < b.fecha ? -1 : 1));
-  const ultimo = lst[lst.length - 1];
-  const r = { fecha: existente ? existente.fecha : store.hoy(), kg: existente ? existente.kg : ultimo ? ultimo.kg : "" };
-  const kgIn = h("input", { class: "campo-grande num", type: "text", inputmode: "decimal", autocomplete: "off", value: r.kg === "" ? "" : String(r.kg).replace(".", ","), "aria-label": "Peso en kg",
-    onInput: (e) => { r.kg = e.target.value; hoja.repintarAccion && hoja.repintarAccion(); } });
-  const valido = () => { const v = leerNumero(r.kg); return v >= 20 && v <= 400; };
-  const hoja = app.abrirHoja({
-    titulo: existente ? "Editar pesaje" : "Añadir pesaje", alturas: ["media", "grande"],
-    accion: { texto: "Guardar", alPulsar: async () => {
-      if (!valido()) { await app.alerta({ titulo: "Peso no válido", mensaje: "Escribe el peso en kg, por ejemplo 80,5." }); return false; }
-      const kg = Math.round(leerNumero(r.kg) * 10) / 10;
-      let nuevos = store.estado.pesajes.filter((p) => !(existente && p.fecha === existente.fecha && p.kg === existente.kg));
-      const mismo = nuevos.find((p) => p.fecha === r.fecha);
-      if (mismo && !(existente && existente.fecha === r.fecha)) {
-        const ok = await app.confirmar("Ya hay un pesaje ese día", "Se sustituirá el de " + String(mismo.kg).replace(".", ",") + " kg.", "Sustituir");
-        if (!ok) return false;
-      }
-      nuevos = nuevos.filter((p) => p.fecha !== r.fecha).concat([{ fecha: r.fecha, kg }]).sort((a, b) => (a.fecha < b.fecha ? -1 : 1));
-      await store.guardarPesajes(nuevos);
-      exito(); app.toast("Pesaje guardado");
-    } },
-    sucio: () => existente ? (r.fecha !== existente.fecha || leerNumero(r.kg) !== existente.kg) : String(r.kg) !== String(ultimo ? ultimo.kg : ""),
-    render(c) {
-      poner(c,
-        h("div", { class: "seccion pesaje" }, kgIn, h("span", { class: "ud" }, "kg")),
-        seccion({}, lista([celda({ titulo: "Fecha", control: h("input", { type: "date", class: "campo-fila", value: r.fecha, max: store.hoy(), "aria-label": "Fecha", onChange: (e) => { if (e.target.value) r.fecha = e.target.value; } }) })])));
-      setTimeout(() => { kgIn.focus(); kgIn.select(); }, 380);
-    },
-  });
-  return hoja;
+  const { store } = app, hoy = store.hoy();
+  const del = (dia) => store.estado.pesajes.find((p) => p.fecha === dia) || null;
+  const ultimo = store.estado.pesajes.reduce((a, p) => (!a || p.fecha > a.fecha ? p : a), null);
+  const visto = existente || del(hoy), v = { fecha: visto ? visto.fecha : hoy, kg: visto ? visto.kg : ultimo ? ultimo.kg : null };
+
+  async function guardar(panel) {
+    if (!(v.kg >= MIN && v.kg <= MAX)) { await app.alerta({ titulo: "Peso no válido", mensaje: "Escribe el peso en kg, por ejemplo 80,5." }); return; }
+    const otro = del(v.fecha);
+    if (otro && !(visto && otro.fecha === visto.fecha) && !(await app.confirmar("Ya hay un pesaje ese día", "Se sustituirá el de " + kg(otro.kg) + ".", "Sustituir"))) return;
+    const quedan = store.estado.pesajes.filter((p) => p.fecha !== v.fecha && !(existente && p.fecha === existente.fecha));
+    await store.guardarPesajes(quedan.concat([{ fecha: v.fecha, kg: r1(v.kg) }]).sort((a, b) => (a.fecha < b.fecha ? -1 : 1)));
+    exito(); panel.cerrar();
+  }
+
+  abrirPanel({ etiqueta: existente ? "Editar pesaje" : "Apuntar peso", render: (c, panel) => {
+    const dia = h("span", { class: "etq" }), entrada = campoNativo("date", "Día", v.fecha, (f) => { v.fecha = f > hoy ? hoy : f; pintarDia(); });
+    const pintarDia = () => { dia.textContent = v.fecha.slice(0, 7) === hoy.slice(0, 7) ? diaYNumero(v.fecha) : fechaCorta(v.fecha, hoy); entrada.value = v.fecha; };
+    entrada.max = hoy; pintarDia();
+    const boton = h("button", { class: "btn principal", onClick: () => { num.guardar(); guardar(panel); } }, "Guardar");
+    const num = camposNumericos({ campos: [{ etiqueta: "Peso", unidad: "kg", corto: "Peso", decimal: true, valor: () => v.kg, poner: (n) => { v.kg = n; }, salto: (d, n) => r1(n + d * PASO) }],
+      aceptar: { etiqueta: "Guardar", alPulsar: () => guardar(panel) }, alCambiar: () => { boton.hidden = num.abierto; } });
+    c.append(h("div", { class: "cab" }, h("span", { class: "etq" }, "Peso"), h("span", { class: "dia" }, dia, icono("lapiz", { tam: 16, grosor: 2 }), entrada)), num.campos, boton, num.teclado);
+    if (v.kg == null) num.abrir(0);
+  } });
 }
 
-/** Progreso › Cuerpo › Todos los pesajes: la lista completa, para editar o borrar. */
+/** Curva del peso: cada pesaje es un punto y la línea, su media de 21 días (o los une, si aún no hay bastantes para la media). */
+export function graficaPeso(A, dias = 0) {
+  const P = A.peso.puntos, desde = dias ? masDias(A.hoy, -dias) : "", vistos = P.filter((p) => p.fecha > desde), p = vistos.length ? vistos : P.slice(-1);
+  const medias = p.filter((x) => x.media != null), con = medias.length > 2;
+  const pesados = p.map((x) => ({ x: x.dia, y: x.kg, fecha: fechaCorta(x.fecha), detalle: [fechaCorta(x.fecha, A.hoy), con && x.media != null ? "media " + fmt(x.media, 1) : null].filter(Boolean).join(" · ") }));
+  return graficaLinea({ etiqueta: "Peso corporal", formato: (v) => fmt(v, 1), amplitud: .02, puntos: con ? medias.map((x) => ({ x: x.dia, y: x.media })) : pesados, nube: con ? pesados : [] });
+}
+
+const FASES = { bulk: "Volumen", cut: "Definición", mantener: "Mantenimiento" };
+
+/** Peso: el último, su ritmo según la fase, la curva y todos los pesajes (para corregirlos o borrarlos). */
 export function vistaPesajes(_p, app) {
   const { store } = app;
-  return {
-    titulo: "Pesajes",
-    derecha: () => [h("button", { class: "btn-barra", onClick: () => abrirPesaje(app) }, "Añadir")],
+  let dias = null;
+  const def = {
+    titulo: "Peso", grande: true,
+    derecha: () => h("button", { class: "btn-barra", "aria-label": "Apuntar peso", onClick: () => abrirPesaje(app) }, icono("mas")),
     render(c) {
-      const pes = store.estado.pesajes.slice().sort((a, b) => (a.fecha < b.fecha ? 1 : -1)), hoy = store.hoy();
-      if (!pes.length) { poner(c, vacio({ icono: "bascula", titulo: "Sin pesajes", texto: "Apunta tu peso para ver la tendencia.", acciones: [{ texto: "Añadir pesaje", alPulsar: () => abrirPesaje(app) }] })); return; }
-      poner(c, seccion({}, lista(pes.map((p) => celda({ titulo: capital(fechaCorta(p.fecha, hoy)), valor: kg(p.kg), chevron: true,
-        alPulsar: () => abrirPesaje(app, p),
-        alBorrar: async () => { await store.guardarPesajes(store.estado.pesajes.filter((x) => !(x.fecha === p.fecha && x.kg === p.kg))); app.toast("Pesaje borrado", { icono: "papelera" }); } })))));
+      const A = store.analisis(), hoy = store.hoy(), P = A.peso.puntos, r = A.resumenPeso;
+      if (!P.length) { poner(c, vacio({ icono: "bascula", titulo: "Sin pesajes", texto: "Apunta tu peso para ver la tendencia.", acciones: [{ texto: "Apuntar peso", alPulsar: () => abrirPesaje(app) }] })); return; }
+      const ult = P[P.length - 1], periodos = periodosPara(numDia(hoy) - P[0].dia), tono = { verde: "c-ok", rojo: "c-bad", ambar: "c-warn" }[ult.color] || "c-2";
+      if (dias == null && periodos.length) dias = periodos[0].valor;
+      const fase = r.fase ? [FASES[r.fase.tipo], r.fase.desde ? "desde el " + fechaCorta(r.fase.desde, hoy) : null].filter(Boolean).join(" ") : null;
+      poner(c, h("div", { class: "pagina ficha peso" },
+        h("div", { class: "ficha-cifra" }, h("span", { class: "k num" }, kgCorto(ult.kg)), h("span", { class: "u" }, "kg"), ult.ritmo != null ? h("span", { class: "gana num " + tono }, conSigno(r1(ult.ritmo), 1) + " kg/sem") : null),
+        fase || r.cambio ? h("p", { class: "ficha-nota num" }, [fase, r.cambio ? conSigno(r1(r.cambio.dif), 1) + " kg" : null].filter(Boolean).join(" · ")) : null,
+        P.length > 1 ? graficaPeso(A, dias || 0) : null,
+        periodos.length ? segmentado(periodos, dias, (v) => { dias = v; def.render(c); }, { etiqueta: "Periodo" }) : null,
+        h("div", { class: "filas" }, P.slice().reverse().map((p) => deslizable(
+          h("button", { class: "fila-dato", onClick: () => abrirPesaje(app, { fecha: p.fecha, kg: p.kg }) }, h("span", null, capital(fechaCorta(p.fecha, hoy))), h("span", { class: "v num" }, kg(p.kg))),
+          async () => { await store.guardarPesajes(store.estado.pesajes.filter((x) => x.fecha !== p.fecha)); app.toast("Pesaje borrado", { icono: "papelera" }); })))));
     },
   };
+  return def;
 }
-vistaPesajes.pestana = "progreso";
+vistaPesajes.pestana = "hoy";

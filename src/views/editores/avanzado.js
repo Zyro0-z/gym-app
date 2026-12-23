@@ -18,4 +18,4 @@ export function vistaAvanzado(_p, app) {
     },
   };
 }
-vistaAvanzado.pestana = "ajustes";
+vistaAvanzado.pestana = "hoy";

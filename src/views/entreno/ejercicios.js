@@ -1,254 +1,216 @@
-// Bloques de ejercicio: referencias (anterior, próxima vez), menú, añadir, historia y nota.
-import { proximaVezPara } from "../../core/sugerencia.js";
-import { alinearAnteriores } from "../../core/sesiones.js";
-import { h, poner, reducirMovimiento } from "../../ui/dom.js";
+// El ejercicio a la vista (sus series y lo que queda) y su menú: cambiar, ordenar, historial, discos y quitar.
+import { h, poner, animar, reducirMovimiento } from "../../ui/dom.js";
 import { icono } from "../../ui/iconos.js";
-import { seccion, lista, celda, stepper } from "../../ui/controles.js";
+import { seccion, lista, celda, reordenable, deslizable } from "../../ui/controles.js";
+import { abrirPanel, abrirMenu } from "../../ui/panel.js";
+import { camposNumericos } from "../../ui/teclado.js";
 import { seleccion } from "../../ui/haptica.js";
-import { fechaCorta, capital } from "../../ui/textos.js";
-import { fmt } from "../../core/formato.js";
-import { esRpe, rpeTxt, CHIPS_RPE } from "../../core/rpe.js";
-import { e1rmReciente, cargaParaRpe } from "../../core/prescripcion.js";
+import { fechaCorta, capital, serieTxt } from "../../ui/textos.js";
+import { canon } from "../../core/nombres.js";
+import { rpeTxt } from "../../core/rpe.js";
 import { elegirEjercicio } from "../selector.js";
-import { vacia, nombreDe, aTexto, tipoDeCatalogo } from "./estado.js";
-import { guardarPronto, guardarYa } from "./pantalla.js";
-import { filaSerie, resaltarActual, resumenDe } from "./serie.js";
-import { descartar, notaSesion } from "./revision.js";
-import { chipAutorregulacion } from "./ayudas.js";
-import { E } from "./estado.js";
-import { sugerenciaDe, enDescarga, aplicarSugerencia, repetirUltima, posicionSuperserie, unirConSiguiente, separarDeSuperserie, limpiarGrupos, calculadoraDiscos, anadirCalentamiento, anadirBackoffs } from "./herramientas.js";
+import { E, vacia, nombreDe, tipoDeCatalogo, deCatalogo, contarHechas } from "./estado.js";
+import { guardarYa, pintarTodo } from "./pantalla.js";
+import { ejActual, serieActual, pendiente, siguienteEjercicio, refDe, anteriores, prefijar, irA } from "./serie.js";
+import { descartar } from "./revision.js";
+import { calculadoraDiscos } from "./herramientas.js";
 
-export function sesionAnterior(ejercicioId) {
-  const fechaTope = E.M.modo === "edicion" ? E.M.d.fecha : "9999";
-  let mejor = null;
-  for (const s of E.app.store.estado.sesiones) {
-    if (E.M.modo === "edicion" && s.id === E.M.id) continue;
-    if (s.fecha > fechaTope || (E.M.modo === "edicion" && s.fecha === fechaTope && s.id > E.M.id)) continue;
-    const e = s.ejercicios.find((x) => x.ejercicioId === ejercicioId);
-    if (!e || !e.series.length) continue;
-    if (!mejor || s.fecha > mejor.s.fecha || (s.fecha === mejor.s.fecha && s.id > mejor.s.id)) mejor = { s, e };
+const nombre = (e) => e.nombre || nombreDe(e.ejercicioId);
+
+export function pintarCuerpo({ animado = false } = {}) {
+  const M = E.M, e = ejActual(), viva = M.modo === "entreno";
+  const vista = h("div", { class: "en-ejercicio" });
+  M.filas = [];
+  if (e) {
+    const prev = anteriores(e);
+    M.filas = e.series.map((s, j) => fila(e, s, j, prev[j]));
+    vista.append(
+      h("div", { class: "en-nombre" }, h("h1", { class: nombre(e).length > 20 && "largo" }, nombre(e)),
+        h("button", { class: "btn-barra", "aria-label": "Opciones de " + nombre(e), onClick: (ev) => menuEjercicio(ev.currentTarget) }, icono("opciones", { tam: 24 }))),
+      h("div", { class: "en-meta" }, metaRango(e), prev.some(Boolean) ? h("span", null, "Antes") : null),
+      h("div", { class: "en-series" }, M.filas.map((f) => f.el)),
+      h("button", { class: "en-mas", onClick: anadirSerie }, icono("mas", { tam: 20, grosor: 2.4 }), "Serie"));
   }
-  return mejor;
+  M.luego = h("div", { class: "en-luego" });
+  vista.append(M.luego, h("div", { class: "en-pie" },
+    h("button", { class: "en-mas", onClick: anadirEjercicio }, icono("mas", { tam: 20, grosor: 2.4 }), "Ejercicio"),
+    viva ? h("button", { class: "en-descartar", onClick: descartar }, "Descartar") : null));
+  poner(M.cuerpo, vista);
+  M.cuerpo.scrollTop = 0;
+  if (animado && !reducirMovimiento()) animar(vista, [{ opacity: 0, transform: "translateY(26px)" }, { opacity: 1, transform: "translateY(0)" }], { duration: 420, easing: "cubic-bezier(.32,.72,0,1)", fill: "none" });
 }
 
-export const infoEjercicio = (id) => infoPartes(id).join(" · ");
-
-export function infoPartes(id) {
-  const c = E.app.store.estado.catalogo.find((x) => x.id === id);
-  const partes = [];
-  if (c && c.rangoReps) partes.push(c.rangoReps.min + "–" + c.rangoReps.max + " reps" + (c.unilateral ? " por lado" : ""));
-  else if (c && c.unilateral) partes.push("reps por lado");
-  if (E.M.modo === "entreno") {
-    try {
-      const A = E.app.store.analisis(), p = A.progresionDe(id);
-      if (p && !enDescarga(A, id)) { const o = E.M.d.ejercicios.find((x) => x.ejercicioId === id); const t = proximaVezPara(A, id, o && esRpe(o.rpeObjetivo) ? o.rpeObjetivo : null); if (t) partes.push("Próxima vez: " + t); }
-      const ej = A.ejercicios.find((x) => x.k === id), r = ej && e1rmReciente(ej);
-      if (r) {
-        const obj = E.M.d.ejercicios.find((x) => x.ejercicioId === id);
-        const reps = p && p.work[0] ? p.work[0].reps : c && c.rangoReps ? c.rangoReps.min : 0;
-        if (obj && esRpe(obj.rpeObjetivo) && reps > 0) {
-          const paso = (c && c.incremento > 0 ? c.incremento : 0) || E.app.store.estado.ajustes.entreno.pasoPeso || 2.5;
-          const w = cargaParaRpe(r.e1rm, reps, obj.rpeObjetivo, paso);
-          if (w > 0) partes.push(reps + " reps @" + rpeTxt(obj.rpeObjetivo) + " ≈ " + aTexto(w) + " kg");
-        }
-      }
-    } catch (e) { /* sin análisis */ }
+/** Pone al día las filas, los ejercicios que quedan y el desplazamiento, sin rehacer la pantalla. */
+export function refrescarCuerpo() {
+  const M = E.M, a = serieActual(), viva = M.modo === "entreno";
+  for (const f of M.filas) f.pintar(a);
+  poner(M.luego, M.d.ejercicios.map((e, i) => {
+    if (i === M.i || (viva && pendiente(e) < 0)) return null;
+    const s = e.series[Math.max(0, pendiente(e))];
+    return h("button", { onClick: () => { M.num.cerrar(); irA(i); } }, h("span", null, nombre(e)), h("span", { class: "num" }, s && s.peso !== "" ? serieTxt(s, e, refDe(e).modo) : ""));
+  }));
+  // La fila de la serie que estás tocando no queda debajo del panel
+  if (a && M.filas[a.j] && !M.panel.hidden) {
+    const f = M.filas[a.j].el.getBoundingClientRect(), tope = M.panel.getBoundingClientRect().top - 8;
+    if (f.bottom > tope) M.cuerpo.scrollBy({ top: f.bottom - tope, behavior: reducirMovimiento() ? "auto" : "smooth" });
   }
-  return partes;
 }
 
-export function pintarCuerpo() {
-  const d = E.M.d, cont = E.M.cuerpo;
-  const scroll = cont.scrollTop;
-  const bloques = [];
-  if (E.M.modo === "edicion") bloques.push(detallesEdicion());
-  d.ejercicios.forEach((e, i) => bloques.push(bloqueEjercicio(e, i)));
-  bloques.push(h("div", { class: "seccion pila", style: { gap: "10px" } },
-    h("button", { class: "btn gris", onClick: anadirEjercicio }, icono("mas"), h("span", null, "Añadir ejercicio")),
-    E.M.modo === "entreno" ? h("button", { class: "btn texto", style: { color: "var(--bad-ink)" }, onClick: descartar }, "Descartar entrenamiento") : null));
-  poner(cont, bloques);
-  cont.scrollTop = scroll;
-  resaltarActual();
+function fila(e, s, j, ant) {
+  const modo = refDe(e).modo, antes = ant ? serieTxt(ant, e, modo) : "";
+  const n = h("span", { class: "en-n" }), v = h("span", { class: "en-v num" }), r = h("span", { class: "en-r num" });
+  const b = h("button", { class: "en-serie", onClick: () => {
+    E.M.num.cerrar();
+    if (s.hecha) E.M.sel = E.M.sel === j ? null : j; else E.M.sel = pendiente(e) === j ? null : j;
+    seleccion(); pintarTodo();
+  } }, n, h("span", null, v, r), h("span", { class: "en-a num" }, antes));
+  let marca = null;
+  return {
+    el: deslizable(b, () => quitarSerie(e, j)),
+    pintar(a) {
+      const act = !!a && a.e === e && a.j === j, m = s.hecha ? "ok" : s.tipo === "calentamiento" ? "C" : String(j + 1);
+      b.classList.toggle("hecha", !!s.hecha);
+      b.classList.toggle("actual", act);
+      if (act) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current");
+      if (m !== marca) { marca = m; poner(n, m === "ok" ? icono("check", { tam: 16, grosor: 3.2 }) : m); }
+      v.textContent = serieTxt(s, e, modo); r.textContent = s.rpe ? "@" + rpeTxt(s.rpe) : "";
+      b.setAttribute("aria-label", "Serie " + (j + 1) + ": " + v.textContent + (s.rpe ? ", RPE " + rpeTxt(s.rpe) : "") + (s.hecha ? ", hecha" : ", sin hacer") + (antes ? ". Antes " + antes : ""));
+    },
+  };
 }
 
-/** Repinta solo el bloque de un ejercicio (el resto de la pantalla y el scroll no se tocan). */
-export function pintarEjercicio(e) {
-  const i = E.M.d.ejercicios.indexOf(e), viejo = i < 0 ? null : E.M.cuerpo.querySelector('.ej[data-ej="' + i + '"]');
-  if (!viejo) { pintarCuerpo(); return; }
-  viejo.replaceWith(bloqueEjercicio(e, i));
-  resaltarActual();
+function anadirSerie() {
+  const e = ejActual(), u = e.series[e.series.length - 1];
+  E.M.num.cerrar();
+  e.series.push(Object.assign(vacia(), u ? { peso: u.peso, reps: u.reps, meta: u.meta } : {}));
+  prefijar(e);
+  E.M.sel = null; seleccion(); guardarYa(); pintarTodo({ estructura: true });
 }
 
-export function detallesEdicion() {
-  const d = E.M.d;
-  const campo = (tipo, valor, alCambiar, etiqueta) => h("input", { type: tipo, class: "campo-fila", value: valor, "aria-label": etiqueta, onChange: (e) => alCambiar(e.target.value) });
-  return seccion({ cab: "Detalles" }, lista([
-    celda({ titulo: "Fecha", control: campo("date", d.fecha, (v) => { if (v) d.fecha = v; }, "Fecha") }),
-    celda({ titulo: "Inicio", control: campo("time", d.inicioTxt, (v) => { d.inicioTxt = v; }, "Hora de inicio") }),
-    celda({ titulo: "Fin", control: campo("time", d.finTxt, (v) => { d.finTxt = v; }, "Hora de fin") }),
-  ]), h("div", { class: "celda-area", style: { marginTop: "12px" } }, notaSesion(d)));
+function quitarSerie(e, j) {
+  const quitada = e.series.splice(j, 1)[0];
+  E.M.sel = null; guardarYa(); pintarTodo({ estructura: true });
+  E.app.toast("Serie " + (j + 1) + " eliminada", { icono: "papelera", accion: { texto: "Deshacer", alPulsar: () => {
+    if (!E.M || !E.M.d.ejercicios.includes(e)) return;
+    e.series.splice(Math.min(j, e.series.length), 0, quitada); guardarYa(); pintarTodo({ estructura: true });
+  } } });
 }
 
-export function bloqueEjercicio(e, i) {
-  const ant = sesionAnterior(e.ejercicioId);
-  const cat = E.app.store.estado.catalogo.find((x) => x.id === e.ejercicioId);
-  const paso = (cat && cat.incremento > 0 ? cat.incremento : 0) || E.app.store.estado.ajustes.entreno.pasoPeso || 2.5;
-  const info = infoPartes(e.ejercicioId);
-  const notaFija = cat && cat.notaFija;
-  const ultimaNota = E.M.modo === "entreno" && ant && ant.e.nota ? ant.e.nota : "";
-  const resumen = resumenDe(e);
-  const previas = alinearAnteriores(e.series, ant ? ant.e.series : []);
-  const filas = e.series.map((s, j) => filaSerie(e, i, s, j, previas[j], paso, previas));
-  const aut = chipAutorregulacion(e, paso, (a) => { aplicarSugerencia(e, a); seleccion(); guardarPronto(); pintarEjercicio(e); });
-  const empezado = e.series.some((s) => s.hecha && s.tipo !== "calentamiento");   // con una serie de trabajo hecha, la sugerencia previa ya no aplica
-  const sug = aut || empezado ? null : sugerenciaDe(e.ejercicioId, e.rpeObjetivo);
-  const pos = posicionSuperserie(E.M.d.ejercicios, i);
-  return h("section", { class: ["ej", pos && "superserie", pos && "ss-" + pos], dataset: { ej: String(i) } },
-    pos === "inicio" ? h("div", { class: "ss-etiqueta" }, "Superserie") : null,
-    h("div", { class: "ej-cab" },
-      h("button", { class: "ej-nombre", onClick: () => menuEjercicio(i) }, e.nombre || nombreDe(e.ejercicioId)),
-      h("button", { class: "btn-icono", "aria-label": "Opciones de " + (e.nombre || ""), onClick: () => menuEjercicio(i) }, icono("opciones"))),
-    info.length ? h("div", { class: "ej-info" }, info.map((t, k) => (k === 0 && /reps/.test(t) ? h("span", { class: "ej-tag" }, t) : h("span", { class: "ej-dato" }, t)))) : null,
-    aut,
-    sug ? h("button", { class: "chip-sugerencia", "aria-label": "Sugerencia: " + aTexto(sug.peso) + " kilos por " + sug.reps + " repeticiones. " + sug.motivo + ". Toca para ponerla en las series vacías.",
-      onClick: () => { const n = aplicarSugerencia(e, sug); seleccion(); guardarPronto(); pintarEjercicio(e); if (!n) E.app.toast("Las series ya tienen peso"); } },
-      h("span", { class: "t" }, "Sugerido"), h("span", { class: "num" }, aTexto(sug.peso) + " kg × " + sug.reps), h("span", { class: "m" }, sug.motivo)) : null,
-    h("button", { class: "ej-resumen", "aria-label": "Ejercicio terminado, " + resumen + ". Toca para desplegar", onClick: () => { E.M.abiertos.add(e); resaltarActual(); } },
-      icono("check", { tam: 16, grosor: 2.6 }), h("span", null, resumen), icono("chevron-abajo", { tam: 16 })),
-    notaFija ? h("div", { class: "ej-nota fija" }, h("b", null, "Fija · "), notaFija) : null,
-    ultimaNota ? h("div", { class: "ej-nota" }, h("b", null, "Última vez · "), ultimaNota) : null,
-    e.nota ? h("div", { class: "ej-nota" }, e.nota) : null,
-    h("div", { class: "series" },
-      h("div", { class: ["fila-cab", e.tipo === "reps" && "solo-reps"], "aria-hidden": "true" }, h("span", null, "Serie"), h("span", null, "Anterior"), e.tipo === "reps" ? null : h("span", null, "kg"), h("span", null, "Reps"), h("span", null, "RPE"), h("span", { class: "c-check" }, icono("check", { tam: 16, grosor: 2.4 }))),
-      filas),
-    h("div", { class: "fila-botones-serie" },
-      h("button", { class: "btn-anadir-serie", onClick: () => { const ult = e.series[e.series.length - 1]; e.series.push(Object.assign(vacia(), ult ? { peso: ult.peso, tipo: ult.tipo === "calentamiento" ? "normal" : ult.tipo } : {})); seleccion(); guardarPronto(); pintarEjercicio(e); } },
-        icono("mas", { tam: 18 }), h("span", null, "Añadir serie")),
-      h("button", { class: "btn-anadir-serie", onClick: () => {
-        if (!repetirUltima(e)) { E.app.toast("Marca antes una serie como hecha"); return; }
-        seleccion(); guardarPronto(); pintarEjercicio(e);
-      } }, icono("repetir", { tam: 18 }), h("span", null, "Repetir última"))));
+/* ---------- Rango de repeticiones ---------- */
+
+function metaRango(e) {
+  const r = refDe(e), g = r.rango, reps = g ? (g.min === g.max ? g.min : g.min + "–" + g.max) + " reps" : "Sin rango";
+  const texto = [reps + (r.cat && r.cat.unilateral ? " por lado" : ""), e.rpeObjetivo ? "RPE " + rpeTxt(e.rpeObjetivo) : null, r.descarga ? "Descarga" : null].filter(Boolean).join(" · ");
+  return r.cat ? h("button", { class: "num", "aria-label": "Cambiar el rango: " + texto, onClick: () => editarRango(e) }, texto) : h("span", { class: "num" }, texto);
 }
 
-/** Sustituye el ejercicio por otro (equivalentes del mismo músculo arriba). Devuelve true si cambió. */
-async function cambiarEjercicio(i) {
-  const e = E.M.d.ejercicios[i];
+function editarRango(e) {
+  const g = refDe(e).rango || { min: 8, max: 12 }, v = { min: g.min, max: g.max }, limite = (n) => Math.max(1, Math.min(100, Math.round(n)));
+  E.M.num.cerrar();
+  abrirPanel({ etiqueta: "Rango de repeticiones", render: (c, p) => {
+    const campo = (k, etiqueta) => ({ etiqueta, unidad: "", corto: etiqueta, decimal: false, valor: () => v[k], poner: (n) => { v[k] = limite(n); }, salto: (d, n) => n + d });
+    const guardar = async () => {
+      num.guardar();
+      const rangoReps = { min: Math.min(v.min, v.max), max: Math.max(v.min, v.max) };
+      p.cerrar();
+      await E.app.store.guardarCatalogo(E.app.store.estado.catalogo.map((x) => (x.id === e.ejercicioId ? Object.assign({}, x, { rangoReps }) : x)));
+      if (!E.M) return;
+      E.M.refs.delete(e.ejercicioId);
+      if (E.M.modo === "entreno") { for (const s of e.series) if (!s.hecha && s.peso === s.meta) { s.peso = ""; s.reps = ""; } prefijar(e); guardarYa(); }
+      pintarTodo({ estructura: true });
+    };
+    const boton = h("button", { class: "btn principal", onClick: guardar }, "Guardar");
+    const num = camposNumericos({ campos: [campo("min", "Mínimo"), campo("max", "Máximo")], aceptar: { etiqueta: "Guardar", alPulsar: guardar }, alCambiar: () => { boton.hidden = num.abierto; } });
+    c.append(h("div", { class: "cab" }, h("span", { class: "etq" }, "Mínimo"), h("span", { class: "etq" }, "Máximo")), num.campos, boton, num.teclado);
+  } });
+}
+
+/* ---------- Menú ---------- */
+
+async function menuEjercicio(ancla) {
+  const e = ejActual(), M = E.M;
+  M.num.cerrar();
+  const op = [{ texto: "Cambiar ejercicio", valor: "cambiar", icono: "repetir" }];
+  if (M.d.ejercicios.length > 1) op.push({ texto: "Ordenar", valor: "ordenar", icono: "arrastrar" });
+  op.push({ texto: "Historial", valor: "historial", icono: "progreso" });
+  if (canon((deCatalogo(e.ejercicioId) || {}).tipoMaterial || "") === "barra") op.push({ texto: "Discos", valor: "discos", icono: "pesa" });
+  op.push({ texto: "Quitar", valor: "quitar", icono: "papelera", peligro: true });
+  const r = await abrirMenu(ancla, op, "Opciones de " + nombre(e));
+  if (!r || E.M !== M) return;
+  if (r === "ordenar") ordenar();
+  else if (r === "historial") verHistoria(e);
+  else if (r === "discos") calculadoraDiscos(e);
+  else if (r === "cambiar") cambiarEjercicio(e);
+  else quitarEjercicio(e);
+}
+
+/** Sustituye el ejercicio por otro (equivalentes del mismo músculo arriba); las series sin hacer pasan a su objetivo. */
+async function cambiarEjercicio(e) {
   const x = await elegirEjercicio(E.app, { titulo: "Cambiar ejercicio", parecidosA: e.ejercicioId });
-  if (!x || !E.M) return false;
-  e.ejercicioId = x.ejercicioId; e.nombre = x.nombre; delete e.tipo; Object.assign(e, tipoDeCatalogo(x.ejercicioId));
-  return true;
-}
-
-/** Cambia series, repeticiones y RPE objetivo del ejercicio: vale para esta sesión y se guarda en la rutina (las repeticiones, en el ejercicio). */
-function editarObjetivo(e) {
-  const store = E.app.store, cat = store.estado.catalogo.find((x) => x.id === e.ejercicioId);
-  let series = Number(e.objetivo) || e.series.length, rpe = esRpe(e.rpeObjetivo) ? e.rpeObjetivo : null;
-  const rango = { min: cat && cat.rangoReps ? cat.rangoReps.min : 8, max: cat && cat.rangoReps ? cat.rangoReps.max : 12 };
-  let repsTocadas = false;
-  const chips = CHIPS_RPE.map((v) => h("button", { class: ["chip-rpe", v === rpe && "activo"], role: "radio", "aria-checked": String(v === rpe), "aria-label": "RPE " + rpeTxt(v),
-    onClick: () => { rpe = rpe === v ? null : v; seleccion(); for (const b of chips) { const act = rpe !== null && b.textContent === rpeTxt(rpe); b.classList.toggle("activo", act); b.setAttribute("aria-checked", String(act)); } } }, rpeTxt(v)));
-  E.app.abrirHoja({ titulo: e.nombre, alturas: ["media"], accion: { texto: "Guardar", alPulsar: async () => {
-    while (e.series.length < series) { const ult = e.series[e.series.length - 1]; e.series.push(Object.assign(vacia(), ult ? { peso: ult.peso, tipo: ult.tipo === "calentamiento" ? "normal" : ult.tipo } : {})); }
-    while (e.series.length > series) { const u = e.series[e.series.length - 1]; if (u.hecha || u.peso || u.reps) break; e.series.pop(); }
-    e.objetivo = series; if (rpe === null) delete e.rpeObjetivo; else e.rpeObjetivo = rpe;
-    const rutinas = JSON.parse(JSON.stringify(store.estado.rutinas)), r = rutinas.find((x) => x.nombre === E.M.d.rutina), re = r && r.ejercicios.find((x) => x.ejercicioId === e.ejercicioId);
-    if (re) { re.series = series; if (rpe === null) delete re.rpe; else re.rpe = rpe; await store.guardarRutinas(rutinas); }
-    if (repsTocadas && cat) { const c = JSON.parse(JSON.stringify(store.estado.catalogo)); c.find((x) => x.id === e.ejercicioId).rangoReps = { min: Math.min(rango.min, rango.max), max: Math.max(rango.min, rango.max) }; await store.guardarCatalogo(c); }
-    guardarYa(); if (E.M) pintarEjercicio(e);
-  } }, render: (c) => poner(c,
-    seccion({}, lista([
-      celda({ titulo: "Series", control: stepper({ valor: series, min: 1, max: 12, etiqueta: "series", alCambiar: (v) => { series = v; } }) }),
-      celda({ titulo: "Repeticiones mínimo", control: stepper({ valor: rango.min, min: 1, max: 50, etiqueta: "mínimo", alCambiar: (v) => { rango.min = v; repsTocadas = true; } }) }),
-      celda({ titulo: "Repeticiones máximo", control: stepper({ valor: rango.max, min: 1, max: 50, etiqueta: "máximo", alCambiar: (v) => { rango.max = v; repsTocadas = true; } }) }),
-    ])),
-    seccion({ cab: "RPE objetivo" }, h("div", { class: "tira-rpe", role: "radiogroup", "aria-label": "RPE objetivo" }, chips))) });
-}
-
-export async function menuEjercicio(i) {
-  const e = E.M.d.ejercicios[i];
-  const op = [{ texto: "Cambiar ejercicio", valor: "cambiar" }, { texto: "Ver historia", valor: "historia" }, { texto: e.nota ? "Editar nota" : "Añadir nota", valor: "nota" }];
-  if (E.app.store.estado.catalogo.some((x) => x.id === e.ejercicioId)) op.push({ texto: "Nota fija del ejercicio", valor: "notafija" });
-  const ejs = E.M.d.ejercicios;
-  if (i < ejs.length - 1 && !(e.grupoId && ejs[i + 1].grupoId === e.grupoId)) op.push({ texto: "Unir con el siguiente", valor: "unir" });
-  if (posicionSuperserie(ejs, i)) op.push({ texto: "Separar de la superserie", valor: "separar" });
-  if (!e.tipo || e.tipo === "peso") op.push({ texto: "Calculadora de discos", valor: "discos" });
-  if (E.M.modo === "entreno" && E.M.d.rutina) op.push({ texto: "Editar objetivo", valor: "objetivo" });
-  if (E.M.modo === "entreno" && (!e.tipo || e.tipo === "peso") && !e.series.some((s) => s.tipo === "calentamiento")) op.push({ texto: "Generar calentamiento", valor: "calentar" });
-  if (E.M.modo === "entreno" && (!e.tipo || e.tipo === "peso") && e.series.some((s) => s.hecha && s.tipo !== "calentamiento")) op.push({ texto: "Añadir back-offs", valor: "backoffs" });
-  if (i > 0) op.push({ texto: "Subir", valor: "subir" });
-  if (i < E.M.d.ejercicios.length - 1) op.push({ texto: "Bajar", valor: "bajar" });
-  op.push({ texto: "Quitar ejercicio", valor: "quitar", peligro: true });
-  const r = await E.app.hojaAcciones({ mensaje: e.nombre, opciones: op });
-  if (!E.M || !r) return;
-  if (r === "cambiar") await cambiarEjercicio(i);
-  else if (r === "historia") return verHistoria(e);
-  else if (r === "nota") return editarNota(e);
-  else if (r === "notafija") return editarNotaFija(e);
-  else if (r === "discos") return calculadoraDiscos(e);
-  else if (r === "objetivo") return editarObjetivo(e);
-  else if (r === "backoffs") { const b = anadirBackoffs(e); if (!b) { E.app.toast("Marca antes una serie con peso y repeticiones", { icono: null }); return; } E.app.toast("Back-offs: " + aTexto(b[0].peso) + " kg × " + b[0].reps + " a RPE " + rpeTxt(b[0].rpe), { icono: null }); }
-  else if (r === "calentar") { if (!anadirCalentamiento(e)) { E.app.toast("Pon antes el peso de la primera serie de trabajo", { icono: null }); return; } }
-  else if (r === "unir") unirConSiguiente(E.M.d.ejercicios, i);
-  else if (r === "separar") separarDeSuperserie(E.M.d.ejercicios, i);
-  else if (r === "subir" || r === "bajar") { const k = r === "subir" ? i - 1 : i + 1; [E.M.d.ejercicios[i], E.M.d.ejercicios[k]] = [E.M.d.ejercicios[k], E.M.d.ejercicios[i]]; }
-  else if (r === "quitar") {
-    if (e.series.some((s) => s.hecha) && !(await E.app.confirmar("¿Quitar " + e.nombre + "?", "Tiene series hechas que se perderán.", "Quitar", true))) return;
-    E.M.d.ejercicios.splice(i, 1);
-  }
-  limpiarGrupos(E.M.d.ejercicios);
-  guardarYa(); pintarCuerpo();
-}
-
-export async function anadirEjercicio() {
-  const x = await elegirEjercicio(E.app, { excluir: E.M.d.ejercicios.map((e) => e.ejercicioId) });
   if (!x || !E.M) return;
-  const ant = sesionAnterior(x.ejercicioId);
-  const n = ant ? Math.min(6, ant.e.series.length) : 3;
-  E.M.d.ejercicios.push(Object.assign({ ejercicioId: x.ejercicioId, nombre: x.nombre, objetivo: n, series: Array.from({ length: n }, vacia) }, tipoDeCatalogo(x.ejercicioId)));
-  guardarYa(); pintarCuerpo();
-  requestAnimationFrame(() => { const u = E.M && E.M.cuerpo.querySelector(".ej:last-of-type"); if (u) u.scrollIntoView({ behavior: reducirMovimiento() ? "auto" : "smooth", block: "start" }); });
+  e.ejercicioId = x.ejercicioId; e.nombre = x.nombre; delete e.tipo; Object.assign(e, tipoDeCatalogo(x.ejercicioId));
+  if (E.M.modo === "entreno") { for (const s of e.series) if (!s.hecha) { s.peso = ""; s.reps = ""; } prefijar(e); }
+  guardarYa(); pintarTodo({ animado: true });
 }
 
-export function verHistoria(e) {
+async function quitarEjercicio(e) {
+  const M = E.M;
+  if (e.series.some((s) => s.hecha) && !(await E.app.confirmar("¿Quitar " + nombre(e) + "?", "Tiene series hechas que se perderán.", "Quitar", true))) return;
+  if (E.M !== M) return;
+  const i = M.d.ejercicios.indexOf(e);
+  M.d.ejercicios.splice(i, 1);
+  let k = Math.min(i, M.d.ejercicios.length - 1);
+  if (k >= 0 && pendiente(M.d.ejercicios[k]) < 0 && siguienteEjercicio(k) >= 0) k = siguienteEjercicio(k);
+  irA(Math.max(0, k));
+}
+
+function ordenar() {
+  const d = E.M.d;
+  abrirPanel({ etiqueta: "Ordenar ejercicios", clase: "panel-lista", render: (c, p) => {
+    const mover = (desde, hasta) => {
+      if (!E.M || hasta < 0 || hasta >= d.ejercicios.length) return;
+      const act = ejActual(), [x] = d.ejercicios.splice(desde, 1);
+      d.ejercicios.splice(hasta, 0, x);
+      E.M.i = d.ejercicios.indexOf(act); if (E.M.modo === "entreno") d.i = E.M.i;
+      guardarYa(); pintarTodo({ estructura: true }); p.repintar();
+    };
+    const l = h("div", { class: "en-orden" }, d.ejercicios.map((e, i) => h("div", { class: "fila-orden" }, h("span", null, nombre(e)),
+      h("button", { class: "asa", "aria-label": "Mover " + nombre(e) + ": arrastra o usa las flechas", onKeydown: (ev) => {
+        const s = ev.key === "ArrowUp" ? -1 : ev.key === "ArrowDown" ? 1 : 0;
+        if (!s) return;
+        ev.preventDefault(); mover(i, i + s);
+        const asas = p.el.querySelectorAll(".asa"); asas[Math.max(0, Math.min(asas.length - 1, i + s))].focus();
+      } }, icono("arrastrar", { tam: 22 })))));
+    reordenable(l, mover);
+    c.append(l);
+  } });
+}
+
+async function anadirEjercicio() {
+  const M = E.M;
+  M.num.cerrar();
+  const x = await elegirEjercicio(E.app, { excluir: M.d.ejercicios.map((e) => e.ejercicioId) });
+  if (!x || E.M !== M) return;
+  const e = Object.assign({ ejercicioId: x.ejercicioId, nombre: x.nombre, series: [] }, tipoDeCatalogo(x.ejercicioId)), ant = refDe(e).ant;
+  e.objetivo = ant ? Math.min(6, ant.series.length) : 3;
+  e.series = Array.from({ length: e.objetivo }, vacia);
+  prefijar(e);
+  M.d.ejercicios.push(e);
+  // Con otro ejercicio a medias, el nuevo espera en la lista; si no, pasa a la vista
+  const act = ejActual();
+  if (act === e || !act || pendiente(act) < 0 || !contarHechas({ ejercicios: [act] })) irA(M.d.ejercicios.length - 1);
+  else { guardarYa(); pintarTodo({ estructura: true }); }
+}
+
+function verHistoria(e) {
   const ses = E.app.store.estado.sesiones.filter((s) => s.ejercicios.some((x) => x.ejercicioId === e.ejercicioId))
-    .sort((a, b) => (a.fecha < b.fecha ? 1 : a.fecha > b.fecha ? -1 : a.id < b.id ? 1 : -1)).slice(0, 8);
+    .sort((a, b) => (a.fecha < b.fecha ? 1 : a.fecha > b.fecha ? -1 : a.id < b.id ? 1 : -1)).slice(0, 12), modo = refDe(e).modo;
   E.app.abrirHoja({
-    titulo: e.nombre, alturas: ["media", "grande"], cancelar: "Cerrar",
+    titulo: nombre(e), alturas: ["media", "grande"], cancelar: "Cerrar",
     render(c) {
       if (!ses.length) { poner(c, h("p", { class: "seccion-pie", style: { textAlign: "center", padding: "24px" } }, "Aún no hay sesiones con este ejercicio.")); return; }
-      poner(c, seccion({}, lista(ses.map((s) => {
-        const x = s.ejercicios.find((y) => y.ejercicioId === e.ejercicioId);
-        return celda({ titulo: capital(fechaCorta(s.fecha, E.app.store.hoy())), sub: x.series.map((st) => (st.peso > 0 ? fmt(st.peso, Number.isInteger(st.peso) ? 0 : 1) + "×" : "") + st.reps).join(" · ") });
-      }))));
+      poner(c, seccion({}, lista(ses.map((s) => celda({ titulo: capital(fechaCorta(s.fecha, E.app.store.hoy())),
+        sub: s.ejercicios.filter((y) => y.ejercicioId === e.ejercicioId).flatMap((y) => y.series.map((st) => serieTxt(st, e, modo))).join(" · ") })))));
     },
-  });
-}
-
-export function editarNota(e) {
-  const ta = h("textarea", { class: "area-nota", rows: 4, placeholder: "Nota del ejercicio", "aria-label": "Nota" });
-  ta.value = e.nota || "";
-  E.app.abrirHoja({
-    titulo: "Nota", alturas: ["media"],
-    accion: { texto: "Guardar", alPulsar: () => { e.nota = ta.value.trim() || undefined; guardarYa(); pintarCuerpo(); } },
-    sucio: () => ta.value.trim() !== (e.nota || ""),
-    render(c) { poner(c, h("div", { class: "seccion" }, ta)); setTimeout(() => ta.focus(), 350); },
-  });
-}
-
-/** Recordatorio permanente del ejercicio (ajuste de máquina, cues): vive en el catálogo y sale en todas las sesiones. */
-export function editarNotaFija(e) {
-  const cat = E.app.store.estado.catalogo.find((x) => x.id === e.ejercicioId);
-  if (!cat) return;
-  const ta = h("textarea", { class: "area-nota", rows: 4, placeholder: "Ajuste de la máquina, cues, agarre…", "aria-label": "Nota fija" });
-  ta.value = cat.notaFija || "";
-  E.app.abrirHoja({
-    titulo: "Nota fija", alturas: ["media"],
-    accion: { texto: "Guardar", alPulsar: async () => {
-      const v = ta.value.trim();
-      await E.app.store.guardarCatalogo(E.app.store.estado.catalogo.map((x) => (x.id === cat.id ? Object.assign({}, x, v ? { notaFija: v } : { notaFija: undefined }) : x)));
-      if (E.M) pintarCuerpo();
-    } },
-    sucio: () => ta.value.trim() !== (cat.notaFija || ""),
-    render(c) { poner(c, h("div", { class: "seccion" }, ta)); setTimeout(() => ta.focus(), 350); },
   });
 }

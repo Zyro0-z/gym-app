@@ -3,12 +3,13 @@
 import { chromium, webkit } from "playwright";
 import assert from "node:assert/strict";
 import { servir, recargar } from "../serve.mjs";
+import { manejar } from "../manejo.mjs";
 
 const motor = process.argv[2] || "chromium", nav = { chromium, webkit }[motor];
 const srv = await servir(8768);
 const b = await nav.launch();
 const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: motor === "chromium" });
-const p = await ctx.newPage();
+const p = await ctx.newPage(), en = manejar(p);
 const errores = [];
 p.on("pageerror", (e) => errores.push(e.message));
 p.on("console", (m) => m.type() === "error" && errores.push(m.text()));
@@ -16,6 +17,8 @@ const paso = (t) => console.log("·", t);
 const espera = (ms = 450) => p.waitForTimeout(ms);
 const estado = () => p.evaluate(() => JSON.parse(JSON.stringify(window.__gym.store.estado)));
 const textoMalo = async () => { const t = await p.evaluate(() => document.body.innerText); for (const m of ["NaN", "undefined", "[object"]) assert.ok(!t.includes(m), "texto con «" + m + "»"); };
+const descanso = (seg) => p.evaluate((s) => window.__gym.store.guardarAjustes((a) => { a.entreno.descanso = s; }, { analitico: false }), seg);
+const pausa = () => en.capa.locator(".pausa");
 
 await p.goto("http://127.0.0.1:8768/");
 await p.waitForFunction(() => window.__gym);
@@ -42,80 +45,102 @@ let e = await estado();
 assert.deepEqual(e.rutinas[0].ejercicios.map((x) => x.ejercicioId), ["pressbanca", "remoconbarra"]);
 assert.equal(e.catalogo.find((c) => c.id === "remoconbarra").grupo, "Espalda");
 
-paso("empezar el entrenamiento desde Hoy");
+paso("Hoy propone la rutina y «Empezar» abre el entreno");
 await p.locator(".tabbar [data-tab=hoy]").click(); await espera();
 await p.locator(".tabbar [data-tab=hoy]").click(); await espera();
-await p.getByRole("button", { name: /Empezar entrenamiento|Empezar/ }).first().click(); await espera(600);
-if (await p.locator(".hoja").count()) { await p.locator(".hoja .celda", { hasText: "Torso" }).click(); await espera(800); }
-assert.equal(await p.locator(".modal-completo").count(), 1);
+assert.match(await p.locator(".hoy-portada .nombre").innerText(), /Torso/);
+await p.getByRole("button", { name: "Empezar", exact: true }).click(); await espera(700);
+assert.equal(await en.capa.count(), 1);
+assert.equal(await en.titulo(), "Press banca");
 
-paso("apuntar series: escribir con coma, marcar, descanso");
-await p.getByLabel("Peso de la serie 1").first().fill("60,5");
-await p.getByLabel("Repeticiones de la serie 1").first().fill("8");
-await p.locator(".modal-completo .serie .check").first().click(); await espera();
-assert.equal(await p.locator(".barra-descanso:not([hidden])").count(), 1, "el descanso empieza al marcar");
-// Foco: solo la serie que toca (la primera sin hacer) lleva el acento; el check marcado rebota
-assert.equal(await p.locator(".modal-completo .serie.actual").count(), 1, "una sola serie resaltada");
-assert.equal(await p.locator(".modal-completo .serie.actual.hecha").count(), 0, "la resaltada no está hecha");
-assert.equal(await p.locator(".modal-completo .serie.hecha .check.pop").count(), 1, "el check marcado anima");
-const col = (sel) => p.evaluate((q) => getComputedStyle(document.querySelector(q)).backgroundColor, sel);
-assert.notEqual(await col(".modal-completo .serie.actual .check svg"), await col(".modal-completo .serie:not(.actual):not(.hecha) .check svg"), "el check actual se distingue");
-// Descanso por defecto «No» (0): marcar una serie no arranca ningún descanso
-await p.getByRole("button", { name: "Saltar" }).click(); await espera(300);
-await p.evaluate(() => window.__gym.store.guardarAjustes((a) => { a.entreno.descanso = 0; }, { analitico: false })); await espera(300);
-await p.getByLabel("Peso de la serie 2").first().fill("60.5");
-await p.getByLabel("Repeticiones de la serie 2").first().fill("7");
-await p.locator(".modal-completo .serie .check").nth(1).click(); await espera(1200);
-assert.equal(await p.locator(".barra-descanso:not([hidden])").count(), 0, "con descanso «No» no se pone en marcha");
-await p.evaluate(() => window.__gym.store.guardarAjustes((a) => { a.entreno.descanso = 90; }, { analitico: false })); await espera(300);
+paso("apuntar series: teclado propio con coma, marcar y cuenta atrás");
+const total = await en.capa.locator(".en-serie").count();
+await en.serie("60,5", "8"); await espera();
+assert.match(await pausa().innerText(), /^1:(30|2\d)$/, "el descanso empieza al marcar");
+assert.equal(await en.capa.locator(".en-serie.hecha").count(), 1);
+assert.equal(await en.capa.locator(".en-serie.actual").count(), 1, "una sola serie resaltada");
+assert.equal(await en.capa.locator(".en-serie.actual.hecha").count(), 0, "y es la siguiente sin hacer");
+assert.equal((await en.filas())[1], "60,5 × 10", "la siguiente sigue con el peso que acabas de hacer");
+
+paso("con descanso «No» no hay cuenta atrás: se ve el tiempo desde la última serie");
+await descanso(0); await espera(300);
+await en.serie(null, "7"); await espera(1500);
+assert.match(await pausa().innerText(), /^0:0\d$/);
+assert.equal(await en.capa.locator(".pausa.cuenta").count(), 0);
+await descanso(90);
 e = await estado();
 assert.ok(e.borrador, "el borrador se guarda");
 assert.equal(e.borrador.ejercicios[0].series.filter((s) => s.hecha).length, 2);
 
 paso("minimizar, recargar y recuperar el entrenamiento");
 await p.getByLabel("Minimizar").click(); await espera(600);
-assert.equal(await p.locator(".barra-entreno:not([hidden])").count(), 1);
+assert.match(await p.locator(".hoy-botones .principal").innerText(), /^Seguir · \d+:\d\d$/, "en Hoy, el botón lleva de vuelta");
 await recargar(p); await p.waitForFunction(() => window.__gym); await espera(800);
-assert.equal(await p.locator(".barra-entreno:not([hidden])").count(), 1, "la barra sobrevive a la recarga");
+assert.match(await p.locator(".hoy-portada .meta").innerText(), new RegExp("^2 de \\d+ series$"), "sobrevive a la recarga");
+await p.locator(".tabbar [data-tab=historial]").click(); await espera(500);
+assert.match(await p.locator(".barra-entreno").innerText(), /Torso\s+\d+:\d\d/, "en las demás pestañas, una barra");
 await p.locator(".barra-entreno").click(); await espera(700);
-assert.equal(await p.getByLabel("Peso de la serie 1").first().inputValue(), "60,5");
+assert.deepEqual((await en.filas()).slice(0, 2), ["60,5 × 8", "60,5 × 7"]);
+assert.equal(await en.capa.locator(".en-serie").count(), total);
 
-paso("terminar: revisión y resumen");
-await p.locator(".modal-completo .btn-barra.fuerte", { hasText: "Terminar" }).click(); await espera(700);
-// Doble toque en Guardar: una sola sesión
-await p.locator(".hoja .btn-barra.fuerte", { hasText: "Guardar" }).dblclick(); await espera(1000);
+paso("«Terminar» guarda y enseña el resumen; un doble toque no duplica la sesión");
+await en.capa.locator(".en-cab .terminar").dblclick(); await espera(1000);
+const fin = p.locator(".modal-completo.fin");
 e = await estado();
-assert.equal(e.sesiones.length, 1, "un doble toque en Guardar no duplica la sesión");
+assert.equal(e.sesiones.length, 1);
 assert.equal(e.borrador, null);
 const s = e.sesiones[0];
 assert.equal(s.rutina, "Torso");
 assert.deepEqual(s.ejercicios[0].series.map((x) => [x.peso, x.reps]), [[60.5, 8], [60.5, 7]]);
 assert.equal(s.ejercicios.length, 1, "los ejercicios sin series hechas no se guardan");
-assert.ok(await p.locator(".hoja", { hasText: "récord" }).count(), "el resumen muestra los récords");
+assert.match(await fin.locator("h1").innerText(), /^908 kg$/, "la primera vez no hay récord que batir: manda el volumen");
 await textoMalo();
-await p.locator(".hoja .btn-barra.fuerte", { hasText: "Hecho" }).click(); await espera(600);
+
+paso("quedaban series: la flecha vuelve al entreno, sin dejar la sesión guardada");
+await fin.getByRole("button", { name: "Seguir entrenando" }).click(); await espera(700);
+e = await estado();
+assert.deepEqual([e.sesiones.length, e.borrador.ejercicios[0].series.filter((x) => x.hecha).length], [0, 2]);
+await en.terminar(); await espera(900);
+
+paso("en el resumen se corrigen el día, el inicio y el fin");
+await fin.locator(".pildora-horas").click(); await espera(500);
+await p.getByLabel("Hora de inicio").fill("18:00"); await p.getByLabel("Hora de fin").fill("19:15"); await espera(200);
+assert.match(await p.locator(".panel .cab").innerText(), /1 h 15/);
+await p.getByRole("button", { name: "Fin, 5 minutos menos" }).click(); await espera(200);
+await p.locator(".panel").getByRole("button", { name: "Guardar" }).click(); await espera(600);
+e = await estado();
+assert.deepEqual([e.sesiones.length, e.sesiones[0].inicio, e.sesiones[0].fin, e.sesiones[0].duracion], [1, "18:00", "19:10", 70]);
+assert.match(await fin.locator(".pildora-horas").innerText(), /18:00 – 19:10\s*1 h 10/);
+await fin.getByRole("button", { name: "Listo" }).click(); await espera(600);
+assert.equal(await fin.count(), 0);
+
+paso("Hoy da la rutina por hecha");
+await p.locator(".tabbar [data-tab=hoy]").click(); await espera(500);
+assert.match(await p.locator(".hoy-portada .meta").innerText(), /1 h 10 · 2 series/);
+assert.equal(await p.getByRole("button", { name: "Ver resumen" }).count(), 1);
 
 paso("Historial: detalle, editar y borrar");
 await p.locator(".tabbar [data-tab=historial]").click(); await espera(600);
 const diaHoy = await p.evaluate(() => String(+window.__gym.store.hoy().slice(8)));
-await p.locator(".pestana.activa .calor button.dia", { hasText: new RegExp("^" + diaHoy + "$") }).first().click(); await espera(700);
+await p.locator(".pestana.activa .calor button.casilla", { hasText: new RegExp("^" + diaHoy + "$") }).click(); await espera(700);
 await textoMalo();
-await p.locator(".pestana.activa .barra-nav button", { hasText: "Editar" }).click(); await espera(700);
-await p.getByLabel("Repeticiones de la serie 2").first().fill("9");
-await p.locator(".modal-completo .btn-barra.fuerte", { hasText: "Guardar" }).click(); await espera(900);
+const opcion = async (n) => { await p.locator(".pestana.activa .barra-nav").getByRole("button", { name: "Opciones" }).click(); await p.getByRole("menuitem", { name: n }).click(); };
+await opcion("Editar"); await espera(700);
+await en.fila(2).click(); await en.serie(null, "9"); await espera(200);
+await en.terminar(); await espera(900);
 e = await estado();
-assert.equal(e.sesiones[0].ejercicios[0].series[1].reps, 9);
-await p.locator(".pestana.activa .celda", { hasText: "Borrar sesión" }).click(); await espera(500);
+assert.deepEqual(e.sesiones[0].ejercicios[0].series.map((x) => x.reps), [8, 9]);
+assert.deepEqual([e.sesiones[0].inicio, e.sesiones[0].duracion], ["18:00", 70], "editar no toca las horas");
+await opcion("Borrar"); await espera(500);
 await p.locator(".alerta button", { hasText: "Borrar" }).click(); await espera(900);
 assert.equal((await estado()).sesiones.length, 0);
 await p.locator(".toast .toast-accion", { hasText: "Deshacer" }).click(); await espera(700);
 e = await estado();
 assert.equal(e.sesiones.length, 1, "Deshacer devuelve la sesión borrada");
 assert.equal(e.sesiones[0].ejercicios[0].series[1].reps, 9);
-await p.evaluate(async (id) => { await window.__gym.store.borrarSesion(id); }, e.sesiones[0].id);
 
-paso("Ajustes: horario y renombrar la rutina");
-await p.evaluate(() => window.__gym.nav.ir("horario", { pestana: "ajustes" })); await espera(700);
+paso("Ajustes: horario");
+await p.evaluate(() => window.__gym.nav.ir("horario")); await espera(700);
 await p.locator(".pestana.activa .celda", { hasText: "Lunes" }).click(); await espera(500);
 await p.locator(".acciones-grupo button", { hasText: "Torso" }).click(); await espera(600);
 assert.equal((await estado()).ajustes.horario[1], "Torso");

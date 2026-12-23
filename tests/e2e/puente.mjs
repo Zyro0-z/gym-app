@@ -4,6 +4,7 @@
 import { chromium, webkit } from "playwright";
 import assert from "node:assert/strict";
 import { servir, recargar } from "../serve.mjs";
+import { manejar } from "../manejo.mjs";
 
 const PUERTO = 8796, ORIGEN = "http://127.0.0.1:" + PUERTO;
 const TOKEN = "ghp_FALSO0000000000000000000000000000TEST";
@@ -60,22 +61,17 @@ await p.evaluate(async () => {
 });
 await recargar(p); await p.waitForFunction(() => window.__gym); await espera(800);
 
+const en = manejar(p);
 /** Un entrenamiento completo por la interfaz: 2 series de press banca, terminar y guardar. */
 async function entrenar(peso, reps) {
   await p.locator(".tabbar [data-tab=hoy]").click(); await espera(500);
-  await p.getByRole("button", { name: /Empezar/ }).first().click(); await espera(600);
-  if (await p.locator(".hoja").count()) { await p.locator(".hoja .celda", { hasText: "Torso" }).click(); await espera(800); }
-  for (const i of [1, 2]) {
-    await p.getByLabel("Peso de la serie " + i).first().fill(String(peso));
-    await p.getByLabel("Repeticiones de la serie " + i).first().fill(String(reps));
-    await p.locator(".modal-completo .serie .check").nth(i - 1).click(); await espera(300);
-  }
-  await p.locator(".modal-completo .btn-barra.fuerte", { hasText: "Terminar" }).click(); await espera(700);
-  await p.locator(".hoja .btn-barra.fuerte", { hasText: "Guardar" }).click(); await espera(1000);
-  await p.locator(".hoja .btn-barra.fuerte", { hasText: "Hecho" }).click(); await espera(500);
+  await p.evaluate(() => window.__gym.entreno.empezar("Torso")); await espera(800);
+  for (let i = 0; i < 2; i++) { await en.serie(String(peso).replace(".", ","), reps); await espera(300); }
+  await en.terminar(); await espera(1000);
+  await p.locator(".modal-completo.fin").getByRole("button", { name: "Listo" }).click(); await espera(600);
 }
 const filaPuente = () => p.locator(".pestana.activa .pantalla:not([hidden]) .celda", { hasText: "Puente con el Dashboard" });
-const irADatos = async () => { await p.evaluate(() => window.__gym.nav.ir("datos", { pestana: "ajustes" })); await espera(900); };
+const irADatos = async () => { await p.evaluate(() => window.__gym.nav.ir("datos", { pestana: "hoy" })); await espera(900); };
 const estadoPuente = () => p.evaluate(() => window.__gym.store.puenteEstado());
 const hoy = await p.evaluate(() => window.__gym.store.hoy());
 
@@ -106,7 +102,7 @@ assert.match(r.json.actualizado, /^\d{4}-\d\d-\d\dT.*(Z|[+-]\d\d:\d\d)$/);
 assert.equal(r.json.sesiones.length, 1);
 const { id, ...resto } = r.json.sesiones[0];
 assert.match(id, new RegExp("^" + hoy));
-assert.deepEqual(resto, { fecha: hoy, rutina: "Torso", duracion_min: resto.duracion_min, ejercicios: 1, series: 2, volumen_kg: 960, records: 1 });
+assert.deepEqual(resto, { fecha: hoy, rutina: "Torso", duracion_min: resto.duracion_min, ejercicios: 1, series: 2, volumen_kg: 960, records: 0 }, "la primera vez no es un récord");
 assert.ok(resto.duracion_min === null || Number.isInteger(resto.duracion_min));
 assert.ok(!JSON.stringify(r.json).includes("Press banca") && !/peso|reps/.test(JSON.stringify(r.json)), "sin ejercicios ni pesos");
 
@@ -199,7 +195,8 @@ assert.equal(await p.evaluate(() => new Promise((ok) => { const q = indexedDB.op
 const antes = gh.puts.length + gh.gets;
 await entrenar(70, 5); await espera(4500);
 assert.equal(gh.puts.length + gh.gets, antes, "sin conectar no hay peticiones");
-assert.match(await filaPuente().innerText().catch(async () => { await irADatos(); return filaPuente().innerText(); }), /Sin conectar/);
+await irADatos();
+assert.match(await filaPuente().innerText(), /Sin conectar/);
 
 assert.deepEqual(gh.fallos, []);
 // Chrome anota como error de consola el 404 de «el archivo aún no existe» y los cortes de red que simulo a propósito

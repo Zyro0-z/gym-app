@@ -73,20 +73,20 @@ src/
     contexto.js       contexto de cálculo: catálogo, grupos, objetivos, plantillas (con RPE objetivo), bloques, horario
     sesiones.js       normaliza sesiones: series que cuentan, volumen, e1RM, duración fiable; alinearAnteriores
     estancamiento.js  semáforo (progresa solo por encima del ruido), días sin PR descontando bloques, tendencia
+    objetivo.js       rutina que toca (rotación), vez anterior de la misma rutina, objetivo de cada serie y récords:
+                      la única fuente para Hoy, el entreno, el resumen y la ficha
+    tendencias.js     qué ejercicios suben y bajan en un periodo (Progreso y ficha)
     progresion.js     doble progresión, incrementos, «próxima vez»
-    sugerencia.js     sugerenciaPara: LA sugerencia de carga (Hoy, Sala, detalle); proximaVezPara
-    prescripcion.js   carga para un RPE, back-offs, ruido del e1RM, récords por rango, ajuste por RPE (serie top)
+    prescripcion.js   ruido del e1RM y récords por rango
     rpe.js            RPE/RIR y e1RM ajustado
     fatiga.js         fatiga acumulada y aviso de descarga reactiva (regla en README › Fatiga y descarga)
-    deriva.js         fatiga dentro de la sesión (con serie top, entre back-offs)
     semanal.js        semanas, racha, hoy toca, series vs objetivo, volumen por grupo, balance
     volumen.js, musculos.js   series efectivas por músculo
     peso.js           pesajes, medias, ritmo, tendencia por fase
     calidad.js        avisos de calidad de los datos
     analisis.js       orquesta todo lo anterior → un objeto `Analisis` (golden master)
     rehidratar.js     aPlano / rehidratar para el paso por el Worker
-    presentacion.js   comparaciones periodo a periodo sin cifras engañosas
-    calentamiento.js, discos.js, rutinas.js, borrado.js, gimnasios.js, catalogo-base-datos.js
+    discos.js, rutinas.js, borrado.js, gimnasios.js, catalogo-base-datos.js
     csv.js            CSV con BOM, «;» y coma decimal (series, pesajes)
     estadistica.js    media, mediana, rangos, Spearman, media con IC 95 % (solo la usan las pruebas)
     tarjeta.js        datos de la tarjeta de sesión (el dibujo está en ui/tarjeta.js)
@@ -101,25 +101,33 @@ src/
     puente.js         cliente de la API de contenidos de GitHub (gym/resumen.json) y cola de subidas; el token vive en kv.puente,
                       aparte de los datos: no entra en copias, copias internas ni estado
   ui/
-    tokens.css, base.css, componentes.css, analisis.css (bandas, miniaturas, tarjeta)
-    dom.js, iconos.js, navegacion.js, controles.js, calor.js
+    tokens.css, base.css, componentes.css, pantallas.css (Hoy, Progreso, ficha), analisis.css, entreno.css
+    dom.js, iconos.js, navegacion.js, deslizar.js, gestos.js, cristal.js, controles.js
+    panel.js          panel flotante de abajo y menú corto
+    teclado.js        campos numéricos con − y + y teclado propio
+    haptica.js        vibración; conToque pone un interruptor nativo encima del botón (iOS 26.5)
+    portada.js        el cuerpo recortado, con lo que trabaja la sesión (Hoy y resumen)
+    calor.js          calendario del mes con el color de cada rutina
     capas.js          hojas, alertas y modales; foco atrapado, Escape y foco devuelto
-    graficas.js       barras y líneas SVG con resumen textual (describirSerie) en la etiqueta
-    cuerpo.js         mapa corporal monocromo (imagen + regiones tocables): niveles, leyenda, valor al tocar, etiqueta textual
+    graficas.js       barras y líneas SVG sin ejes, con resumen textual en la etiqueta
+    cuerpo.js         mapa corporal (imagen + regiones tocables): tinte, valor al tocar, etiqueta textual
     instalar.js       tarjeta «Añadir a pantalla de inicio» (solo Safari de iPhone sin instalar, una vez)
     tarjeta.js        dibuja la tarjeta de sesión en un canvas (PNG 1080×1350) y la comparte
-    tema.js, textos.js, teclado.js, haptica.js, sonido.js, version.js
+    tema.js, textos.js, sonido.js, version.js
   views/
     indice.js         pestañas, rutas y vistas que necesitan el análisis
-    hoy.js, progreso.js, historial.js, ajustes.js, ejercicio.js, musculos.js, datos.js, puente.js, pesaje.js, selector.js, guia.js
+    hoy.js, hoy-paneles.js, progreso.js, ejercicio.js, musculos.js, historial.js, sesion.js, pesaje.js,
+    ajustes.js, datos.js, puente.js, selector.js, guia.js
     entreno.js        API del entrenamiento; las piezas, en entreno/:
       estado.js         estado compartido (E.app, E.M) y utilidades
-      pantalla.js       modal a pantalla completa, barra minimizada, Wake Lock, guardado, cabecera
-      ejercicios.js     bloques de ejercicio, referencias, menú, historia y notas
-      serie.js          fila de serie (tipo, anterior, peso, reps, hecha)
-      ayudas.js         chips de autorregulación y señal del día tras la serie top
-      descanso.js       temporizador de descanso
-      revision.js       terminar (revisión), descartar, guardar una edición
+      pantalla.js       modal a pantalla completa, barra minimizada, Wake Lock, guardado, cabecera y tramos
+      panel.js          panel fijo: la serie que toca o la que corriges, con un solo botón
+      serie.js          la serie que toca, su objetivo, marcarla y pasar a la siguiente
+      ejercicios.js     el ejercicio a la vista, los que quedan y su menú
+      herramientas.js   calculadora de discos
+      descanso.js       tiempo entre series
+      revision.js       terminar en un paso, descartar, guardar una edición
+      horas.js          día, inicio y fin; el fin por defecto es la última serie si tardas en terminar
       resumen.js        resumen al terminar
     editores.js       API de los editores de Ajustes; uno por fichero en editores/:
       comun.js, rutinas.js, horario.js, ejercicios.js, grupos.js, objetivos.js, peso.js,
@@ -129,6 +137,7 @@ tests/
   golden/             generador y salida del dashboard anterior (sintético; el modelo ya convertido en modelo-sintetico.json)
   bench/              rendimiento del análisis con 820 sesiones
   e2e/*.mjs           Playwright (todas.mjs las lanza todas con un motor)
+  manejo.mjs          cómo se maneja la app en las pruebas (escribir, marcar, terminar): una sola copia
   webkit.sh           ejecuta una prueba con WebKit en un contenedor Ubuntu (docker)
 tools/                estampar-version.mjs (CI), fixture-v2.mjs, cuerpo/generar.py (mapa corporal), auditoria-a11y.mjs
   auditoria-a11y.mjs  auditoría de accesibilidad con Playwright (npm run a11y; en CI)
