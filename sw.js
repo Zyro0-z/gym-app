@@ -1,7 +1,8 @@
 // Service worker: la app funciona sin conexión y nunca mezcla ficheros de dos versiones.
 //  · install: descarga TODOS los ficheros de FICHEROS en una caché nueva con el nombre de la versión.
 //  · fetch: sirve siempre de la caché activa (cache-first) y no escribe nada en ella; lo que no esté
-//    cacheado va a la red y, si falla, responde con un error limpio (que no se cachea).
+//    cacheado va a la red y, si falla, responde con un error limpio (que no se cachea). Si la caché no se
+//    deja leer, lo reintenta; si sigue igual, esa apertura va entera a la red.
 //  · activate: borra las cachés de otras versiones.
 // V vale "dev" en el repo: CI la sustituye por el commit y una huella de FICHEROS y de su contenido
 // (tools/estampar-version.mjs). Todo fichero que cargue la app va en FICHEROS (lo comprueba
@@ -139,16 +140,33 @@ self.addEventListener("message", (e) => {
 self.addEventListener("activate", (e) => {
   e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== V).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
+// Safari a veces no puede leer la caché recién abierta la app («Internal error») y a los pocos ms ya responde: se reintenta con estas pausas
+const PAUSAS = [0, 10, 100, 500];
+let porRed = false;   // la caché no se deja leer: lo que queda de esta apertura va a la red, sin volver a esperarla ni mezclar versiones
+/** Lo guardado para `r`, o undefined si no está o la caché no se deja leer. */
+async function guardado(r) {
+  for (const ms of PAUSAS) {
+    if (ms) await new Promise((ok) => setTimeout(ok, ms));
+    try {
+      const c = await caches.open(V), hit = await c.match(r, { ignoreSearch: true });
+      // La app es una sola página: una navegación sin caché (p. ej. «/?algo») usa index.html cacheado
+      return hit || (r.mode === "navigate" ? (await c.match("index.html")) || (await c.match("./")) : undefined);
+    } catch (err) { /* se reintenta */ }
+  }
+  porRed = true;
+}
 const sinConexion = () => new Response("Sin conexión", { status: 503, statusText: "Sin conexion", headers: { "content-type": "text/plain; charset=utf-8" } });
+// En la pantalla de inicio no hay botón de recargar: sin caché ni red, esta página lo hace sola hasta que la app abre
+const abriendo = () => new Response(`<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="color-scheme" content="light dark"><title>Gym</title><p style="font: 17px system-ui; margin-top: 45vh; text-align: center">Abriendo…</p>
+<script>setTimeout(() => location.reload(), 2000)</script></html>`, { status: 503, statusText: "Sin conexion", headers: { "content-type": "text/html; charset=utf-8" } });
 self.addEventListener("fetch", (e) => {
-  const r = e.request;
+  const r = e.request, navega = r.mode === "navigate";
   if (r.method !== "GET" || new URL(r.url).origin !== location.origin) return;
+  if (navega) porRed = false;
   e.respondWith((async () => {
-    const c = await caches.open(V);
-    const hit = await c.match(r, { ignoreSearch: true });
+    const hit = porRed ? undefined : await guardado(r);
     if (hit) return hit;
-    // La app es una sola página: una navegación sin caché (p. ej. «/?algo») usa index.html cacheado
-    if (r.mode === "navigate") { const idx = (await c.match("index.html")) || (await c.match("./")); if (idx) return idx; }
-    try { return await fetch(r); } catch (err) { return sinConexion(); }
+    try { return await fetch(r); } catch (err) { return navega ? abriendo() : sinConexion(); }
   })());
 });
