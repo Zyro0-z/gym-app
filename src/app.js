@@ -80,7 +80,8 @@ function registrarSW() {
   let recargando = false;
   navigator.serviceWorker.addEventListener("controllerchange", () => { if (habia && !recargando) { recargando = true; location.reload(); } });
   navigator.serviceWorker.register("sw.js").then((reg) => {
-    const avisar = (sw) => { if (sw && navigator.serviceWorker.controller) avisoActualizacion(sw); };
+    // En la primera instalación no hay versión anterior que actualizar, aunque el service worker ya haya tomado el control
+    const avisar = (sw) => { if (sw && reg.active && reg.active !== sw && navigator.serviceWorker.controller) avisoActualizacion(sw); };
     if (reg.waiting) avisar(reg.waiting);
     reg.addEventListener("updatefound", () => {
       const sw = reg.installing;

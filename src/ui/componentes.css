@@ -161,7 +161,7 @@
 .acciones-grupo .msj { padding: 14px 16px; color: var(--label-2); font-size: var(--f-footnote); line-height: 1.385; font-weight: 600; text-align: center; }
 .acciones-grupo button { display: block; width: 100%; min-height: 56px; padding: 8px 16px; color: var(--accent-ink); font-weight: 500; }
 
-/* ── avisos: abajo (toast), arriba (versión nueva) y en Hoy (instalar) ── */
+/* ── avisos: abajo (toast y versión nueva, que nunca tapan la barra de arriba) y en Hoy (instalar) ── */
 .toast, .aviso-actualizacion { position: fixed; left: 50%; display: flex; align-items: center; max-width: calc(100% - 32px); border-radius: 22px; background: var(--hud); color: #fff; font-weight: 500; opacity: 0; transition: opacity var(--dur-2) linear, transform var(--dur-3) var(--spring); }
 .toast { z-index: 70; bottom: calc(var(--tab-h) + var(--safe-b) + 14px); gap: 8px; width: max-content; padding: 11px 18px; transform: translate(-50%, 12px); pointer-events: none; }
 .toast.visible, .aviso-actualizacion.visible { opacity: 1; transform: translate(-50%, 0); }
@@ -172,7 +172,10 @@
 .toast-accion::after { content: ""; position: absolute; inset: -4px 0; }
 .toast-accion:active { background: rgba(255, 255, 255, .14); }
 body.sin-tabbar .toast { bottom: calc(var(--safe-b) + 24px); }
-.aviso-actualizacion { z-index: 75; top: calc(var(--safe-t) + 8px); gap: 12px; padding: 6px 6px 6px 16px; transform: translate(-50%, -12px); }
+.aviso-actualizacion { z-index: 75; bottom: calc(var(--tab-h) + var(--safe-b) + 6px); gap: 12px; width: max-content; padding: 6px 6px 6px 16px; transform: translate(-50%, 12px); }
+body.sin-tabbar .aviso-actualizacion { bottom: calc(var(--safe-b) + 24px); }
+body:not(.con-modal):has(> .aviso-actualizacion) .toast { margin-bottom: 56px; }
+body:has(> .aviso-actualizacion) .pantalla > .scroll { border-bottom: 54px solid transparent; }
 .aviso-actualizacion button { position: relative; min-height: 32px; padding: 0 14px; border-radius: 16px; background: #fff; color: #16181D; font-weight: 650; }
 .aviso-actualizacion button::after { content: ""; position: absolute; inset: -6px 0; }
 .aviso-actualizacion button:disabled { opacity: .6; }
