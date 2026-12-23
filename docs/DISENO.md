@@ -138,7 +138,7 @@ fatiga dentro de la sesión y la fiabilidad del 1RM.
 | Stepper compacto en el editor de rutina | Con el stepper normal, los nombres de ejercicio se partían en tres líneas a 390 pt. Las zonas táctiles siguen siendo de 44 pt de alto. |
 | Valores de celda en una línea con puntos suspensivos | iOS nunca parte el valor de una celda; el título manda. |
 | Calidad de los datos: cada aviso lleva a la pantalla que lo arregla | Un aviso que no se puede resolver con un toque es ruido. Los informativos (rutinas que ya no existen) no llevan chevron. |
-| El entrenamiento se reabre como se dejó | Si se cerró la app con el entrenamiento minimizado, vuelve la barra; si estaba a pantalla completa, vuelve la pantalla completa. Se recuerda en el almacenamiento local, que no guarda datos de entrenamiento. |
+| El entrenamiento se reabre como se dejó | Si se cerró la app con el entrenamiento minimizado, vuelve la barra; si estaba a pantalla completa, vuelve la pantalla completa con el mismo ejercicio, serie elegida y desplazamiento. Se recuerda en el almacenamiento local, que no guarda datos de entrenamiento. |
 
 ## 9. Decisiones de las actualizaciones
 
