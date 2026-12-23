@@ -1,9 +1,8 @@
 // Deslizamiento entre pestañas, como un paginador: arrastrar la pantalla raíz o el dedo por la tab bar mueve las
 // pantallas con el dedo (las vecinas entran a la vez) y al soltar se asientan en la más cercana. Tocar una pestaña
-// la abre con la misma animación. En Progreso, deslizar la pantalla pasa entre sus secciones (Resumen, Ejercicios…)
-// y solo al llegar al extremo pasa a la pestaña vecina. No empieza sobre campos, gráficas ni zonas que ya se
-// desplazan en horizontal, ni con una hoja o un modal abiertos. Seguir el dedo no es "movimiento decorativo", así que
-// no se desactiva con «Reducir movimiento»: solo se acorta el asentamiento.
+// la abre con la misma animación. No empieza sobre campos, gráficas ni zonas que ya se desplazan en horizontal, ni con
+// una hoja o un modal abiertos. Seguir el dedo no es "movimiento decorativo", así que no se desactiva con «Reducir
+// movimiento»: solo se acorta el asentamiento.
 import { h, reducirMovimiento } from "./dom.js";
 import { PILL_DRAG_START, pillDragX, nearestSegment } from "./gestos.js";
 import { seleccion } from "./haptica.js";
@@ -16,20 +15,19 @@ export function crearDeslizamiento({ raiz, tabbar, P, orden, ctx, asegurarRaiz, 
   const T = (i) => P.get(orden[i]);
   const dur = (d) => Math.round((reducirMovimiento() ? 160 : 140 + 200 * Math.min(1, d)));
 
+  let acabar = () => {};      // lleva al final la animación en marcha
   /** Anima un valor de `a` a `b` con una curva suave; llama a `pinta(v)` en cada fotograma y resuelve al terminar. */
   function animarValor(a, b, ms, pinta) {
     return new Promise((res) => {
       if (a === b) { pinta(b); res(); return; }
       const t0 = performance.now(); let listo = false;
-      const fin = () => { if (!listo) { listo = true; pinta(b); res(); } };
+      const fin = acabar = () => { if (!listo) { listo = true; pinta(b); res(); } };
       const paso = (t) => { if (listo) return; const k = Math.min(1, (t - t0) / ms); pinta(a + (b - a) * suave(k)); k < 1 ? requestAnimationFrame(paso) : fin(); };
       requestAnimationFrame(paso);
       setTimeout(fin, ms + 150);
     });
   }
   const idxActual = () => orden.indexOf(estado.actual);
-  const cuerpoSec = () => { const t = P.get(estado.actual); return t && t.pila[0] && t.pila[0].cuerpo ? t.pila[0].cuerpo : null; };
-  const pantalla = () => { const t = P.get(estado.actual); return t && t.pila[0] ? t.pila[0].el : null; };
 
   /** Coloca las pestañas como un carrusel: la pestaña `i` queda a `(i - f)` anchos de pantalla. */
   function pintarF(f) {
@@ -43,13 +41,12 @@ export function crearDeslizamiento({ raiz, tabbar, P, orden, ctx, asegurarRaiz, 
   }
   function limpiar() {
     tabbar.removeAttribute("data-siguiendo");
-    for (let i = 0; i < n; i++) { const el = T(i).el; el.classList.remove("deslizando", "fuera"); el.style.transform = ""; }
-    const p = pantalla(); if (p) p.style.transform = "";
-    const c = cuerpoSec(); if (c) { c.style.transform = ""; c.style.willChange = ""; }
+    for (let i = 0; i < n; i++) { const el = T(i).el; el.classList.remove("deslizando", "fuera"); el.style.transform = ""; el.inert = false; }
   }
   /** Asienta el carrusel en la pestaña `dest` y la hace la activa. */
   async function asentar(f, dest) {
     estado.animando = true;
+    for (let i = 0; i < n; i++) T(i).el.inert = i !== dest;      // la que entra ya se puede tocar; la que sale, no
     try {
       await animarValor(f, dest, dur(Math.abs(dest - f)), pintarF);
       if (dest !== idxActual()) await cambiarPestana(orden[dest]);
@@ -63,7 +60,7 @@ export function crearDeslizamiento({ raiz, tabbar, P, orden, ctx, asegurarRaiz, 
     estado.animando = true;
     pildoraEn(orden.indexOf(id));
     for (const t of P.values()) if (t !== a && t !== b) t.el.classList.add("fuera");
-    a.el.classList.add("deslizando"); b.el.classList.add("deslizando");
+    a.el.classList.add("deslizando"); b.el.classList.add("deslizando"); a.el.inert = true;
     const pinta = (g) => { a.el.style.transform = `translate3d(${(-dir * g * w).toFixed(1)}px,0,0)`; b.el.style.transform = `translate3d(${(dir * (1 - g) * w).toFixed(1)}px,0,0)`; };
     try { pinta(0); await animarValor(0, 1, dur(1), pinta); await cambiarPestana(id); }
     finally { limpiar(); estado.animando = false; }
@@ -79,13 +76,12 @@ export function crearDeslizamiento({ raiz, tabbar, P, orden, ctx, asegurarRaiz, 
     }
     return true;
   }
-  const secciones = () => { const t = P.get(estado.actual); const d = t && t.pila[0] && t.pila[0].def; return d && d.secciones ? d.secciones : null; };
 
   // ── arrastrar la pantalla ──
   let sw = null;
   raiz.addEventListener("pointerdown", (e) => {
-    if (estado.animando || !estado.actual || estado.profundidad > 0 || e.pointerType === "mouse" || (ctx.hayCapaAbierta && ctx.hayCapaAbierta()) || !zonaLibre(e.target)) return;
-    sw = { id: e.pointerId, x0: e.clientX, y0: e.clientY, t: performance.now(), dx: 0, v: 0, decidido: false, i0: idxActual(), modo: null, f: idxActual() };
+    if (!estado.actual || !estado.animando && estado.profundidad > 0 || e.pointerType === "mouse" || (ctx.hayCapaAbierta && ctx.hayCapaAbierta()) || !zonaLibre(e.target)) return;
+    sw = { id: e.pointerId, x0: e.clientX, y0: e.clientY, t: performance.now(), dx: 0, v: 0, decidido: false };
   });
   raiz.addEventListener("pointermove", (e) => {
     if (!sw || e.pointerId !== sw.id) return;
@@ -93,16 +89,14 @@ export function crearDeslizamiento({ raiz, tabbar, P, orden, ctx, asegurarRaiz, 
     if (!sw.decidido) {
       if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { sw = null; return; }
       if (Math.abs(dx) < 12 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
-      sw.decidido = true; sw.x0 = e.clientX;   // el arrastre cuenta desde aquí: la pantalla no da un salto
+      if (estado.animando) { acabar(); return; }
+      if (estado.profundidad > 0) { sw = null; return; }
+      sw.decidido = true; sw.x0 = e.clientX; sw.f = sw.i0 = idxActual();   // el arrastre cuenta desde aquí: la pantalla no da un salto
       try { raiz.setPointerCapture(e.pointerId); } catch (_) {}
       return;
     }
-    const x = e.clientX - sw.x0, w = ancho(), ahora = performance.now(), dir = x < 0 ? 1 : -1, sec = secciones();
+    const x = e.clientX - sw.x0, w = ancho(), ahora = performance.now();
     sw.v = 0.6 * sw.v + 0.4 * ((x - sw.dx) / Math.max(16, ahora - sw.t)); sw.t = ahora; sw.dx = x;
-    const enSeccion = sw.i0 === orden.indexOf(estado.actual) && sec && sec.indice() + dir >= 0 && sec.indice() + dir < sec.n && estado.actual === "progreso";
-    const p = pantalla(), cs = cuerpoSec();
-    if (enSeccion) { if (sw.modo !== "seccion") { limpiar(); sw.modo = "seccion"; if (cs) cs.style.willChange = "transform"; } if (cs) cs.style.transform = `translate3d(${x}px,0,0)`; return; }
-    if (sw.modo !== "pestana") { if (p) p.style.transform = ""; sw.modo = "pestana"; }
     let f = sw.i0 - x / w;
     if (f < 0) f *= 0.3; else if (f > n - 1) f = n - 1 + (f - (n - 1)) * 0.3;   // en los extremos la pantalla se resiste
     sw.f = f; pintarF(f);
@@ -113,20 +107,6 @@ export function crearDeslizamiento({ raiz, tabbar, P, orden, ctx, asegurarRaiz, 
     if (!g.decidido) return;
     const w = ancho(), x = g.dx, dir = x < 0 ? 1 : -1, cancel = e.type === "pointercancel";
     const lanza = !cancel && (Math.abs(x) > w * 0.3 || Math.abs(g.v) > 0.35) && (Math.abs(g.v) < 0.05 || Math.sign(g.v) === Math.sign(x));
-    if (g.modo === "seccion") {
-      const sec = secciones(), p = cuerpoSec(); estado.animando = true;
-      try {
-        if (lanza && sec && p) {
-          await animarValor(x, -dir * w, dur(0.5), (v) => { p.style.transform = `translate3d(${v.toFixed(1)}px,0,0)`; });
-          sec.ir(sec.indice() + dir); if (ctx.repintar) ctx.repintar();
-          seleccion();
-          await new Promise((r) => requestAnimationFrame(r));
-          await animarValor(dir * w, 0, dur(0.5), (v) => { p.style.transform = `translate3d(${v.toFixed(1)}px,0,0)`; });
-        } else if (p) await animarValor(x, 0, dur(0.3), (v) => { p.style.transform = `translate3d(${v.toFixed(1)}px,0,0)`; });
-      } finally { limpiar(); estado.animando = false; }
-      return;
-    }
-    if (g.modo !== "pestana") { limpiar(); return; }
     const dest = lanza ? Math.max(0, Math.min(n - 1, g.i0 + dir)) : g.i0;
     if (dest !== g.i0) seleccion();
     await asentar(g.f, dest);
@@ -165,8 +145,8 @@ export function crearDeslizamiento({ raiz, tabbar, P, orden, ctx, asegurarRaiz, 
   const marcar = (i) => { botones().forEach((b, k) => b.classList.toggle("previo", k === i)); };
   const quitarPrevio = () => { tabbar.removeAttribute("data-arrastre"); botones().forEach((b) => b.classList.remove("previo")); };
   tabbar.addEventListener("pointerdown", (e) => {
-    if (tb || estado.animando || !e.isPrimary || (e.pointerType === "mouse" && e.button !== 0) || (ctx.hayCapaAbierta && ctx.hayCapaAbierta())) return;
-    tb = { id: e.pointerId, x0: e.clientX, y0: e.clientY, mov: false, f: idxActual(), sobre: -1 };
+    if (tb || !e.isPrimary || (e.pointerType === "mouse" && e.button !== 0) || (ctx.hayCapaAbierta && ctx.hayCapaAbierta())) return;
+    tb = { id: e.pointerId, x0: e.clientX, y0: e.clientY, mov: false, f: 0, sobre: -1 };
   });
   tabbar.addEventListener("pointermove", (e) => {
     if (!tb || e.pointerId !== tb.id) return;
@@ -174,6 +154,7 @@ export function crearDeslizamiento({ raiz, tabbar, P, orden, ctx, asegurarRaiz, 
       const dx = e.clientX - tb.x0, dy = e.clientY - tb.y0;
       if (Math.max(Math.abs(dx), Math.abs(dy)) < PILL_DRAG_START) return;
       if (Math.abs(dy) > Math.abs(dx)) { tb = null; return; }
+      if (estado.animando) { acabar(); return; }
       const sg = segmentos();
       if (sg.length < 2) { tb = null; return; }
       tb.mov = true; tb.sg = sg;
@@ -206,5 +187,5 @@ export function crearDeslizamiento({ raiz, tabbar, P, orden, ctx, asegurarRaiz, 
   // El click nativo que sigue a un arrastre no debe abrir la pestaña donde empezó el dedo.
   tabbar.addEventListener("click", (e) => { if (e.isTrusted && e.timeStamp < suprimir) { e.stopPropagation(); e.preventDefault(); } }, true);
 
-  return { deslizar };
+  return { deslizar, acabar: () => acabar() };
 }

@@ -122,6 +122,8 @@ fatiga dentro de la sesión y la fiabilidad del 1RM.
 | Las hojas no entran en el historial | Una hoja es modal y efímera (HIG · Sheets). Si llega un «atrás» del sistema con una hoja abierta, la hoja se cierra y la navegación vuelve con normalidad. |
 | Botón atrás con el título anterior, o «Atrás» si pasa de 14 caracteres | Es la regla de UINavigationBar: el título anterior solo si cabe. |
 | Gesto de borde de 24 pt, con umbral del 35 % del ancho o un lanzamiento rápido | Coincide con la sensación de UINavigationController. La velocidad se suaviza para que un arrastre lento y corto no cuente como lanzamiento. |
+| Un toque a media transición la acaba al momento y se atiende | Antes se perdía todo toque hecho en los 0,3 s que dura. La pantalla que entra ya se puede tocar y la que sale no; una capa que se cierra deja pasar los toques a lo de debajo. |
+| Dos toques en el mismo sitio en menos de 250 ms son uno si el primero ha cambiado de pantalla o ha abierto o cerrado una capa | En un doble toque sin querer, el segundo caería en lo que haya salido debajo del dedo. |
 | Segmentado y stepper de 34 pt de alto, con el área táctil ampliada a 44 pt | El tamaño visual es el del sistema y el área táctil cumple el mínimo de 44 pt (HIG · Layout). |
 | Colores de grupo del usuario si existen; si no, la paleta del sistema | Los colores migrados son datos del usuario. Siguen usándose solo como punto, barra fina o relleno del diagrama. |
 | Animaciones con la Web Animations API y un temporizador de respaldo | Algunos WebKit no resuelven `finished` en animaciones recién creadas; sin respaldo, la pila quedaría con dos pantallas visibles. |

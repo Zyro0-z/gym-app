@@ -14,6 +14,7 @@
 import { h, poner, animar, reducirMovimiento } from "./dom.js";
 import { icono } from "./iconos.js";
 import { seleccion } from "./haptica.js";
+import { avisarCambio } from "./capas.js";
 import { esqueleto } from "./controles.js";
 import { crearDeslizamiento } from "./deslizar.js";
 
@@ -39,6 +40,15 @@ export function crearNavegacion({ app: raiz, tabbar, pestanas, vistas, ctx }) {
 
   const pila = () => P.get(actual).pila;
   const top = () => pila()[pila().length - 1];
+
+  // ── toques a media transición ──
+  // No se pierden: la transición acaba al momento y el toque se atiende. Si llegan varios, vale el último.
+  let turno = 0;
+  const alParar = [];
+  function mover(si) { animando = si; if (si) avisarCambio(); else for (const f of alParar.splice(0)) f(); }
+  function acabar() { for (const p of pila()) for (const el of [p.el, p.sombra]) for (const a of el.getAnimations()) a.finish(); acabarDeslizar(); }
+  async function quieto() { while (animando) await new Promise((r) => { alParar.push(r); acabar(); }); }
+  async function miTurno() { const yo = ++turno; await quieto(); return yo === turno; }
 
   // ── pantallas ──
   function crearPantalla(ruta, anterior, { diferir = false } = {}) {
@@ -117,7 +127,7 @@ export function crearNavegacion({ app: raiz, tabbar, pestanas, vistas, ctx }) {
 
   // ── push / pop ──
   async function ir(ruta, { pestana = null } = {}) {
-    if (animando) return;
+    if (animando && !(await miTurno())) return;
     if (pestana && pestana !== actual) await cambiarPestana(pestana);
     const ant = top();
     const p = crearPantalla(ruta, ant);
@@ -126,7 +136,7 @@ export function crearNavegacion({ app: raiz, tabbar, pestanas, vistas, ctx }) {
     T.pila.push(p);
     history.pushState({ gym: T.pila.length - 1, tab: actual }, "", "#/" + ruta);
     if (ant.def.alOcultar) ant.def.alOcultar();
-    animando = true;
+    mover(true);
     mostrarSolo(T.pila, [ant, p]);
     if (reducirMovimiento()) await animar(p.el, [{ opacity: 0 }, { opacity: 1 }], { duration: 150 });
     else await Promise.all([
@@ -136,20 +146,25 @@ export function crearNavegacion({ app: raiz, tabbar, pestanas, vistas, ctx }) {
     ]);
     limpiarAnim(p); limpiarAnim(ant);
     mostrarSolo(T.pila, [p]);
-    animando = false;
+    mover(false);
     if (p.def.alMostrar) p.def.alMostrar();
   }
 
   function limpiarAnim(p) { for (const el of [p.el, p.sombra]) for (const a of el.getAnimations()) a.cancel(); p.el.style.transform = ""; p.sombra.style.opacity = ""; }
 
-  function atras() { if (pila().length > 1 && !animando) history.back(); }
+  /** La promesa se cumple cuando la pantalla anterior ya está delante. */
+  async function atras() {
+    if (animando && !(await miTurno()) || pila().length < 2) return;
+    await new Promise((r) => { alParar.push(r); history.back(); });
+  }
 
   async function pop(desde = 0) {
+    if (animando) await quieto();
     const T = P.get(actual);
     if (T.pila.length < 2) return;
     const p = T.pila[T.pila.length - 1], ant = T.pila[T.pila.length - 2];
-    animando = true;
-    mostrarSolo(T.pila, [ant, p]);
+    mover(true);
+    mostrarSolo(T.pila, [p, ant]);      // la que vuelve ya se puede tocar
     if (p.def.alOcultar) p.def.alOcultar();
     const w = raiz.clientWidth || 1, f = Math.min(1, desde / w);
     if (reducirMovimiento()) await animar(p.el, [{ opacity: 1 }, { opacity: 0 }], { duration: 150 });
@@ -167,7 +182,7 @@ export function crearNavegacion({ app: raiz, tabbar, pestanas, vistas, ctx }) {
     limpiarAnim(ant);
     mostrarSolo(T.pila, [ant]);
     if (ant.sucia) pintar(ant);
-    animando = false;
+    mover(false);
     if (ant.def.alMostrar) ant.def.alMostrar();
   }
 
@@ -206,8 +221,8 @@ export function crearNavegacion({ app: raiz, tabbar, pestanas, vistas, ctx }) {
   }
 
   async function tocarPestana(id) {
-    if (animando) return;
     seleccion();
+    if (animando && !(await miTurno())) return;
     if (id !== actual) return deslizar(id);
     const T = P.get(id);
     if (T.pila.length > 1) {
@@ -225,12 +240,12 @@ export function crearNavegacion({ app: raiz, tabbar, pestanas, vistas, ctx }) {
     if (!T.pila.length) { const p = crearPantalla(T.raizRuta, null, { diferir: true }); T.el.appendChild(p.el); T.pila.push(p); }
     return T;
   }
-  const { deslizar } = crearDeslizamiento({ raiz, tabbar, P, orden, ctx: Object.assign(ctx, { repintar: () => { const t = top(); if (t) pintar(t); } }), asegurarRaiz, cambiarPestana,
-    estado: { get actual() { return actual; }, get animando() { return animando; }, set animando(v) { animando = v; }, get profundidad() { return pila().length - 1; } } });
+  const { deslizar, acabar: acabarDeslizar } = crearDeslizamiento({ raiz, tabbar, P, orden, ctx, asegurarRaiz, cambiarPestana,
+    estado: { get actual() { return actual; }, get animando() { return animando; }, set animando(v) { mover(v); }, get profundidad() { return pila().length - 1; } } });
 
   // ── gesto de volver desde el borde ──
   raiz.addEventListener("pointerdown", (e) => {
-    if (animando || pila().length < 2 || e.clientX > BORDE || e.pointerType === "mouse" && e.button !== 0) return;
+    if (e.clientX > BORDE || e.pointerType === "mouse" && e.button !== 0) return;
     if (ctx.hayCapaAbierta && ctx.hayCapaAbierta()) return;
     gesto = { id: e.pointerId, x0: e.clientX, y0: e.clientY, t: performance.now(), dx: 0, v: 0, decidido: false, soltado: false };
   });
@@ -240,6 +255,8 @@ export function crearNavegacion({ app: raiz, tabbar, pestanas, vistas, ctx }) {
     if (!gesto.decidido) {
       if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { gesto = null; return; }
       if (dx < 8) return;
+      if (animando) { acabar(); return; }
+      if (pila().length < 2) { gesto = null; return; }
       gesto.decidido = true;
       try { raiz.setPointerCapture(e.pointerId); } catch (_) {}
       const T = pila(); mostrarSolo(T, [T[T.length - 2], T[T.length - 1]]);
@@ -258,11 +275,11 @@ export function crearNavegacion({ app: raiz, tabbar, pestanas, vistas, ctx }) {
     const T = pila(), p = T[T.length - 1], ant = T[T.length - 2], w = raiz.clientWidth;
     if (e.type !== "pointercancel" && (gesto.dx > w * 0.35 || gesto.v > 0.45)) { gesto.soltado = true; atrasDesdeGesto(); }
     else {
-      const desde = gesto.dx; gesto = null; animando = true;
+      const desde = gesto.dx; gesto = null; mover(true);
       Promise.all([
         animar(p.el, [{ transform: `translateX(${desde}px)` }, { transform: "translateX(0)" }], { duration: 250, easing: CURVA }),
         animar(ant.el, [{ transform: ant.el.style.transform }, { transform: "translateX(-30%)" }], { duration: 250, easing: CURVA }),
-      ]).then(() => { limpiarAnim(p); limpiarAnim(ant); mostrarSolo(T, [p]); animando = false; });
+      ]).then(() => { limpiarAnim(p); limpiarAnim(ant); mostrarSolo(T, [p]); mover(false); });
     }
   };
   function atrasDesdeGesto() { history.back(); }

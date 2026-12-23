@@ -130,6 +130,7 @@
 /* ── hojas ── */
 .velo { position: fixed; inset: 0; z-index: 40; background: var(--veil); opacity: 0; transition: opacity var(--dur-3) linear; }
 .velo.visible { opacity: 1; }
+.velo:not(.visible) { pointer-events: none; }
 .hoja { position: fixed; z-index: 41; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; max-width: 640px; height: calc(100% - var(--safe-t) - 10px); margin: 0 auto; border-radius: var(--r-sheet) var(--r-sheet) 0 0; background: var(--sheet-bg); box-shadow: var(--shadow-sheet); transform: translateY(100%); will-change: transform; touch-action: none; }
 .hoja .grabber { display: grid; place-items: center; flex: none; height: 20px; }
 .hoja .grabber::before { content: ""; width: 36px; height: 5px; border-radius: 3px; background: var(--label-3); }
