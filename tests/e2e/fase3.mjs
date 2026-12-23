@@ -91,7 +91,7 @@ assert.match(txt, /Press banca/); assert.match(txt, /82,5/);
 await textoMalo();
 
 paso("la copia exportada es la versión 3 (esquema 4) y conserva RPE, superserie y nota");
-const copia = await p.evaluate(async () => { const m = await import("/src/data/modelo.js"); const c = m.crearCopia(window.__gym.store.estado); const r = m.leerCopia(JSON.stringify(c)); return { version: c.version, esquema: c.esquema, ses: r.sesiones }; });
+const copia = await p.evaluate(() => { const s = window.__gym.store, t = s.textoCopia(), { version, esquema } = JSON.parse(t); return { version, esquema, ses: s.leerCopia(t).sesiones }; });
 assert.equal(copia.version, 3); assert.equal(copia.esquema, 4);
 assert.equal(copia.ses.find((s) => s.id === ses.id).ejercicios[0].series[0].rpe, 8.5);
 assert.deepEqual([copia.ses.find((s) => s.id === "2026-11-12-x").nota, copia.ses.find((s) => s.id === "2026-11-12-x").ejercicios[0].grupoId], ["Buen día; hombro bien", "g1"]);

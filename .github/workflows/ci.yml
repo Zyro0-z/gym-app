@@ -1,4 +1,4 @@
-# Pruebas en cada push y PR; en main, si pasan, publica en GitHub Pages con la versión estampada.
+# Pruebas en cada push y PR sobre la copia publicable (tools/publicar.mjs); en main, si pasan, esa misma copia va a GitHub Pages.
 # Requiere en Settings › Pages: «Source: GitHub Actions».
 name: CI
 
@@ -30,10 +30,20 @@ jobs:
         run: npm test
       - name: Rendimiento del análisis
         run: npm run bench
+      - name: Copia publicable
+        run: node tools/publicar.mjs _site "$GITHUB_SHA"
       - name: E2E en Chromium
         run: npm run test:e2e
+        env:
+          SITIO: _site
       - name: Auditoría de accesibilidad
         run: npm run a11y --if-present
+        env:
+          SITIO: _site
+      - if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
 
   webkit:
     # WebKit (el motor de Safari) en el contenedor oficial de Playwright; no bloquea la publicación
@@ -44,9 +54,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: npm ci
+      - run: node tools/publicar.mjs _site
       - run: node tests/e2e/todas.mjs webkit
         env:
           HOME: /root
+          SITIO: _site
 
   publicar:
     needs: pruebas
@@ -62,18 +74,5 @@ jobs:
       group: pages
       cancel-in-progress: false
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - name: Copia publicable (solo lo que usa la app)
-        run: |
-          mkdir _site
-          cp -r index.html manifest.webmanifest sw.js .nojekyll src assets icons _site/
-          node tools/estampar-version.mjs _site "$GITHUB_SHA"
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: _site
       - id: deploy
         uses: actions/deploy-pages@v4

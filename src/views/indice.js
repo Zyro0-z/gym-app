@@ -14,7 +14,7 @@ import { vistaPesajes } from "./pesaje.js";
 import { vistaRutinas, vistaRutina, vistaHorario, vistaEjercicios, vistaEjercicioCat, vistaGrupos, vistaObjetivos, vistaCuerpo,
   vistaBloques, vistaBloque, vistaEntrenamiento, vistaCalidad, vistaAvanzado } from "./editores.js";
 
-// Vistas que necesitan el análisis: sin él (el Worker aún calcula) se ve un esqueleto
+// Vistas que necesitan el análisis: sin él se ve un esqueleto
 for (const v of [vistaProgreso, vistaMarcas, vistaMusculos, vistaPesajes, vistaHistorial, vistaSesion, vistaEjercicio, vistaGrupo, vistaCalidad]) v.analisis = true;
 
 export const PESTANAS = [

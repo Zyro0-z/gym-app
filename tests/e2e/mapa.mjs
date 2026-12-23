@@ -38,7 +38,7 @@ const punto = (d0) => p.evaluate(([sel, d0]) => {
   for (let y = r.top + 3; y < r.bottom; y += 4) for (let x = r.left + 3; x < r.right; x += 4) if (document.elementFromPoint(x, y) === q) return { x, y };
   return null;
 }, [pantalla, d0]);
-const rutaDe = (id) => p.evaluate(async (id) => { const { cargarCuerpo } = await import("/src/ui/cuerpo.js"); return (await cargarCuerpo()).querySelector("#m-" + id).getAttribute("d"); }, id);
+const rutaDe = (id) => p.evaluate(async (id) => new DOMParser().parseFromString(await (await fetch("assets/cuerpo-muscular.svg")).text(), "image/svg+xml").getElementById("m-" + id).getAttribute("d"), id);
 
 paso("Progreso: cada grupo se pinta según su objetivo y tocar su zona abre el grupo");
 await p.locator(".tabbar [data-tab=progreso]").click(); await espera(900);

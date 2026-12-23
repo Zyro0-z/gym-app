@@ -3,8 +3,10 @@
 // estado en memoria.
 //
 // El análisis se calcula en un Web Worker (src/worker/analisis.js) para no bloquear la interfaz:
-//  · analisis() devuelve al momento el último resultado disponible (o null si aún no hay ninguno)
-//    y, si los datos o el día cambiaron, pide uno nuevo; al llegar se avisa con el tema "analisis".
+//  · El primero, con la app abriéndose, se hace en el hilo principal: tarda menos que levantar el
+//    Worker, y la primera pantalla ya sale completa. El Worker se crea con el primer cambio.
+//  · analisis() devuelve al momento el último resultado disponible (o null si ha fallado) y, si
+//    los datos o el día cambiaron, pide uno nuevo; al llegar se avisa con el tema "analisis".
 //  · Solo hay una petición en curso; las que llegan mientras tanto se funden en una (las
 //    obsoletas no se calculan). Una respuesta que no es la esperada se descarta.
 //  · Sin Worker, o si falla, se calcula en el hilo principal sin error visible.
@@ -69,12 +71,13 @@ export function crearStore({ reloj = () => new Date(), usarWorker = true } = {})
     if (enCurso) { if (enCurso.v !== v || enCurso.hoy !== hoy) otraVez = true; return; }
     document.documentElement.classList.add("calculando");
     const m = modelo();
-    if (crearWorker()) {
+    if (cache && crearWorker()) {
       enCurso = { id: ++sigId, v, hoy, modelo: m };
       try { worker.postMessage({ id: enCurso.id, modelo: m, hoy }); return; }
       catch (e) { enCurso = null; romperWorker(); }
     }
-    poner(analizar(m, hoy), v, hoy);
+    try { poner(analizar(m, hoy), v, hoy); }
+    catch (e) { console.error("Análisis:", e); }      // sin análisis se puede entrenar igual
   }
 
   // Puente con el Dashboard: el resumen sale del análisis; si el Worker no responde en 10 s, la subida queda pendiente

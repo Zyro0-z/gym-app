@@ -5,3 +5,4 @@ tests/salida/
 tests/golden/seed/
 tests/fixtures/idb-v2-seed.json
 gym-demo.json
+_site/

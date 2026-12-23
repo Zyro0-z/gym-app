@@ -6,8 +6,8 @@ import { seleccion, impacto } from "./haptica.js";
 const ARRIBA = 47, ABAJO = 55, PIE = 32;   // hueco sobre el punto más alto, bajo el más bajo y de la línea de base al borde
 
 // Un solo formateador: toLocaleString crea uno por llamada y en WebKit eso bloquea el hilo
-const NUM = new Intl.NumberFormat("es-ES", { maximumFractionDigits: 1 });
-const cifra = (v) => NUM.format(v);
+let num = null;     // se crea con la primera cifra: cuesta unos ms y al abrir la app no hace falta
+const cifra = (v) => (num ||= new Intl.NumberFormat("es-ES", { maximumFractionDigits: 1 })).format(v);
 
 /**
  * Resumen textual de una serie (lectores de pantalla): extremos, último valor y tendencia, que
