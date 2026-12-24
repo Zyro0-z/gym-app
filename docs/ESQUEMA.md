@@ -50,7 +50,8 @@ base sin error (`VersionError`) y nada se bloquea durante la actualización.
   tipo: "peso" | "duracion" | "temporizador" | "reps",
   series: [Serie],
   nota: "Agarre más cerrado",       // opcional
-  grupoId: "g1"                     // esquema 4, opcional: ejercicios con el mismo grupoId forman una superserie
+  grupoId: "g1",                    // esquema 4, opcional: ejercicios con el mismo grupoId forman una superserie
+  vuelta: true                      // opcional: se hizo más ligero al volver de un parón; no sirve para comparar
 }
 ```
 
@@ -185,7 +186,7 @@ de compresión hace fallar el descifrado. El identificador de la copia (`id`, 32
 
 Reglas de validación (`validarCopia`): listas obligatorias (`sesiones`, `catalogo`, `rutinas`,
 `pesajes`), ids no vacíos y sin repetir (sesiones, catálogo, rutinas), fechas reales, horas `H:MM` (`HH:MM:SS` en las series),
-pesos de 0 a 2000, repeticiones de 0 a 1000, tipos de serie y de ejercicio conocidos, RPE de 5 a 10 en
+pesos de 0 a 2000, repeticiones de 0 a 1000, tipos de serie y de ejercicio conocidos, `vuelta` de sí o no, RPE de 5 a 10 en
 pasos de 0,5, recuperación en rango, pesajes de 0 a 700 kg, medidas de 0 a 400 cm, molestias con articulación y nivel válidos e ids únicos, y mesociclos con id, nombre, inicio y semanas. Si algo falla, el
 mensaje dice qué y dónde (por ejemplo, «sesión 3 (2026-02-30): fecha imposible o ausente») y no se
 toca ningún dato.

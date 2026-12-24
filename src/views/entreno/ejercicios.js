@@ -5,13 +5,14 @@ import { seccion, lista, celda, reordenable, deslizable } from "../../ui/control
 import { abrirPanel, abrirMenu } from "../../ui/panel.js";
 import { camposNumericos } from "../../ui/teclado.js";
 import { seleccion } from "../../ui/haptica.js";
-import { fechaCorta, capital, serieTxt } from "../../ui/textos.js";
+import { fechaCorta, capital, haceDias, serieTxt } from "../../ui/textos.js";
 import { canon } from "../../core/nombres.js";
+import { mitadDeSeries } from "../../core/objetivo.js";
 import { rpeTxt } from "../../core/rpe.js";
 import { elegirEjercicio } from "../selector.js";
 import { E, vacia, nombreDe, tipoDeCatalogo, deCatalogo, contarHechas } from "./estado.js";
 import { guardarYa, pintarTodo } from "./pantalla.js";
-import { ejActual, serieActual, pendiente, siguienteEjercicio, refDe, anteriores, prefijar, irA } from "./serie.js";
+import { ejActual, serieActual, pendiente, siguienteEjercicio, diaDe, refDe, anteriores, prefijar, irA } from "./serie.js";
 import { descartar } from "./revision.js";
 import { calculadoraDiscos } from "./herramientas.js";
 
@@ -22,12 +23,12 @@ export function pintarCuerpo({ animado = false } = {}) {
   const vista = h("div", { class: "en-ejercicio" });
   M.filas = [];
   if (e) {
-    const prev = anteriores(e);
+    const prev = anteriores(e), { ant, vieja } = refDe(e);
     M.filas = e.series.map((s, j) => fila(e, s, j, prev[j]));
     vista.append(
       h("div", { class: "en-nombre" }, h("h1", { class: nombre(e).length > 20 && "largo" }, nombre(e)),
         h("button", { class: "btn-barra", "aria-label": "Opciones de " + nombre(e), onClick: (ev) => menuEjercicio(ev.currentTarget) }, icono("opciones", { tam: 24 }))),
-      h("div", { class: "en-meta" }, metaRango(e), prev.some(Boolean) ? h("span", null, "Antes") : null),
+      h("div", { class: "en-meta" }, metaRango(e), prev.some(Boolean) ? h("span", { class: "num" }, vieja ? haceDias(ant.ses.fecha, diaDe()) : "Antes") : null),
       h("div", { class: "en-series" }, M.filas.map((f) => f.el)),
       h("button", { class: "en-mas", onClick: anadirSerie }, icono("mas", { tam: 20, grosor: 2.4 }), "Serie"));
   }
@@ -149,7 +150,7 @@ async function cambiarEjercicio(e) {
   const x = await elegirEjercicio(E.app, { titulo: "Cambiar ejercicio", parecidosA: e.ejercicioId });
   if (!x || !E.M) return;
   e.ejercicioId = x.ejercicioId; e.nombre = x.nombre; delete e.tipo; Object.assign(e, tipoDeCatalogo(x.ejercicioId));
-  if (E.M.modo === "entreno") { for (const s of e.series) if (!s.hecha) { s.peso = ""; s.reps = ""; } prefijar(e); }
+  if (E.M.modo === "entreno") { if (refDe(e).vuelta) e.vuelta = true; else delete e.vuelta; for (const s of e.series) if (!s.hecha) { s.peso = ""; s.reps = ""; } prefijar(e); }
   guardarYa(); pintarTodo({ animado: true });
 }
 
@@ -191,9 +192,10 @@ async function anadirEjercicio() {
   M.num.cerrar();
   const x = await elegirEjercicio(E.app, { excluir: M.d.ejercicios.map((e) => e.ejercicioId) });
   if (!x || E.M !== M) return;
-  const e = Object.assign({ ejercicioId: x.ejercicioId, nombre: x.nombre, series: [] }, tipoDeCatalogo(x.ejercicioId)), ant = refDe(e).ant;
+  const e = Object.assign({ ejercicioId: x.ejercicioId, nombre: x.nombre, series: [] }, tipoDeCatalogo(x.ejercicioId)), { ant, vuelta } = refDe(e);
   e.objetivo = ant ? Math.min(6, ant.series.length) : 3;
-  e.series = Array.from({ length: e.objetivo }, vacia);
+  if (vuelta) e.vuelta = true;
+  e.series = Array.from({ length: vuelta ? mitadDeSeries(e.objetivo) : e.objetivo }, vacia);
   prefijar(e);
   M.d.ejercicios.push(e);
   // Con otro ejercicio a medias, el nuevo espera en la lista; si no, pasa a la vista

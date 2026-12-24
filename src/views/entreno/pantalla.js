@@ -6,6 +6,7 @@ import { reanudarSonido } from "../../ui/sonido.js";
 import { reloj, kgTotal } from "../../ui/textos.js";
 import { colorRuta } from "../../ui/tema.js";
 import { volumenBorrador } from "../../core/sesiones.js";
+import { seriesDeHoy } from "../../core/objetivo.js";
 import { E, copiar, aTexto, vacia, leerMin, marcarMin, nombreDe, tipoDeCatalogo, fechaLocal, contarHechas } from "./estado.js";
 import { pintarCuerpo, refrescarCuerpo } from "./ejercicios.js";
 import { prefijar, pendiente, siguienteEjercicio, irA } from "./serie.js";
@@ -59,12 +60,13 @@ export function pintarBarraMin() {
   E.tickMin = setInterval(pintar, 1000);
 }
 
+/** `vuelta`: el músculo vuelve de un parón, así que va con menos series y peso, y sin el RPE de la rutina. */
 function borradorDeRutina(nombre) {
-  const r = nombre ? E.app.store.estado.rutinas.find((x) => x.nombre === nombre) : null;
+  const est = E.app.store.estado, fecha = E.app.store.hoy(), r = nombre ? est.rutinas.find((x) => x.nombre === nombre) : null;
   return {
-    rutina: r ? r.nombre : null, fecha: E.app.store.hoy(), inicio: Date.now(), descanso: null,
-    ejercicios: r ? r.ejercicios.map((e) => Object.assign({ ejercicioId: e.ejercicioId, nombre: nombreDe(e.ejercicioId), objetivo: e.series || 3,
-      series: Array.from({ length: Math.max(1, e.series || 3) }, vacia) }, tipoDeCatalogo(e.ejercicioId), e.rpe ? { rpeObjetivo: e.rpe } : {})) : [],
+    rutina: r ? r.nombre : null, fecha, inicio: Date.now(), descanso: null,
+    ejercicios: r ? seriesDeHoy(r, est, fecha).map((e) => Object.assign({ ejercicioId: e.ejercicioId, nombre: nombreDe(e.ejercicioId), objetivo: e.objetivo,
+      series: Array.from({ length: e.series }, vacia) }, tipoDeCatalogo(e.ejercicioId), e.vuelta ? { vuelta: true } : e.rpe ? { rpeObjetivo: e.rpe } : {})) : [],
   };
 }
 
@@ -103,7 +105,7 @@ export function editarSesion(s) {
   E.M = {
     modo: "edicion", id: s.id, original: s, i: 0, sel: null, refs: new Map(),
     d: { rutina: s.rutina, fecha: s.fecha, inicioTxt: s.inicio || "", finTxt: s.fin || "", descanso: null, nota: s.nota || "",
-      ejercicios: s.ejercicios.map((e) => ({ ejercicioId: e.ejercicioId, nombre: e.nombre || nombreDe(e.ejercicioId), tipo: e.tipo, nota: e.nota, grupoId: e.grupoId,
+      ejercicios: s.ejercicios.map((e) => ({ ejercicioId: e.ejercicioId, nombre: e.nombre || nombreDe(e.ejercicioId), tipo: e.tipo, nota: e.nota, grupoId: e.grupoId, vuelta: e.vuelta,
         series: e.series.map((x) => Object.assign({}, x, { peso: aTexto(x.peso), reps: aTexto(x.reps), hecha: x.hecha !== false })) })) },
   };
   E.M.inicial = JSON.stringify(E.M.d);

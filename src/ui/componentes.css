@@ -165,6 +165,7 @@
 .toast, .aviso-actualizacion { position: fixed; left: 50%; display: flex; align-items: center; max-width: calc(100% - 32px); border-radius: 22px; background: var(--hud); color: #fff; font-weight: 500; opacity: 0; transition: opacity var(--dur-2) linear, transform var(--dur-3) var(--spring); }
 .toast { z-index: 70; bottom: calc(var(--tab-h) + var(--safe-b) + 14px); gap: 8px; width: max-content; padding: 11px 18px; transform: translate(-50%, 12px); pointer-events: none; }
 .toast.visible, .aviso-actualizacion.visible { opacity: 1; transform: translate(-50%, 0); }
+.toast:not(.visible) { transition: opacity var(--dur-2) linear, transform var(--dur-3) var(--spring), bottom 0s var(--dur-2), margin 0s var(--dur-2); }   /* al irse, no salta si se abre o se cierra el entreno */
 .toast.con-accion { padding-right: 6px; }
 .toast.con-accion.visible { pointer-events: auto; }
 .toast svg { flex: none; width: 18px; height: 18px; stroke-width: 2.2; }

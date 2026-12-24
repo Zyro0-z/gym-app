@@ -1,6 +1,6 @@
 // La serie que toca: con qué se compara, su objetivo, marcarla hecha y pasar a la siguiente.
-import { cargaTotal, pesoCorporalEn, alinearAnteriores, epley } from "../../core/sesiones.js";
-import { referenciaDe, objetivoSerie, marcasDe, superaMarcas } from "../../core/objetivo.js";
+import { cargaTotal, pesoCorporalEn, alinearAnteriores } from "../../core/sesiones.js";
+import { referenciaDe, objetivoSerie, repsCon, marcasDe, superaMarcas } from "../../core/objetivo.js";
 import { leerNumero, kgCorto } from "../../core/formato.js";
 import { esRpe } from "../../core/rpe.js";
 import { record } from "../../ui/haptica.js";
@@ -29,13 +29,16 @@ export function serieActual() {
   return e.series[j] ? { e, j, s: e.series[j] } : null;
 }
 
+/** Día del entreno: el de la sesión, aunque se haga de madrugada. */
+export const diaDe = () => E.M.d.fecha || E.app.store.hoy();
+
 /** Con qué se compara el ejercicio (vez anterior, pesos usados, salto, rango…). Se calcula una vez por entrada en la pantalla. */
 export function refDe(e) {
   const M = E.M, id = e.ejercicioId;
   if (M.refs.has(id)) return M.refs.get(id);
   const est = E.app.store.estado, viva = M.modo === "entreno";
   const antes = viva ? (M.d.idSesion ? { id: M.d.idSesion, fecha: M.d.fecha, inicio: hhmm(M.d.inicio) } : null) : M.original;
-  const r = Object.assign(referenciaDe(est, id, { rutina: M.d.rutina, antes, hoy: viva ? E.app.store.hoy() : null }), { marcas: null, avisado: false });
+  const r = Object.assign(referenciaDe(est, id, { rutina: M.d.rutina, antes, hoy: viva ? diaDe() : null }), { marcas: null, avisado: false });
   r.carga = (kg, dia) => cargaTotal(r.modo, kg, r.modo === "total" ? null : pesoCorporalEn(est.pesajes, dia));
   M.refs.set(id, r);
   return r;
@@ -55,13 +58,7 @@ export function prefijar(e) {
   }
 }
 
-/** Repeticiones que igualan la vez anterior (o el objetivo) con otro peso. */
-function repsCon(kg, ref) {
-  if (!ref || !(kg > 0) || !(Number(ref.peso) > 0)) return null;
-  if (Number(ref.peso) === kg) return Number(ref.reps) + 1;
-  return Math.max(1, Math.floor(30 * (epley(Number(ref.peso), Number(ref.reps)) / kg - 1) + 1e-6));
-}
-/** Si haces una serie con otro peso que el propuesto, las que quedaban con ese mismo peso lo siguen. */
+/** Si haces una serie con otro peso que el propuesto, las que quedaban con ese mismo peso lo siguen, con las repeticiones que tocan con él. */
 function heredar(e, j) {
   const s = e.series[j], kg = leerNumero(s.peso), prev = anteriores(e);
   if (s.tipo === "calentamiento" || !(kg >= 0)) return;
@@ -69,8 +66,8 @@ function heredar(e, j) {
     if (x === s || x.hecha || x.tipo === "calentamiento") return;
     if (!x.peso) x.peso = s.peso;
     else if (k > j && s.meta !== undefined && s.meta !== s.peso && x.meta === s.meta && x.peso === x.meta) {
-      const reps = repsCon(kg, prev[k] || (prev.length ? prev[prev.length - 1] : null));
-      x.peso = s.peso; if (reps) x.reps = String(reps);
+      const ant = prev[k] || (prev.length ? prev[prev.length - 1] : null);
+      x.peso = s.peso; if (ant && kg > 0 && Number(ant.peso) > 0) x.reps = String(repsCon(kg, ant, refDe(e)));
     }
   });
 }
@@ -79,7 +76,7 @@ function heredar(e, j) {
 function esRecord(e, s) {
   const r = refDe(e);
   if (r.avisado || e.tipo === "reps" || (s.tipo !== "normal" && s.tipo !== "fallo")) return false;
-  const hoy = E.M.d.fecha || E.app.store.hoy();
+  const hoy = diaDe();
   r.marcas = r.marcas || marcasDe(E.app.store.estado.sesiones, e.ejercicioId, r.carga, (x) => x.fecha < hoy);
   return (r.avisado = superaMarcas(r.marcas, r.carga(leerNumero(s.peso) || 0, hoy), leerNumero(s.reps)));
 }

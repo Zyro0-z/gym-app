@@ -27,7 +27,7 @@ if (fotos) mkdirSync(fotos, { recursive: true });
 const modelo = JSON.parse(readFileSync(new URL("../tests/golden/modelo-sintetico.json", import.meta.url), "utf8"));
 // Con la hora de cada serie (una cada tres minutos), para que la sesión enseñe también los descansos
 for (const s of modelo.sesiones) { let min = 0; for (const e of s.ejercicios) for (const x of e.series) x.hora = "18:" + String(min += 3).padStart(2, "0") + ":00"; }
-const datos = JSON.stringify(crearCopia(modelo, "2026-11-15T12:00:00.000Z"));
+const HOY = "2026-11-15T12:00:00.000Z", datos = JSON.stringify(crearCopia(modelo, HOY));   // la última sesión es de dos días antes
 const PUERTO = 8791;
 const srv = await servir(PUERTO);
 const nav = { chromium, webkit }[motor];
@@ -58,7 +58,8 @@ function recorrido(ids) {
     ["entreno-teclado", async (g) => { await g.en.campo("Repeticiones").click(); await g.espera(500); }, { capa: ".modal-completo" }],
     ["entreno-corregir", async (g) => { await g.p.keyboard.press("Escape"); await g.en.fila(1).click(); await g.espera(500); }, { capa: ".modal-completo" }],
     ["entreno-menu", async (g) => { await g.en.pulsar(); await g.p.getByRole("button", { name: /^Opciones de / }).click(); await g.espera(500); }, { capa: ".menu" }],
-    ["resumen", async (g) => { await g.p.keyboard.press("Escape"); await g.espera(400); await g.p.evaluate(() => { const n = Date.now.bind(Date); Date.now = () => n() + 180000; }); await g.en.pulsar(); await g.en.terminar(); await g.espera(900); }, { capa: ".modal-completo.fin", rol: "dialog" }],
+    ["resumen", async (g) => { await g.p.keyboard.press("Escape"); await g.espera(400); await g.p.evaluate(() => { window.__reloj.mas += 180000; }); await g.en.pulsar(); await g.en.terminar(); await g.espera(900); }, { capa: ".modal-completo.fin", rol: "dialog" }],
+    ["entreno-vuelta", async (g) => { await g.p.getByRole("button", { name: "Listo" }).click(); await g.espera(600); await g.p.evaluate(async (rut) => { window.__reloj.mas += 100 * 864e5; const x = window.__gym; await x.entreno.empezar(x.store.estado.rutinas.find((y) => y.id === rut).nombre); }, ids.rut); await g.espera(900); }, { capa: ".modal-completo" }],
   );
   return P;
 }
@@ -73,6 +74,12 @@ async function pasada(tema, grande, acento = null, tono = null) {
   p.on("pageerror", (e) => errores.push(e.message));
   p.on("console", (m) => m.type() === "error" && errores.push(m.text()));
   await p.addInitScript(instalar);
+  // La fecha de los datos: con la de verdad quedan lejos, y Progreso saldría vacío y el entreno, como vuelta de un parón. Solo la
+  // fecha: los saltos de layout necesitan el reloj de rendimiento de verdad
+  await p.addInitScript((mas) => {
+    const D = Date, r = (window.__reloj = { mas });
+    window.Date = class extends D { constructor(...a) { if (a.length) super(...a); else super(D.now() + r.mas); } static now() { return D.now() + r.mas; } };
+  }, Date.parse(HOY) - Date.now());
   await p.addInitScript((grande) => {
     window.__cambios = [];
     try { new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__cambios.push({ v: e.value, t: e.startTime, src: (e.sources || []).map((s) => s.node && s.node.nodeType === 1 ? s.node.tagName.toLowerCase() + "." + [...s.node.classList].join(".") : "?") }); }).observe({ type: "layout-shift", buffered: true }); } catch (e) {}

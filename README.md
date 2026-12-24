@@ -48,6 +48,11 @@ La app no sincroniza entre dispositivos: el camino soportado es la copia a mano 
 - **Objetivo de cada serie**: parte de la misma serie de la última vez que hiciste esa rutina. Una repetición más con
   el mismo peso o, al llegar al tope del rango, el peso siguiente si las repeticiones que salen con él siguen dentro.
   En descarga, el mismo peso sin pasar del mínimo del rango. Es el mismo cálculo en Hoy, el entreno y la ficha.
+- **Volver de un parón**: un músculo para si pasa más de 21 días sin trabajarse. Al volver, la primera vez de cada ejercicio
+  suyo, ese día o en los 10 siguientes, sale con un 10 % menos (el peso que haya más cerca o, si queda lejos, menos
+  repeticiones) y la mitad de series. Esa vez se guarda aparte (`vuelta`) y no se compara, ni en el resumen ni en Progreso. La
+  siguiente se iguala lo de antes del parón, con todas las series, y después se sigue subiendo. Cuenta el músculo y no el
+  ejercicio: uno que haces de tarde en tarde no ha parado si su músculo sigue entrenando, y solo se iguala.
 - **Salto de peso** (− y +): el que tenga puesto el ejercicio o, si no, el menor hueco entre los pesos que ya usas en él.
 - **Récord**: superar tu mejor 1RM estimado o tu mejor peso. Igualarlos no cuenta, y la primera vez tampoco.
 - **Fin del entreno**: si terminas más de 10 minutos después de la última serie, el fin es la hora de esa serie. El día, el
@@ -73,7 +78,8 @@ cuando el e1RM (ajustado por RPE) de las **2 últimas sesiones** de un ejercicio
 media de las **4 anteriores** más allá de tu ruido personal (mínimo **2 %**), en una serie top o en dos
 ejercicios entrenados en los últimos 14 días. Un toque crea una descarga de 7 días para todos los
 grupos (un bloque de Ajustes › Bloques) o pospone el aviso 7 días. No aparece durante una descarga ni
-en los 21 días siguientes. En descarga, la app no pide subir carga y el semáforo no marca retroceso.
+en los 21 días siguientes. En descarga, la app no pide subir carga y el semáforo no marca retroceso. Tras un parón de más de 21
+días se empieza a contar de nuevo: volver más flojo no es fatiga.
 
 ## Actualizar sin perder datos
 

@@ -13,7 +13,7 @@ import { lunesDe, masDias } from "../core/fechas.js";
 import { fmt, kgCorto, plural, conSigno } from "../core/formato.js";
 import { cuentaSerie } from "../core/sesiones.js";
 import { seriesPorMusculo } from "../core/musculos.js";
-import { rutinaQueToca, ultimaDeRutina } from "../core/objetivo.js";
+import { rutinaQueToca, ultimaDeRutina, seriesDeHoy } from "../core/objetivo.js";
 import { avisoDescarga } from "../core/fatiga.js";
 import { sesionesOrdenadas, totalesSesion } from "./comun.js";
 import { empezarEntreno, abrirEntreno, mostrarResumen, contarHechas } from "./entreno.js";
@@ -64,7 +64,7 @@ export function vistaHoy(_p, app) {
       meta: [ses.duracion ? durCorta(ses.duracion) : null, plural(totalesSesion(ses, est).series, "serie", "series")].filter(Boolean).join(" · ") };
     const rutina = mia || rutinaQueToca(est.rutinas, est.sesiones);
     if (!rutina) return { modo: "libre", nombre: null, ejercicios: [], meta: "" };
-    const ejercicios = rutina.ejercicios.map((e) => ({ ejercicioId: e.ejercicioId, series: e.series || 3 })), ult = ultimaDeRutina(est.sesiones, rutina.nombre);
+    const ejercicios = seriesDeHoy(rutina, est, store.hoy()), ult = ultimaDeRutina(est.sesiones, rutina.nombre);
     return { modo: "toca", nombre: rutina.nombre, rutina, ejercicios,
       meta: ult ? haceDias(ult.fecha, store.hoy()) + (ult.duracion ? " · " + durCorta(ult.duracion) : "") : plural(ejercicios.length, "ejercicio", "ejercicios") + " · " + plural(suma(ejercicios), "serie", "series") };
   }

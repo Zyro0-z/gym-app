@@ -83,7 +83,8 @@ con las series frente al objetivo y lo que sumaría hoy, siete días y racha) y 
 **Entreno.** Arriba, un tramo por serie, que también lleva a cada ejercicio. En el centro, el ejercicio con sus series y las de la
 vez anterior, y debajo los que quedan. Abajo, el panel: kilos, repeticiones, tiempo desde la última serie y «Hecha», que pasa
 solo a lo siguiente. Cada serie viene con su objetivo (`core/objetivo.js`): una repetición más que la última vez, o el peso
-siguiente al llegar al tope del rango. Tocar una serie hecha deja corregirla y poner el RPE. Deslizarla la quita. El menú tiene
+siguiente al llegar al tope del rango. Si la vez anterior queda a más de tres semanas, en lugar de «Antes» pone «Hace 25 días»,
+que explica por qué hoy se pide menos. Tocar una serie hecha deja corregirla y poner el RPE. Deslizarla la quita. El menú tiene
 cambiar, ordenar, historial, discos (solo con barra) y quitar; el rango se cambia tocándolo.
 
 **Terminar** guarda y enseña el resumen: músculos, récords, totales y cada ejercicio frente a la vez anterior, con tu descanso

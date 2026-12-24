@@ -20,6 +20,13 @@ test("quitar un ejercicio sin series hechas", () => {
   assert.deepEqual(d.cambios, ["Quita b"]);
 });
 
+test("la mitad de series al volver de un parón no es un cambio de rutina", () => {
+  const vuelta = { vuelta: true, objetivo: 3 };
+  assert.equal(diffRutina(rutina, [{ ejercicioId: "a", series: s(2), ...vuelta }, { ejercicioId: "b", series: s(1), ...vuelta }]), null);
+  const d = diffRutina(rutina, [{ ejercicioId: "a", series: s(2), ...vuelta }, { ejercicioId: "b", series: s(2) }, { ejercicioId: "c", series: s(2), ...vuelta }]);
+  assert.deepEqual(d.cambios, ["b: 3 → 2 series", "Añade c (3 series)"], "lo demás sí");
+});
+
 test("sin rutina o sin series hechas: null", () => {
   assert.equal(diffRutina(null, []), null);
   assert.equal(diffRutina(rutina, [{ ejercicioId: "a", series: [] }]), null);

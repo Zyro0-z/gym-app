@@ -83,6 +83,18 @@ assert.equal(await p.evaluate(() => document.documentElement.dataset.tono), "nie
 await p.evaluate(() => window.__gym.store.guardarAjustes((a) => { a.apariencia.tema = "claro"; }, { analitico: false })); await p.waitForTimeout(200);
 assert.equal(await color(), "#F4F5F8");
 
+paso("un aviso que se está yendo no salta al abrir el entreno");
+const salto = await p.evaluate(async () => {
+  const g = window.__gym, cuadros = async (n) => { while (n--) await new Promise(requestAnimationFrame); };
+  await g.store.guardarRutinas([{ id: "r-pecho", nombre: "Pecho", ejercicios: [{ ejercicioId: "pressbanca", series: 3 }] }]);
+  g.toast("Copia exportada"); await cuadros(3);
+  const aviso = document.querySelector(".toast"), alto = () => Math.round(aviso.getBoundingClientRect().y), antes = alto();
+  aviso.classList.remove("visible"); await cuadros(1);
+  await g.entreno.empezar("Pecho"); await cuadros(1);
+  return alto() - antes;
+});
+assert.ok(salto >= 0 && salto <= 12, "solo baja lo que baja siempre al irse, y se ha movido " + salto + " px");
+
 console.log(motor, "errores:", errores.length ? errores : "ninguno");
 await b.close(); srv.close();
 process.exit(errores.length ? 1 : 0);

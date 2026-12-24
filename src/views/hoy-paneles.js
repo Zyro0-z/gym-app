@@ -5,7 +5,7 @@ import { abrirPanel } from "../ui/panel.js";
 import { colorRuta } from "../ui/tema.js";
 import { haceDias, serieTxt } from "../ui/textos.js";
 import { plural } from "../core/formato.js";
-import { rotacion, ultimaDeRutina, referenciaDe, objetivoSerie } from "../core/objetivo.js";
+import { rotacion, ultimaDeRutina, seriesDeHoy, referenciaDe, objetivoSerie } from "../core/objetivo.js";
 
 /**
  * Lista de rutinas, empezando por la que toca, y «Libre» al final.
@@ -24,14 +24,14 @@ export function elegirRutina(app, { marcada = null, alElegir }) {
   } });
 }
 
-/** Ejercicios de una rutina con el objetivo de su primera serie (o las series que tiene, si nunca se ha hecho). */
+/** Ejercicios de una rutina con el objetivo de su primera serie (o las series de hoy, si nunca se ha hecho). */
 export function verEjercicios(app, rutina, empezar) {
-  const { store } = app;
+  const { store } = app, hoy = store.hoy();
   abrirPanel({ etiqueta: "Ejercicios de " + rutina.nombre, clase: "panel-ejercicios", render: (c, panel) => {
-    c.append(h("h2", null, rutina.nombre), h("ul", null, rutina.ejercicios.map((e) => {
-      const r = referenciaDe(store.estado, e.ejercicioId, { rutina: rutina.nombre, hoy: store.hoy() }), o = r.ant && objetivoSerie(r.ant.series[0], r);
+    c.append(h("h2", null, rutina.nombre), h("ul", null, seriesDeHoy(rutina, store.estado, hoy).map((e) => {
+      const r = referenciaDe(store.estado, e.ejercicioId, { rutina: rutina.nombre, hoy }), o = r.ant && objetivoSerie(r.ant.series[0], r);
       return h("li", null, h("span", { class: "n" }, r.cat ? r.cat.nombre : e.ejercicioId),
-        h("span", { class: "d num" }, o ? serieTxt(o, { tipo: r.cat && r.cat.tipoAncla }, r.modo) : plural(e.series || 3, "serie", "series")));
+        h("span", { class: "d num" }, o ? serieTxt(o, { tipo: r.cat && r.cat.tipoAncla }, r.modo) : plural(e.series, "serie", "series")));
     })), h("button", { class: "btn principal", onClick: () => { panel.cerrar(); empezar(); } }, "Empezar"));
   } });
 }

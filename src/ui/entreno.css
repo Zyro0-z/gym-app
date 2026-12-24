@@ -161,6 +161,8 @@
 .fila-fin small svg { display: block; }
 .fila-fin .d { color: var(--label-2); font-weight: 700; text-align: right; }
 .fila-fin .d.sube { color: var(--ok-ink); }
+.sin-pct .fila-fin { grid-template-columns: minmax(0, 1fr) auto; }
+.sin-pct .d { display: none; }
 .fila-rutina { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-top: 1px solid var(--linea); color: var(--label-2); font-size: var(--f-footnote); }
 .fila-rutina .btn { flex: none; }
 .fin-pie { position: absolute; left: 0; right: 0; bottom: 0; padding: 28px 16px max(16px, calc(var(--safe-b) - 4px)); background: linear-gradient(transparent, var(--bg-grouped) 28px); pointer-events: none; }
