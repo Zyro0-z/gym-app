@@ -16,6 +16,11 @@ export function crearDeslizamiento({ raiz, tabbar, P, orden, ctx, asegurarRaiz, 
   const dur = (d) => Math.round((reducirMovimiento() ? 160 : 140 + 200 * Math.min(1, d)));
 
   let acabar = () => {};      // lleva al final la animación en marcha
+  // La pestaña que entra ya se puede tocar; la que sale, no. Se filtra aquí porque con `inert` habría que recalcularla entera
+  // justo al arrancar, y se nota en el primer fotograma.
+  let entra = null;
+  raiz.addEventListener("click", (e) => { if (entra && !entra.contains(e.target)) { e.preventDefault(); e.stopPropagation(); } }, true);
+
   /** Anima un valor de `a` a `b` con una curva suave; llama a `pinta(v)` en cada fotograma y resuelve al terminar. */
   function animarValor(a, b, ms, pinta) {
     return new Promise((res) => {
@@ -41,12 +46,13 @@ export function crearDeslizamiento({ raiz, tabbar, P, orden, ctx, asegurarRaiz, 
   }
   function limpiar() {
     tabbar.removeAttribute("data-siguiendo");
-    for (let i = 0; i < n; i++) { const el = T(i).el; el.classList.remove("deslizando", "fuera"); el.style.transform = ""; el.inert = false; }
+    for (let i = 0; i < n; i++) { const el = T(i).el; el.classList.remove("deslizando", "fuera"); el.style.transform = ""; }
+    entra = null;
   }
   /** Asienta el carrusel en la pestaña `dest` y la hace la activa. */
   async function asentar(f, dest) {
     estado.animando = true;
-    for (let i = 0; i < n; i++) T(i).el.inert = i !== dest;      // la que entra ya se puede tocar; la que sale, no
+    entra = T(dest).el;
     try {
       await animarValor(f, dest, dur(Math.abs(dest - f)), pintarF);
       if (dest !== idxActual()) await cambiarPestana(orden[dest]);
@@ -60,7 +66,7 @@ export function crearDeslizamiento({ raiz, tabbar, P, orden, ctx, asegurarRaiz, 
     estado.animando = true;
     pildoraEn(orden.indexOf(id));
     for (const t of P.values()) if (t !== a && t !== b) t.el.classList.add("fuera");
-    a.el.classList.add("deslizando"); b.el.classList.add("deslizando"); a.el.inert = true;
+    a.el.classList.add("deslizando"); b.el.classList.add("deslizando"); entra = b.el;
     const pinta = (g) => { a.el.style.transform = `translate3d(${(-dir * g * w).toFixed(1)}px,0,0)`; b.el.style.transform = `translate3d(${(dir * (1 - g) * w).toFixed(1)}px,0,0)`; };
     try { pinta(0); await animarValor(0, 1, dur(1), pinta); await cambiarPestana(id); }
     finally { limpiar(); estado.animando = false; }

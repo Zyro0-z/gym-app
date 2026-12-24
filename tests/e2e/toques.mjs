@@ -42,6 +42,10 @@ console.log("· a media transición");
 await dosToques(await punto(pestana("progreso")), await punto(pestana("historial")));
 ok(await donde() === "historial:historial", "otra pestaña mientras entra la primera (" + await donde() + ")");
 ok(await p.evaluate(() => [...document.querySelectorAll(".pestana")].every((e) => !e.inert && !e.style.transform && !e.classList.contains("deslizando"))), "no quedan pestañas a medias");
+await inicio();
+const [, y] = await punto(p.getByRole("button", { name: "Empezar" }));
+await dosToques(await punto(pestana("progreso")), [40, y], 50);
+ok(await donde() === "progreso:progreso" && await en.capa.count() === 0, "la pestaña que sale ya no se puede tocar (" + await donde() + ")");
 
 await inicio();
 await dosToques(await punto(".btn-barra.ajustes"), await punto(pestana("progreso")));
