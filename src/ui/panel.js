@@ -23,7 +23,7 @@ export function abrirPanel({ etiqueta, clase = null, render, alCerrar = null }) 
     async cerrar() {
       if (cerrado) return;
       cerrado = true;
-      soltarFoco(); soltarCapa();
+      soltarFoco(); soltarCapa(); velo.inert = true;
       const r = reducirMovimiento(), desde = getComputedStyle(el).transform;
       animar(velo, [{ opacity: 1 }, { opacity: 0 }], { duration: r ? 1 : 220 });
       const fin = animar(el, [{ transform: desde === "none" ? "translateY(0)" : desde }, { transform: `translateY(${el.offsetHeight + 40}px)` }], { duration: r ? 1 : 260, easing: CURVA });

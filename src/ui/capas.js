@@ -29,17 +29,33 @@ document.addEventListener("keydown", (e) => {
   else if (!e.shiftKey && (i === l.length - 1 || i < 0)) { e.preventDefault(); l[0].focus(); }
 }, true);
 
-/** Atrapa el foco en `el` hasta llamar a la función devuelta. inicial: elemento a enfocar. */
+/* ── Doble toque sin querer: si el primero ha cambiado de pantalla o ha abierto o cerrado una capa, el segundo caería en lo que
+   haya ahora debajo del dedo, así que no cuenta. ── */
+const DOBLE_MS = 250, DOBLE_PX = 30;
+let toque = null, cambio = 0;
+/** Lo que hay debajo del dedo está cambiando. */
+export const avisarCambio = () => { cambio = performance.now(); };
+document.addEventListener("click", (e) => {
+  if (!e.isTrusted) return;
+  const a = toque; toque = e;
+  if (a && cambio >= a.timeStamp && e.timeStamp - a.timeStamp < DOBLE_MS && Math.hypot(e.clientX - a.clientX, e.clientY - a.clientY) < DOBLE_PX) { e.preventDefault(); e.stopPropagation(); }
+}, true);
+
+/** Atrapa el foco en `el` hasta llamar a la función devuelta, que además deja pasar los toques a lo de debajo mientras la capa se
+ *  va. inicial: elemento a enfocar. */
 export function atraparFoco(el, alEscape, inicial = null) {
   const previo = document.activeElement;
   const t = { el, alEscape };
   trampas.push(t);
+  avisarCambio();
   if (!el.hasAttribute("tabindex")) el.tabIndex = -1;
   requestAnimationFrame(() => { if (!el.contains(document.activeElement)) (inicial || el).focus({ preventScroll: true }); });
   return () => {
     const i = trampas.indexOf(t);
     if (i >= 0) trampas.splice(i, 1);
     if (previo && previo.isConnected && typeof previo.focus === "function" && (!document.activeElement || document.activeElement === document.body || el.contains(document.activeElement))) previo.focus({ preventScroll: true });
+    el.inert = true;
+    avisarCambio();
   };
 }
 
@@ -206,7 +222,7 @@ function capaModal(contenido, clase, { rol = "alertdialog", etiqueta = null, tit
   animar(capa, [{ opacity: 0 }, { opacity: 1 }], { duration: r ? 1 : 200 });
   return {
     capa,
-    quitar: () => { soltar(); return animar(capa, [{ opacity: 1 }, { opacity: 0 }], { duration: r ? 1 : 180 }).then(() => { capa.remove(); capasModales--; }); },
+    quitar: () => { soltar(); capasModales--; return animar(capa, [{ opacity: 1 }, { opacity: 0 }], { duration: r ? 1 : 180 }).then(() => capa.remove()); },
   };
 }
 
