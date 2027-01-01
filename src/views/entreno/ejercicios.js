@@ -3,10 +3,12 @@ import { h, poner, animar, reducirMovimiento } from "../../ui/dom.js";
 import { icono } from "../../ui/iconos.js";
 import { seccion, lista, celda, reordenable, deslizable } from "../../ui/controles.js";
 import { abrirPanel, abrirMenu } from "../../ui/panel.js";
+import { movimiento, miniatura } from "../../ui/movimiento.js";
 import { camposNumericos } from "../../ui/teclado.js";
 import { seleccion } from "../../ui/haptica.js";
 import { fechaCorta, capital, haceDias, serieTxt } from "../../ui/textos.js";
 import { canon } from "../../core/nombres.js";
+import { nombreMusculo } from "../../core/musculos.js";
 import { mitadDeSeries } from "../../core/objetivo.js";
 import { rpeTxt } from "../../core/rpe.js";
 import { elegirEjercicio } from "../selector.js";
@@ -23,10 +25,10 @@ export function pintarCuerpo({ animado = false } = {}) {
   const vista = h("div", { class: "en-ejercicio" });
   M.filas = [];
   if (e) {
-    const prev = anteriores(e), { ant, vieja } = refDe(e);
+    const prev = anteriores(e), { ant, vieja } = refDe(e), mini = miniatura(e.ejercicioId, { alFallar: () => { mini.parentNode.parentNode.classList.remove("con-mov"); mini.parentNode.remove(); } });
     M.filas = e.series.map((s, j) => fila(e, s, j, prev[j]));
     vista.append(
-      h("div", { class: "en-nombre" }, h("h1", { class: nombre(e).length > 20 && "largo" }, nombre(e)),
+      h("div", { class: ["en-nombre", mini && "con-mov"] }, mini && h("button", { class: "en-mov", "aria-label": "Ver el movimiento de " + nombre(e), onClick: () => verMovimiento(e) }, mini), h("h1", { class: nombre(e).length > 20 && "largo" }, nombre(e)),
         h("button", { class: "btn-barra", "aria-label": "Opciones de " + nombre(e), onClick: (ev) => menuEjercicio(ev.currentTarget) }, icono("opciones", { tam: 24 }))),
       h("div", { class: "en-meta" }, metaRango(e), prev.some(Boolean) ? h("span", { class: "num" }, vieja ? haceDias(ant.ses.fecha, diaDe()) : "Antes") : null),
       h("div", { class: "en-series" }, M.filas.map((f) => f.el)),
@@ -95,6 +97,16 @@ function quitarSerie(e, j) {
     if (!E.M || !E.M.d.ejercicios.includes(e)) return;
     e.series.splice(Math.min(j, e.series.length), 0, quitada); guardarYa(); pintarTodo({ estructura: true });
   } } });
+}
+
+/** El ejercicio en movimiento, en grande, y lo que trabaja. */
+function verMovimiento(e) {
+  const m = (deCatalogo(e.ejercicioId) || {}).musculos || {}, p = m.p || [], s = (m.s || []).filter((x) => !p.includes(x)), lista = (l) => l.map(nombreMusculo).join(" · ");
+  E.M.num.cerrar();
+  abrirPanel({ etiqueta: "Movimiento de " + nombre(e), clase: "panel-mov", render: (c, panel) => {
+    c.append(h("h2", null, nombre(e)), h("div", { class: "lienzo" }, movimiento(e.ejercicioId, { alFallar: () => panel.cerrar() })),
+      p.length ? h("p", null, lista(p)) : "", s.length ? h("p", { class: "c-2" }, lista(s)) : "");
+  } });
 }
 
 /* ---------- Rango de repeticiones ---------- */

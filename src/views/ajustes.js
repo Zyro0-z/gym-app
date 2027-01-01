@@ -39,6 +39,7 @@ export function vistaAjustes(_p, app) {
           celda({ icono: "escudo", colorIcono: "var(--g-naranja)", titulo: "Calidad de los datos", valor: problemas ? h("span", { class: "chip warn" }, h("span", { class: "punto" }), plural(problemas, "aviso", "avisos")) : null, chevron: true, alPulsar: () => app.nav.ir("calidad") }),
           celda({ icono: "ajustar", colorIcono: "var(--tab-off)", titulo: "Avanzado", chevron: true, alPulsar: () => app.nav.ir("avanzado") })),
         h("p", { class: "pie-app" }, "Versión " + VERSION + " · " + plural(est.sesiones.length, "sesión", "sesiones")),
+        h("p", { class: "pie-app creditos" }, "Animaciones: ", h("a", { href: "https://github.com/HediBannour/free-exercise-db-animations", target: "_blank", rel: "noopener" }, "Movepedia, TalktoFit 3D exercises, human-muscle-rig"), ", ", h("a", { href: "https://creativecommons.org/licenses/by/4.0/deed.es", target: "_blank", rel: "noopener" }, "CC BY 4.0"), ", con los colores cambiados"),
       );
     },
   };

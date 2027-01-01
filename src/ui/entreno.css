@@ -93,6 +93,13 @@
 .en-nombre h1 { font-size: var(--f-large); line-height: 1.334; font-weight: 750; letter-spacing: -.019em; overflow-wrap: anywhere; }
 .en-nombre h1.largo { font-size: calc(var(--f-large) * .867); line-height: 1.2; }
 .en-nombre .btn-barra { padding: 0; color: var(--label-2); }
+.en-nombre.con-mov { grid-template-columns: 72px minmax(0, 1fr) 44px; column-gap: 10px; min-height: 76px; padding-left: 12px; }
+.en-nombre.con-mov h1 { font-size: calc(var(--f-large) * .867); line-height: 1.16; }
+.en-nombre.con-mov h1.largo { font-size: var(--f-title); line-height: 1.2; }
+.en-mov { width: 72px; height: 72px; }
+.en-mov:active { opacity: .55; }
+.panel-mov .lienzo { height: 270px; margin: 4px 0 12px; }
+.panel-mov p { padding: 0 4px 2px; font-weight: 500; }
 .en-meta { display: flex; justify-content: space-between; margin: 2px 0 6px; padding: 0 16px; color: var(--label-2); font-size: var(--f-footnote); line-height: 18px; font-weight: 500; }
 .en-meta button { position: relative; color: inherit; font-weight: inherit; }
 .en-meta button::after { content: ""; position: absolute; inset: -14px -16px -12px; }

@@ -81,10 +81,18 @@ await p.locator(pantalla + " .fila-series", { hasText: "Bíceps" }).click(); awa
 assert.equal(await p.evaluate(() => decodeURIComponent(location.hash)), "#/grupo/Bíceps");
 
 paso("ficha del ejercicio: el músculo principal va más intenso que el secundario; las sesiones abren su detalle");
-await p.evaluate(() => window.__gym.nav.ir("ejercicio/pressbanca")); await espera(900);
+// Uno propio: los que tienen animación no llevan el mapa (tests/e2e/movimiento.mjs)
+await p.evaluate(async () => {
+  const s = window.__gym.store, base = s.estado.catalogo[0];
+  await s.guardarCatalogo([...s.estado.catalogo, { ...base, id: "pressmio", nombre: "Press mío" }]);
+  await s.guardarSesion({ id: "2026-11-15-x", rutina: "Torso", fecha: "2026-11-15", inicio: "18:00", fin: "19:00", duracion: 60, ejercicios: [
+    { ejercicioId: "pressmio", nombre: "Press mío", tipo: "peso", series: [{ peso: 80, reps: 8, tipo: "normal", hecha: true }] }] });
+  window.__gym.nav.ir("ejercicio/pressmio");
+});
+await espera(900);
 assert.deepEqual(await teñidas(), ["var(--mapa-2)", "var(--mapa-4)"]);
-await p.locator(pantalla + " .tabla-series button", { hasText: "16 nov" }).click(); await espera(600);
-assert.match(await p.locator(pantalla).innerText(), /Torso[\s\S]*Press banca/);
+await p.locator(pantalla + " .tabla-series button", { hasText: "15 nov" }).click(); await espera(600);
+assert.match(await p.locator(pantalla).innerText(), /Torso[\s\S]*Press mío/);
 
 paso("dos sesiones el mismo día: el calendario pregunta cuál abrir");
 await p.evaluate(async () => {

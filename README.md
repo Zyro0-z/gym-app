@@ -24,6 +24,12 @@ contenido. Todo fichero nuevo va en `FICHEROS` (un test sigue los imports desde 
 La copia publicada (`tools/publicar.mjs`) lleva su propia lista: la app, el Worker y los estilos van en un fichero
 cada uno, porque pedir un centenar era la mitad del arranque.
 
+`assets/mov/` son las animaciones de los ejercicios (`src/core/movimientos.js` dice cuál lleva cada uno). No van en `FICHEROS`: se
+guardan aparte al verlas, y las de tus rutinas, solas al poco de abrir. Son de
+[free-exercise-db-animations](https://github.com/HediBannour/free-exercise-db-animations): Movepedia, TalktoFit 3D exercises,
+human-muscle-rig, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), recortadas y con los colores cambiados
+(`tools/movimientos/preparar.py`). Otra fuente exige mirar antes su licencia, porque la app es pública.
+
 ## Datos
 
 - Las migraciones son atómicas y conservan siempre una copia íntegra de los datos anteriores.

@@ -67,6 +67,7 @@ primera que lee y no siempre atiende a cambios de `content`.
 | `teclado.js` | Campos numéricos con − y + y teclado propio; el de iOS taparía media pantalla y no deja poner una tecla de aceptar. |
 | `haptica.js` | Vibración. Desde iOS 26.5 solo vibra un interruptor nativo que pulsa el dedo: `conToque` pone uno transparente encima del botón. En el resto, `navigator.vibrate`. |
 | `portada.js`, `cuerpo.js` | Mapa muscular: recortado como portada (Hoy y resumen) o entero y tocable (Progreso, ficha). |
+| `movimiento.js` | El ejercicio en movimiento, sin caja y con los músculos en los colores del mapa. Ficha y entreno. |
 | `graficas.js` | Líneas y barras SVG de lado a lado, con cifras y fechas encima, selección con el dedo y resumen en la etiqueta. |
 | `calor.js` | Mes de Historial, cada día con el color de su rutina. |
 | `controles.js` | Listas, celdas, interruptores, segmentados, anillo, filas que se deslizan o se ordenan. |
@@ -85,7 +86,8 @@ vez anterior, y debajo los que quedan. Abajo, el panel: kilos, repeticiones, tie
 solo a lo siguiente. Cada serie viene con su objetivo (`core/objetivo.js`): una repetición más que la última vez, o el peso
 siguiente al llegar al tope del rango. Si la vez anterior queda a más de tres semanas, en lugar de «Antes» pone «Hace 25 días»,
 que explica por qué hoy se pide menos. Tocar una serie hecha deja corregirla y poner el RPE. Deslizarla la quita. El menú tiene
-cambiar, ordenar, historial, discos (solo con barra) y quitar; el rango se cambia tocándolo.
+cambiar, ordenar, historial, discos (solo con barra) y quitar; el rango se cambia tocándolo. La figura junto al nombre está quieta, para no distraer
+ni gastar batería; tocarla abre la animación.
 
 **Terminar** guarda y enseña el resumen: músculos, récords, totales y cada ejercicio frente a la vez anterior, con tu descanso
 medio debajo de la mejor serie. El día, el inicio y el fin se cambian ahí. Si terminas más de 10 minutos después de la última
@@ -96,8 +98,8 @@ ejercicios o series, ofrece actualizar la rutina.
 que suben y bajan en los últimos 30 días, series por grupo de la última semana cerrada sobre el mapa y su objetivo, y el peso.
 Se recuerda el último. En una sola página había que bajar demasiado (Sergio, 23 de diciembre de 2026).
 
-**Ficha del ejercicio.** 1RM a lo grande con lo ganado en el periodo, curva, próxima vez, sesiones, récords por repeticiones y
-músculos.
+**Ficha del ejercicio.** 1RM a lo grande con lo ganado en el periodo, curva, próxima vez, sesiones, récords por repeticiones.
+Debajo del nombre, el ejercicio en movimiento junto a los músculos que trabaja; si no hay animación, el mapa va al final.
 
 **Historial.** El mes con el color de cada rutina y la lista de sesiones. La sesión enseña cada serie, lo que cambia frente a la
 vez anterior y, entre cada dos, lo que descansaste.

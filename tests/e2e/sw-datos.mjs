@@ -80,7 +80,7 @@ await p.locator(".aviso-actualizacion").waitFor({ timeout: 15000 });
 assert.match(await p.locator(".aviso-actualizacion").innerText(), /Actualización disponible/);
 await Promise.all([p.waitForEvent("load", { timeout: 15000 }), p.locator(".aviso-actualizacion button").click()]);
 await p.waitForFunction(() => window.__gym); await espera(800);
-const cachés = await p.evaluate(() => caches.keys());
+const cachés = (await p.evaluate(() => caches.keys())).filter((k) => !k.startsWith("mov-"));   // la de las animaciones no es de ninguna versión
 assert.deepEqual(cachés, [version], "solo queda la caché de la versión nueva");
 assert.equal((await estado()).sesiones.length, 3);
 

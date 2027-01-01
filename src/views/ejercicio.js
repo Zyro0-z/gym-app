@@ -4,6 +4,7 @@ import { icono } from "../ui/iconos.js";
 import { seccion, vacio, segmentado } from "../ui/controles.js";
 import { graficaLinea, graficaBarras } from "../ui/graficas.js";
 import { diagramaCuerpo } from "../ui/cuerpo.js";
+import { movimiento } from "../ui/movimiento.js";
 import { abrirMenu } from "../ui/panel.js";
 import { colorRuta } from "../ui/tema.js";
 import { fechaCorta, capital, serieTxt } from "../ui/textos.js";
@@ -23,7 +24,7 @@ const FILAS = 6, r1 = (v) => Math.round(v * 10) / 10;
 
 export function vistaEjercicio([k], app) {
   const { store } = app;
-  let dias = null, todas = false;
+  let dias = null, todas = false, sinMov = false;
   const ficha = () => store.estado.catalogo.find((c) => c.id === k) || null;
   const nombre = () => {
     const c = ficha();
@@ -42,14 +43,16 @@ export function vistaEjercicio([k], app) {
     render(c) {
       const est = store.estado, A = store.analisis(), hoy = store.hoy(), cat = ficha();
       const hechas = sesionesOrdenadas(est).map((s) => ({ s, series: s.ejercicios.filter((e) => e.ejercicioId === k).flatMap((e) => e.series.filter(cuentaSerie)) })).filter((x) => x.series.length);
-      if (!hechas.length) { poner(c, vacio({ icono: "pesa", titulo: "Sin sesiones", texto: "Aún no has registrado este ejercicio." })); return; }
+      const mov = gesto(cat);
+      if (!hechas.length) { poner(c, mov ? h("div", { class: "pagina ficha" }, mov) : null, vacio({ icono: "pesa", titulo: "Sin sesiones", texto: "Aún no has registrado este ejercicio." })); return; }
       const rutina = rotacion(est.rutinas, est.sesiones).find((r) => r.ejercicios.some((e) => e.ejercicioId === k)) || null;
       const ref = referenciaDe(est, k, { rutina: rutina && rutina.nombre, hoy }), txt = (st) => serieTxt(st, { tipo: cat && cat.tipoAncla }, ref.modo);
       const obj = ref.ant ? objetivoSerie(ref.ant.series[0], ref) : null, color = colorRuta(est.rutinas, rutina ? rutina.nombre : hechas[0].s.rutina);
       poner(c, h("div", { class: "pagina ficha", style: { "--ruta": color } },
+        mov,
         cabecera(marcasDiarias(A, k)),
         obj ? h("div", { class: "proxima" }, h("span", null, "Próxima vez"), h("b", { class: "num" }, txt(obj))) : null,
-        tabla(hechas, txt, hoy), records(A), musculos(cat)));
+        tabla(hechas, txt, hoy), records(A), mov ? null : musculos(cat)));
     },
   };
 
@@ -83,13 +86,22 @@ export function vistaEjercicio([k], app) {
       h("div", { class: "tabla-records" }, porRango.map((x) => h("div", null, h("span", null, x.rango.txt + (x.rango.id === "1" ? " rep" : " reps")), h("b", { class: "num" }, kgCorto(x.peso) + " × " + x.reps), h("span", { class: "num" }, fechaCorta(x.dia, A.hoy)))))) : null;
   }
 
+  const trabaja = (cat) => { const m = cat && cat.musculos, p = (m && m.p) || []; return { p, s: ((m && m.s) || []).filter((x) => !p.includes(x)) }; };
+  const nombres = ({ p, s }) => h("ul", null, p.map((x) => h("li", null, nombreMusculo(x))), s.map((x) => h("li", { class: "c-2" }, nombreMusculo(x))));
+
+  /** El ejercicio en movimiento junto a lo que trabaja. Si no tiene animación (o no carga), está el mapa al final de la ficha. */
+  function gesto(cat) {
+    const img = sinMov ? null : movimiento(k, { alt: nombre() + ", el movimiento", alFallar: () => { sinMov = true; if (img.isConnected) def.render(def._c); } });
+    return img && h("section", { class: "gesto" }, h("div", { class: "lienzo" }, img), nombres(trabaja(cat)));
+  }
+
   function musculos(cat) {
-    const m = cat && cat.musculos, p = (m && m.p) || [], s = ((m && m.s) || []).filter((x) => !p.includes(x));
+    const { p, s } = trabaja(cat);
     if (!p.length && !s.length) return null;
     const zona = (valor) => (id) => ({ nombre: nombreMusculo(id), tokens: [id + "-*"], valor });
     return h("section", { class: "bloque corto trabaja" },
       diagramaCuerpo([...p.map(zona(2)), ...s.map(zona(1))], { etiqueta: "Músculos que trabaja", unidad: (v) => (v > 1 ? "principal" : "secundario") }),
-      h("ul", null, p.map((x) => h("li", null, nombreMusculo(x))), s.map((x) => h("li", { class: "c-2" }, nombreMusculo(x)))));
+      nombres({ p, s }));
   }
   const pinta = def.render;
   def.render = (c) => { def._c = c; pinta(c); };
