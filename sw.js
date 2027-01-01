@@ -4,10 +4,13 @@
 //    cacheado va a la red y, si falla, responde con un error limpio (que no se cachea). Si la caché no se
 //    deja leer, lo reintenta; si sigue igual, esa apertura va entera a la red.
 //  · activate: borra las cachés de otras versiones.
+//  · assets/ejercicios/: las imágenes no se bajan otra vez con cada versión. Van en una caché propia, que se conserva,
+//    y se guardan al verlas o poco después de abrir (src/ui/imagen.js). Si cambia una ya publicada, hay que subir el número de IMG.
 // V vale "dev" en el repo: CI la sustituye por el commit y una huella de FICHEROS y de su contenido
 // (tools/estampar-version.mjs). Todo fichero que cargue la app va en FICHEROS (lo comprueba
 // tests/core/sw.test.mjs).
 const V = "dev";
+const IMG = "img-1";
 const FICHEROS = [
   "./",
   "index.html",
@@ -35,6 +38,7 @@ const FICHEROS = [
   "src/core/discos.js",
   "src/core/gimnasios.js",
   "src/core/musculos.js",
+  "src/core/imagenes.js",
   "src/core/catalogo-base-datos.js", "src/core/borrado.js",
   
   "src/core/rutinas.js",
@@ -68,6 +72,7 @@ const FICHEROS = [
   "src/ui/graficas.js",
   "src/ui/haptica.js",
   "src/ui/iconos.js",
+  "src/ui/imagen.js",
   "src/ui/navegacion.js",
   "src/ui/panel.js",
   "src/ui/portada.js",
@@ -138,7 +143,7 @@ self.addEventListener("message", (e) => {
   else if (d.tipo === "version" && e.ports && e.ports[0]) e.ports[0].postMessage({ version: V });
 });
 self.addEventListener("activate", (e) => {
-  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== V).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== V && k !== IMG).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
 // Safari a veces no puede leer la caché recién abierta la app («Internal error») y a los pocos ms ya responde: se reintenta con estas pausas
 const PAUSAS = [0, 10, 100, 500];
@@ -155,6 +160,16 @@ async function guardado(r) {
   }
   porRed = true;
 }
+/** La imagen de un ejercicio: de su caché o de la red, y entonces se guarda. */
+async function imagen(r) {
+  const c = await caches.open(IMG).catch(() => null), hit = c && (await c.match(r).catch(() => null));
+  if (hit) return hit;
+  try {
+    const res = await fetch(r);
+    if (c && res.ok) await c.put(r, res.clone()).catch(() => {});
+    return res;
+  } catch (err) { return sinConexion(); }
+}
 const sinConexion = () => new Response("Sin conexión", { status: 503, statusText: "Sin conexion", headers: { "content-type": "text/plain; charset=utf-8" } });
 // En la pantalla de inicio no hay botón de recargar: sin caché ni red, esta página lo hace sola hasta que la app abre
 const abriendo = () => new Response(`<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
@@ -164,6 +179,7 @@ self.addEventListener("fetch", (e) => {
   const r = e.request, navega = r.mode === "navigate";
   if (r.method !== "GET" || new URL(r.url).origin !== location.origin) return;
   if (navega) porRed = false;
+  if (r.url.includes("/assets/ejercicios/")) { e.respondWith(imagen(r)); return; }
   e.respondWith((async () => {
     const hit = porRed ? undefined : await guardado(r);
     if (hit) return hit;

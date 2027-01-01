@@ -1,0 +1,5 @@
+assets/ejercicios/*.webp
+
+Las imágenes de los ejercicios se generaron con Gemini (Google) a partir de descripciones propias. Después se les quitó el fondo
+(tools/ejercicios/preparar.py) y se corrigieron a mano cinco: curl femoral sentado, curl martillo, gemelos en prensa, pájaros en
+polea y press inclinado con mancuernas.

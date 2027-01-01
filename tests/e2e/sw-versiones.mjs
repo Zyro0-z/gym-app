@@ -76,7 +76,8 @@ await Promise.all([p.waitForEvent("load", { timeout: 15000 }), p.locator(".aviso
 await p.waitForFunction(() => window.__gym);
 await p.waitForTimeout(500);
 unaSola(await versiones(), "B");
-assert.deepEqual(await p.evaluate(() => caches.keys()), ["gym-prueba-B"]);
+// La de las imágenes («img-…») no es de ninguna versión y se conserva
+assert.deepEqual((await p.evaluate(() => caches.keys())).filter((k) => !k.startsWith("img-")), ["gym-prueba-B"]);
 
 paso("sin red: arranca con los datos; navegación con parámetros; errores limpios y sin cachear");
 await ctx.setOffline(true);
