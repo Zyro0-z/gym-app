@@ -24,6 +24,9 @@ contenido. Todo fichero nuevo va en `FICHEROS` (un test sigue los imports desde 
 La copia publicada (`tools/publicar.mjs`) lleva su propia lista: la app, el Worker y los estilos van en un fichero
 cada uno, porque pedir un centenar era la mitad del arranque.
 
+`assets/ejercicios/` son las imágenes de los ejercicios (`src/core/imagenes.js` dice cuáles la tienen). No van en `FICHEROS`: se
+guardan aparte al verlas, y las de tus rutinas, solas al poco de abrir. Para añadir una, `tools/ejercicios/preparar.py`.
+
 ## Datos
 
 - Las migraciones son atómicas y conservan siempre una copia íntegra de los datos anteriores.
@@ -150,5 +153,6 @@ animaciones. El tamaño del texto sigue al del sistema (`-apple-system-body`).
 
 ## Licencias
 
-Las imágenes del diagrama corporal se generaron con Gemini ([aviso](assets/licencias/NOTICE-cuerpo-muscular.txt)). El resto
+Las imágenes del diagrama corporal ([aviso](assets/licencias/NOTICE-cuerpo-muscular.txt)) y las de los ejercicios
+([aviso](assets/licencias/NOTICE-ejercicios.txt)) se generaron con Gemini. El resto
 del código y los iconos son propios.

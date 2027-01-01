@@ -129,6 +129,10 @@
 .tabla-records div { display: grid; grid-template-columns: 92px minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 45px; border-top: 1px solid var(--linea); color: var(--label-2); font-weight: 500; }
 .tabla-records b { color: var(--label); font-weight: 700; }
 .tabla-records span:last-child { text-align: right; }
+.gesto { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); align-items: center; gap: 16px; margin: 2px 0 14px; }
+.gesto .lienzo { height: 216px; }
+.gesto ul { margin: 0; padding: 0; list-style: none; font-weight: 500; }
+.gesto li { padding: 4px 0; line-height: 1.25; overflow-wrap: anywhere; }
 .trabaja { display: grid; grid-template-columns: 150px minmax(0, 1fr); align-items: center; gap: 18px; padding-top: 18px; border-top: 1px solid var(--linea); }
 .trabaja .figura { width: 100%; }
 .trabaja ul { margin: 0; padding: 0; list-style: none; font-weight: 500; }

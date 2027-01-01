@@ -8,6 +8,7 @@ import { abrirHoja, cerrarHojaAbierta, hayCapaAbierta, alerta, confirmar, hojaAc
 import { h } from "./ui/dom.js";
 import { iniciarCristal } from "./ui/cristal.js";
 import { cargarCuerpo } from "./ui/cuerpo.js";
+import { guardarImagenes } from "./ui/imagen.js";
 import { VISTAS, PESTANAS } from "./views/indice.js";
 import { iniciarEntreno, modalAbierto, minimizarSiAbierto, empezarEntreno, guardarEntrenoYa } from "./views/entreno.js";
 
@@ -79,6 +80,8 @@ async function arrancar() {
   iniciarEntreno(ctx);
   store.pedirPersistencia();
   registrarSW();
+  // Con la app ya abierta y quieta, las imágenes de tus rutinas que falten
+  setTimeout(() => guardarImagenes(store.estado.rutinas.flatMap((r) => r.ejercicios.map((e) => e.ejercicioId))).catch(() => {}), 5000);
   // Solo bajo Playwright, para las pruebas
   if (navigator.webdriver) window.__gym = { store, nav, toast, confirmar: ctx.confirmar, entreno: { empezar: empezarEntreno, descartar: async () => { minimizarSiAbierto(); await store.guardarBorrador(null); } } };
 }
