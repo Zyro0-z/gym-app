@@ -60,7 +60,7 @@ assert.match(await pausa().innerText(), /^1:(30|2\d)$/, "el descanso empieza al 
 assert.equal(await en.capa.locator(".en-serie.hecha").count(), 1);
 assert.equal(await en.capa.locator(".en-serie.actual").count(), 1, "una sola serie resaltada");
 assert.equal(await en.capa.locator(".en-serie.actual.hecha").count(), 0, "y es la siguiente sin hacer");
-assert.equal((await en.filas())[1], "60,5 × 10", "la siguiente sigue con el peso que acabas de hacer");
+assert.equal((await en.filas())[1], "60,5 × 8", "la siguiente sigue con el peso que acabas de hacer");
 
 paso("con descanso «No» no hay cuenta atrás: se ve el tiempo desde la última serie");
 await descanso(0); await espera(300);

@@ -5,10 +5,10 @@ import { seccion, lista, celda, vacio, interruptor, stepper, pedirTexto } from "
 import { colorGrupo } from "../../ui/tema.js";
 import { plural } from "../../core/formato.js";
 import { canon, sinTildes } from "../../core/nombres.js";
-import { capital, reloj } from "../../ui/textos.js";
+import { capital, rangoTxt, reloj } from "../../ui/textos.js";
 import { elegirEjercicio, nuevoEjercicio } from "../selector.js";
 import { kgTxt, usosEjercicio, renombrarEjercicio, unirDuplicados } from "./comun.js";
-import { MUSCULOS, nombreMusculo, baseQueFalta, duplicadosBase, implementosDe } from "../../core/musculos.js";
+import { MUSCULOS, nombreMusculo, baseQueFalta, duplicadosBase, implementosDe, rangoDe } from "../../core/musculos.js";
 import { seccionAsignarMusculos } from "../musculos.js";
 
 /* ---------- Catálogo de ejercicios ---------- */
@@ -30,7 +30,7 @@ export function vistaEjercicios(_p, app) {
     const orden = [...grupos.map((g) => g.nombre).filter((g) => por.has(g)), ...[...por.keys()].filter((g) => g !== "Sin grupo" && !grupos.some((x) => x.nombre === g)), ...(por.has("Sin grupo") ? ["Sin grupo"] : [])];
     poner(resultados, vis.length ? orden.map((g) => seccion({ cab: capital(g) }, lista(por.get(g).sort((a, b) => a.nombre.localeCompare(b.nombre, "es")).map((x) => celda({
       punto: x.grupo ? colorGrupo(grupos, x.grupo) : "var(--fill)", titulo: x.nombre,
-      sub: [x.rangoReps ? x.rangoReps.min + "–" + x.rangoReps.max + " reps" : null, x.unilateral ? "por lado" : null, x.tipoMaterial].filter(Boolean).join(" · ") || null,
+      sub: [rangoTxt(x), x.unilateral ? "por lado" : null, x.tipoMaterial].filter(Boolean).join(" · ") || null,
       chevron: true, alPulsar: () => app.nav.ir("ejercicioCat/" + encodeURIComponent(x.id)) })))))
       : vacio({ icono: "pesa", titulo: q ? "Sin resultados" : "Catálogo vacío", texto: q ? "No hay ejercicios con «" + q + "»." : "Los ejercicios que añadas a rutinas o entrenamientos aparecen aquí.",
         acciones: q ? [] : [{ texto: "Nuevo ejercicio", alPulsar: crear }] }));
@@ -127,7 +127,7 @@ export function vistaEjercicioCat([id], app) {
           celda({ titulo: "Músculos", valor: musculosTxt(e), chevron: true, alPulsar: () => editarMusculos(app, e, guardar, () => this.render(c)) }),
         ])),
         seccion({ cab: "Progresión" }, lista([
-          celda({ titulo: "Rango de repeticiones", control: interruptor(!!e.rangoReps, (v) => guardar((x) => { x.rangoReps = v ? { min: 8, max: 12 } : null; if (!v) x.top = false; }), "Rango de repeticiones") }),
+          celda({ titulo: "Rango propio", sub: e.rangoReps ? null : rangoTxt(e), control: interruptor(!!e.rangoReps, (v) => guardar((x) => { x.rangoReps = v ? { ...(rangoDe(x) || { min: 8, max: 12 }) } : null; if (!v) x.top = false; }), "Rango propio") }),
           ...(e.rangoReps ? [
             celda({ titulo: "Mínimo", control: stepper({ valor: e.rangoReps.min, min: 1, max: e.rangoReps.max, etiqueta: "mínimo", alCambiar: (v) => guardar((x) => { x.rangoReps.min = v; }) }) }),
             celda({ titulo: "Máximo", control: stepper({ valor: e.rangoReps.max, min: e.rangoReps.min, max: 50, etiqueta: "máximo", alCambiar: (v) => guardar((x) => { x.rangoReps.max = v; }) }) }),

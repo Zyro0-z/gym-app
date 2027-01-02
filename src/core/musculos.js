@@ -83,6 +83,25 @@ export function implementosDe(ej) {
   return !ej.unilateral && /mancuernas/.test(canon(ej.nombre || ej.id || "")) ? 2 : 1;
 }
 
+const AISLAR = { min: 10, max: 15 }, COMPUESTO = { min: 8, max: 12 }, PEQUENO = { min: 12, max: 20 };
+const ES_COMPUESTO = /^(press|remo|jalon|dominada|fondos|flexion|sentadilla|prensa|pesomuerto|zancada|hipthrust|stepup|buenosdias)/;
+const NO_COMPUESTO = /^(pressfrances|pressjm|pallof|jalonconbrazosrectos)/;
+/** Músculos que se trabajan con poco peso o recorrido corto: sus saltos de peso son grandes y piden más repeticiones. */
+const PEQUENOS = new Set(["deltoide-lateral", "deltoide-posterior", "manguito", "gemelos", "soleo", "aductores", "recto-abdominal", "oblicuos", "antebrazo"]);
+/**
+ * Rango de repeticiones de un ejercicio: el que tenga puesto o, si no, uno según lo que es (8–12 en los de varias
+ * articulaciones, 12–20 en laterales, posteriores, gemelos, aductores y core, 10–15 en el resto). null sin ficha o sin peso que subir.
+ * Se calcula al leer: no se guarda en el ejercicio.
+ */
+export function rangoDe(ej) {
+  if (!ej) return null;
+  if (ej.rangoReps) return ej.rangoReps;
+  if (ej.tipoAncla && ej.tipoAncla !== "peso") return null;
+  const k = clave(ej.nombre || ej.id || ""), p = (ej.musculos && ej.musculos.p) || (baseDe(ej.nombre || ej.id || "") || { musculos: { p: [] } }).musculos.p;
+  if (ES_COMPUESTO.test(k) && !NO_COMPUESTO.test(k)) return COMPUESTO;
+  return p.some((m) => PEQUENOS.has(m)) ? PEQUENO : AISLAR;
+}
+
 /** Ejercicios del catálogo base que aún no están en `catalogo`. */
 export const baseQueFalta = (catalogo) => {
   const ya = new Set(catalogo.map((c) => c.id));

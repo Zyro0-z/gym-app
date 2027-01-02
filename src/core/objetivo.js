@@ -4,6 +4,7 @@
 import { canon } from "./nombres.js";
 import { numDia } from "./fechas.js";
 import { DIAS_PARON, DIAS_VUELTA } from "./constantes.js";
+import { rangoDe } from "./musculos.js";
 import { epley, cuentaSerie, cargaTotal, pesoCorporalEn } from "./sesiones.js";
 
 const PASO = 2.5;
@@ -86,6 +87,7 @@ export function pesoVecino(peso, dir, pesos, paso) {
   return usados.length ? (dir > 0 ? usados[0] : usados[usados.length - 1]) : Math.max(0, r2(peso + dir * paso));
 }
 
+const REPS_DE_MAS = 5, REPS_MIN_SALTO = 5;   // pasado el tope del rango en 5, se sube de peso aunque salgan menos del mínimo (pero no menos de 5)
 const VUELTA = .9;   // al volver de un parón, un 10 % menos
 
 /** Repeticiones que dan con `kg` el mismo 1RM estimado que `reps` con `peso`. */
@@ -115,7 +117,7 @@ export function repsCon(kg, ant, { rango = null, vuelta = false, vieja = false }
  * Objetivo de una serie a partir de la misma serie de la vez anterior.
  *   · una repetición más con el mismo peso;
  *   · el siguiente peso cuando ya se llegó al tope del rango y, a igual 1RM estimado, las repeticiones que salen con él
- *     siguen dentro del rango (con lastre o asistencia no hay 1RM que comparar: se empieza por el mínimo);
+ *     siguen dentro del rango o ya se pasó del tope en 5: con saltos grandes, como de 7,5 a 10 kg, si no no se subiría nunca (con lastre o asistencia no hay 1RM que comparar: se empieza por el mínimo);
  *   · en descarga, el mismo peso y sin pasar del mínimo del rango;
  *   · al volver de un parón (`vuelta`), un 10 % menos de peso o, si el siguiente de abajo queda lejos, menos repeticiones;
  *   · si aquello fue hace más de tres semanas (`vieja`), lo mismo: primero se iguala.
@@ -128,7 +130,7 @@ export function objetivoSerie(ant, { rango = null, pesos = [], paso = PASO, modo
   if (vieja) return { peso, reps, sube: false };
   if (rango && reps >= rango.max && (peso > 0 || modo === "lastre")) {
     const otro = pesoVecino(peso, modo === "asistido" ? -1 : 1, pesos, paso), salen = modo === "total" ? equivalen(peso, reps, otro) : rango.min;
-    if (salen >= rango.min) return { peso: otro, reps: Math.min(rango.max, salen), sube: true };
+    if (salen >= rango.min || (reps >= rango.max + REPS_DE_MAS && salen >= REPS_MIN_SALTO)) return { peso: otro, reps: Math.min(rango.max, salen), sube: true };
   }
   return { peso, reps: reps + 1, sube: false };
 }
@@ -183,7 +185,7 @@ export function seriesDeHoy(rutina, estado, hoy) {
 export function referenciaDe({ sesiones, catalogo, ajustes, pesajes }, ejercicioId, { rutina = null, antes = null, hoy = null } = {}) {
   const cat = catalogo.find((c) => c.id === ejercicioId) || null, modo = (cat && cat.modoCarga) || "total", pesos = pesosUsados(sesiones, ejercicioId);
   const ant = vezAnterior(sesiones, ejercicioId, rutina, antes, cargaPara(modo, pesajes));
-  return { cat, modo, ant, pesos, paso: pasoDe(cat, pesos, ajustes.entreno.pasoPeso), rango: (cat && cat.rangoReps) || null,
+  return { cat, modo, ant, pesos, paso: pasoDe(cat, pesos, ajustes.entreno.pasoPeso), rango: rangoDe(cat),
     descarga: !!hoy && enDescarga(ajustes.bloques, cat && cat.grupo, hoy), vuelta: !!hoy && vuelvenDeParon({ sesiones, catalogo }, hoy, antes)(ejercicioId),
     vieja: !!hoy && !!ant && haceMucho(ant.ses.fecha, hoy) };
 }
