@@ -1,5 +1,7 @@
 assets/ejercicios/*.webp
 
 Las imágenes de los ejercicios se generaron con Gemini (Google) a partir de descripciones propias. Después se les quitó el fondo
-(tools/ejercicios/preparar.py) y se corrigieron a mano cinco: curl femoral sentado, curl martillo, gemelos en prensa, pájaros en
-polea y press inclinado con mancuernas.
+(tools/ejercicios/preparar.py) y se corrigieron a mano catorce: curl femoral sentado, gemelos en prensa y pájaros en polea (postura
+y cables); y, solo el color de los músculos, curl martillo, press inclinado con mancuernas, aperturas inclinadas con mancuernas,
+las tres dominadas, jalón agarre cerrado, jalón a un brazo en polea, remo alto iso-lateral, curl predicador y curl predicador con
+barra Z.
