@@ -20,6 +20,7 @@ const CON_IMAGEN = new Set([
   "curlmartilloconcuerda",
   "curlpredicador",
   "curlpredicadorconbarraz",
+  "curlpredicadormartillo",
   "dominadas",
   "dominadasagarreneutro",
   "dominadassupinas",

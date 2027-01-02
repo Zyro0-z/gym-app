@@ -43,6 +43,7 @@ export const B = [
   ["Curl martillo", "Bíceps", ["braquial"], ["biceps", "antebrazo"], { material: "mancuerna", implementos: 2 }],
   ["Curl en polea baja", "Bíceps", ["biceps"], ["braquial", "antebrazo"], { material: "polea" }],
   ["Curl predicador", "Bíceps", ["biceps"], ["braquial"], { material: "máquina" }],
+  ["Curl predicador martillo", "Bíceps", ["braquial"], ["biceps", "antebrazo"], { material: "mancuerna", implementos: 2 }],
   ["Extensión de tríceps en polea", "Tríceps", ["triceps-lateral-medial"], ["triceps-largo"], { material: "polea" }],
   ["Press francés", "Tríceps", ["triceps-largo", "triceps-lateral-medial"], [], { material: "barra" }],
   ["Extensión de tríceps sobre la cabeza", "Tríceps", ["triceps-largo"], ["triceps-lateral-medial"], { material: "polea" }],
