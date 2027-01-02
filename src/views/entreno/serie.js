@@ -1,7 +1,7 @@
 // La serie que toca: con qué se compara, su objetivo, marcarla hecha y pasar a la siguiente.
 import { cargaTotal, pesoCorporalEn, alinearAnteriores } from "../../core/sesiones.js";
 import { referenciaDe, objetivoSerie, repsCon, marcasDe, superaMarcas } from "../../core/objetivo.js";
-import { leerNumero, kgCorto } from "../../core/formato.js";
+import { leerNumero, kgCorto, plural } from "../../core/formato.js";
 import { esRpe } from "../../core/rpe.js";
 import { record } from "../../ui/haptica.js";
 import { guardarYa, pintarTodo } from "./pantalla.js";
@@ -80,25 +80,64 @@ function esRecord(e, s) {
   return (r.avisado = superaMarcas(r.marcas, r.carga(leerNumero(s.peso) || 0, hoy), leerNumero(s.reps)));
 }
 
+/** Deja hecha una serie con los números que tiene. Si le falta alguno, la elige, abre el teclado y devuelve false. */
+function hacer(e, j) {
+  const M = E.M, s = e.series[j], soloReps = e.tipo === "reps", falta = !soloReps && !Number.isFinite(leerNumero(s.peso)) ? 0 : !(leerNumero(s.reps) > 0) ? (soloReps ? 0 : 1) : -1;
+  if (falta >= 0) { if (pendiente(e) !== j) M.sel = j; pintarTodo(); abrirTeclado(falta); return false; }
+  s.hecha = true;
+  if (!soloReps) heredar(e, j);
+  if (M.modo === "entreno") {
+    M.d.ultima = Date.now();
+    s.hora = hhmmss(M.d.ultima);
+    if (s.tipo !== "calentamiento" && !esRpe(s.rpe) && esRpe(e.rpeObjetivo)) s.rpe = e.rpeObjetivo;   // marcarla da por bueno el RPE de la rutina
+  }
+  return true;
+}
+const textoRecord = (s) => "Récord · " + kgCorto(leerNumero(s.peso)) + " kg × " + s.reps;
+/** Tras marcar: al siguiente ejercicio si este ya está, o a la siguiente serie. */
+function seguir(e) {
+  E.M.sel = null;
+  const sig = pendiente(e) < 0 ? siguienteEjercicio(E.M.i) : -1;
+  if (sig >= 0) irA(sig); else { guardarYa(); pintarTodo(); }
+}
+
 /** Botón del panel: marca la serie (o cierra la que estabas corrigiendo) y pasa a la siguiente. */
 export function marcar() {
   const a = serieActual(), M = E.M;
   if (!a) return;
-  const { e, j, s } = a, soloReps = e.tipo === "reps", viva = M.modo === "entreno";
+  const { e, j, s } = a;
   if (s.hecha) { M.sel = null; guardarYa(); pintarTodo(); return; }
-  if (!soloReps && !Number.isFinite(leerNumero(s.peso))) { abrirTeclado(0); return; }
-  if (!(leerNumero(s.reps) > 0)) { abrirTeclado(soloReps ? 0 : 1); return; }
-  s.hecha = true;
-  if (!soloReps) heredar(e, j);
-  if (viva) {
-    M.d.ultima = Date.now();
-    s.hora = hhmmss(M.d.ultima);
-    if (s.tipo !== "calentamiento" && !esRpe(s.rpe) && esRpe(e.rpeObjetivo)) s.rpe = e.rpeObjetivo;   // marcarla da por bueno el RPE de la rutina
-    if (esRecord(e, s)) { record(); E.app.toast("Récord · " + kgCorto(leerNumero(s.peso)) + " kg × " + s.reps, { icono: "trofeo" }); }
+  if (!hacer(e, j)) return;
+  if (M.modo === "entreno" && esRecord(e, s)) { record(); E.app.toast(textoRecord(s), { icono: "trofeo" }); }
+  seguir(e);
+}
+
+/** Series que marcaría «Marcar las N»: las que faltan del ejercicio, si son dos o más. */
+export const porMarcar = (e) => { const n = E.M.modo === "entreno" ? e.series.filter((s) => !s.hecha).length : 0; return n > 1 ? n : 0; };
+
+/** Marca de una vez las series que faltan del ejercicio, con los números que se ven. Se puede deshacer. */
+export function marcarTodas() {
+  const M = E.M, e = ejActual();
+  if (!e || !porMarcar(e)) return;
+  M.num.cerrar();
+  const r = refDe(e), antes = e.series.map((s) => Object.assign({}, s)), { ultima } = M.d, { avisado } = r;
+  let n = 0, mejor = null;
+  for (let j = 0; j < e.series.length; j++) {
+    const s = e.series[j];
+    if (s.hecha) continue;
+    if (!hacer(e, j)) { guardarYa(); return; }
+    n++;
+    if (esRecord(e, s)) mejor = s;
   }
-  M.sel = null;
-  const sig = pendiente(e) < 0 ? siguienteEjercicio(M.i) : -1;
-  if (sig >= 0) irA(sig); else { guardarYa(); pintarTodo(); }
+  if (mejor) record();
+  seguir(e);
+  E.app.toast(mejor ? textoRecord(mejor) : plural(n, "serie hecha", "series hechas"), { icono: mejor ? "trofeo" : "check", accion: { texto: "Deshacer", alPulsar: () => {
+    const i = E.M === M ? M.d.ejercicios.indexOf(e) : -1;
+    if (i < 0) return;
+    M.num.cerrar();
+    e.series = antes; M.d.ultima = ultima; r.avisado = avisado;
+    irA(i);
+  } } });
 }
 
 /** Vuelve a dejar pendiente una serie hecha. */
