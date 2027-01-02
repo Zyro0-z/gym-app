@@ -6,7 +6,7 @@ import { conToque, seleccion } from "../../ui/haptica.js";
 import { pesoVecino } from "../../core/objetivo.js";
 import { leerNumero } from "../../core/formato.js";
 import { rpeTxt } from "../../core/rpe.js";
-import { serieActual, refDe, marcar, desmarcar, quedan, siguienteEjercicio, irA } from "./serie.js";
+import { serieActual, refDe, marcar, marcarTodas, porMarcar, desmarcar, quedan, siguienteEjercicio, irA } from "./serie.js";
 import { guardarPronto, guardarYa, pintarTodo } from "./pantalla.js";
 import { terminar } from "./revision.js";
 import { E, contarHechas } from "./estado.js";
@@ -25,7 +25,7 @@ export function crearPanel() {
   const M = E.M;
   M.num = camposNumericos({ campos: [KG, REPS], aceptar: { etiqueta: "Hecha", alPulsar: () => { M.num.cerrar(); marcar(); } }, alCambiar: () => { if (E.M === M) pintarTodo(); } });
   M.soloReps = false;
-  const etq = h("span", { class: "etq num" }), quitar = h("button", { class: "desmarcar", "aria-label": "Desmarcar la serie", onClick: desmarcar }, "Desmarcar");
+  const etq = h("span", { class: "etq num" }), quitar = h("button", { class: "desmarcar", "aria-label": "Desmarcar la serie", onClick: desmarcar }, "Desmarcar"), todas = h("button", { class: "marcar-todas num", onClick: marcarTodas });
   const rpe = h("div", { class: "rpes", role: "radiogroup", "aria-label": "RPE" }, h("span", { class: "t", "aria-hidden": "true" }, "RPE"),
     RPES.map((v) => h("button", { class: "num", role: "radio", dataset: { v: String(v) }, onClick: () => {
       const { s } = serieActual();
@@ -34,8 +34,8 @@ export function crearPanel() {
     } }, rpeTxt(v))));
   const boton = h("button", { class: "btn principal" });
   M.boton = boton;
-  M.panel = h("section", { class: "panel-serie", "aria-label": "Serie actual" }, h("div", { class: "cab" }, etq, quitar), M.num.campos, rpe, h("div", { class: "accion" }, conToque(boton, pulsar)), M.num.teclado);
-  M.partes = { etq, quitar, rpe, accion: M.panel.querySelector(".accion") };
+  M.panel = h("section", { class: "panel-serie", "aria-label": "Serie actual" }, h("div", { class: "cab" }, etq, quitar, todas), M.num.campos, rpe, h("div", { class: "accion" }, conToque(boton, pulsar)), M.num.teclado);
+  M.partes = { etq, quitar, todas, rpe, accion: M.panel.querySelector(".accion") };
   return M.panel;
 }
 
@@ -57,7 +57,7 @@ function pulsar() {
 export const abrirTeclado = (i) => E.M.num.abrir(i);
 
 export function pintarPanel() {
-  const M = E.M, q = estado(), a = q === "serie" ? serieActual() : null, { etq, quitar, rpe, accion } = M.partes;
+  const M = E.M, q = estado(), a = q === "serie" ? serieActual() : null, { etq, quitar, todas, rpe, accion } = M.partes;
   M.panel.hidden = q === "nada";
   M.panel.classList.toggle("solo-boton", !a);
   if (a) {
@@ -73,6 +73,9 @@ export function pintarPanel() {
   const texto = !a ? (q === "terminar" ? "Terminar" : "Siguiente") : !a.s.hecha ? "Hecha" : M.modo === "edicion" ? "Listo" : "Guardar";
   if (M.boton.dataset.t !== texto) { M.boton.dataset.t = texto; poner(M.boton, a ? icono("check", { tam: 24, grosor: 2.8 }) : null, texto); }
   quitar.hidden = !(a && a.s.hecha && M.modo === "entreno");
+  const n = a && !a.s.hecha ? porMarcar(a.e) : 0;
+  todas.hidden = !n;
+  if (n) todas.textContent = "Marcar las " + n;
   const alto = M.panel.hidden ? 0 : M.panel.offsetHeight;
   M.capa.style.setProperty("--alto-panel", alto + "px");
   document.body.style.setProperty("--alto-panel", alto + "px");
