@@ -53,9 +53,9 @@ paso("a los 21 días todavía no es un parón: toca subir una repetición");
 await dia(9);
 assert.deepEqual(await verEjercicios(), ["Press inclinado 80 × 10", "Remo 60 × 10"]);
 
-paso("a los 22, el pecho vuelve con menos peso y la mitad de series; la espalda, que siguió, solo iguala");
+paso("a los 22, el pecho vuelve con menos peso y la mitad de series; la espalda, que siguió en otra rutina, sube desde ahí");
 await dia(10);
-assert.deepEqual(await verEjercicios(), ["Press inclinado 70 × 9", "Remo 60 × 9"]);
+assert.deepEqual(await verEjercicios(), ["Press inclinado 70 × 9", "Remo 60 × 10"]);
 await empezar();
 assert.deepEqual(await en.filas(), ["70 × 9", "70 × 9"]);
 assert.match(await antes(), /Hace 22 días/);
@@ -70,7 +70,7 @@ paso("el resumen no compara lo que se hizo más ligero ni ofrece cambiar las ser
 const filas = async () => (await resumen.locator(".fila-fin").allInnerTexts()).map((t) => t.replace(/\s+/g, " ").trim());
 let f = await filas();
 assert.match(f[0], /^Press inclinado 75 × 9( \d:\d\d)?$/);
-assert.match(f[1], /^Remo 60 × 9( \d:\d\d)? =$/);
+assert.match(f[1], /^Remo 60 × 10( \d:\d\d)? \+3 %$/);
 assert.ok(!/3 → 2 series/.test(await resumen.innerText()));
 await textoMalo();
 await resumen.getByRole("button", { name: "Listo" }).click(); await espera(600);
