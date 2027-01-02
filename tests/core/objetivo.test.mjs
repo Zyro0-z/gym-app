@@ -2,6 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { rutinaQueToca, rotacion, ultimaDeRutina, vezAnterior, pesosUsados, pasoDe, pesoVecino, objetivoSerie, enDescarga, referenciaDe, mejorSerie, marcasDe, superaMarcas, recordsDeSesion, compararSesion } from "../../src/core/objetivo.js";
+import { rangoDe } from "../../src/core/musculos.js";
 import { prsDelDia, cargaTotal } from "../../src/core/sesiones.js";
 
 const ser = (...l) => l.map(([peso, reps, extra]) => ({ peso, reps, tipo: "normal", hecha: true, ...extra }));
@@ -66,6 +67,23 @@ test("objetivo: una repetición más; el peso sube solo si las repeticiones sigu
   assert.deepEqual(objetivoSerie({ peso: 0, reps: 20 }, o), { peso: 0, reps: 21, sube: false });
   assert.equal(objetivoSerie(null, o), null);
   assert.equal(objetivoSerie({ peso: 80, reps: 0 }, o), null);
+});
+
+test("pasado el tope en 5 repeticiones se sube aunque salgan menos del mínimo, si el salto es razonable", () => {
+  const o = { rango: { min: 15, max: 15 }, pesos: [7.5], paso: 2.5 };
+  assert.deepEqual(objetivoSerie({ peso: 7.5, reps: 19 }, o), { peso: 7.5, reps: 20, sube: false });
+  assert.deepEqual(objetivoSerie({ peso: 7.5, reps: 20 }, o), { peso: 10, reps: 7, sube: true });
+  assert.deepEqual(objetivoSerie({ peso: 5, reps: 20 }, { ...o, paso: 5 }), { peso: 5, reps: 21, sube: false }, "de 5 a 10 kg no sale ni una");
+});
+
+test("rango automático según el ejercicio; el propio manda", () => {
+  const r = (nombre, x = {}) => { const g = rangoDe({ nombre, ...x }); return g && g.min + "-" + g.max; };
+  for (const n of ["Press inclinado en máquina", "Remo en T", "Jalón a un brazo en polea", "Peso muerto rumano", "Sentadilla hack"]) assert.equal(r(n), "8-12", n);
+  for (const n of ["Pec deck", "Pullover polea", "Extensión de tríceps sobre la cabeza", "Curl martillo con cuerda", "Curl femoral sentado", "Press francés", "Ejercicio inventado"]) assert.equal(r(n), "10-15", n);
+  for (const n of ["Pájaros en polea", "Aducción de cadera en máquina", "Gemelos en prensa", "Elevaciones laterales en polea"]) assert.equal(r(n), "12-20", n);
+  assert.equal(r("Pec deck", { rangoReps: { min: 6, max: 9 } }), "6-9");
+  assert.equal(r("Plancha", { tipoAncla: "duracion" }), null);
+  assert.equal(rangoDe(null), null);
 });
 
 test("objetivo con lastre, con asistencia y en descarga", () => {

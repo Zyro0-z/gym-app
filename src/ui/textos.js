@@ -2,6 +2,7 @@
 import { fmt, kgCorto, leerNumero, plural } from "../core/formato.js";
 import { diaSemana, numDia } from "../core/fechas.js";
 import { sinTildes } from "../core/nombres.js";
+import { rangoDe } from "../core/musculos.js";
 
 export const DIAS = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"];
 export const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
@@ -41,6 +42,8 @@ export function serieTxt(s, e = null, modo = "total") {
   if ((e && e.tipo === "reps") || (kilos === 0 && modo === "total")) return reps + " reps";
   return (kilos == null || !Number.isFinite(kilos) ? "–" : (modo === "lastre" ? "+" : modo === "asistido" ? "−" : "") + String(kilos).replace(".", ",")) + " × " + reps;
 }
+/** «8–12 reps», el rango puesto o el automático; null si no lleva. */
+export const rangoTxt = (ej) => { const g = rangoDe(ej); return g ? (g.min === g.max ? g.min : g.min + "–" + g.max) + " reps" : null; };
 /** «6 suben, 1 baja», de [{ pct }]. */
 export function titularEjercicios(lista) {
   if (!lista.length) return "Progreso";

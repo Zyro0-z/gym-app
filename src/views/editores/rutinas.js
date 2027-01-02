@@ -4,6 +4,7 @@ import { h, poner } from "../../ui/dom.js";
 import { icono } from "../../ui/iconos.js";
 import { seccion, lista, celda, vacio, interruptor, stepper, reordenable, pedirTexto } from "../../ui/controles.js";
 import { colorGrupo } from "../../ui/tema.js";
+import { rangoTxt } from "../../ui/textos.js";
 import { plural } from "../../core/formato.js";
 import { canon } from "../../core/nombres.js";
 import { elegirEjercicio } from "../selector.js";
@@ -81,7 +82,7 @@ export function vistaRutina([id], app) {
       const filas = r.ejercicios.map((e, i) => {
         const ce = cat.find((x) => x.id === e.ejercicioId);
         return celda({ punto: ce && ce.grupo ? colorGrupo(grupos, ce.grupo) : "var(--fill)", titulo: ce ? ce.nombre : e.ejercicioId,
-          sub: ce && ce.rangoReps ? ce.rangoReps.min + "–" + ce.rangoReps.max + " reps" : null,
+          sub: rangoTxt(ce),
           control: h("span", { class: "fila", style: { gap: "4px" } },
             compacto(stepper({ valor: Number(e.series) || 3, min: 1, max: 12, formato: (v) => String(v), etiqueta: "series", alCambiar: (v) => guardar((x) => { x.ejercicios[i].series = v; }) })),
             h("span", { class: "asa", "aria-label": "Reordenar " + (ce ? ce.nombre : "") }, icono("arrastrar"))),
