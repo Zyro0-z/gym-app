@@ -82,7 +82,7 @@ con las series frente al objetivo y lo que sumaría hoy, siete días y racha) y 
 «Seguir»; si ya has entrenado hoy, la portada enseña esa sesión.
 
 **Entreno.** Arriba, un tramo por serie, que también lleva a cada ejercicio. En el centro, el ejercicio con sus series y las de la
-vez anterior, y debajo los que quedan. Abajo, el panel: kilos, repeticiones, tiempo desde la última serie y «Hecha», que pasa
+vez anterior, y debajo los que quedan. Abajo, el panel: kilos, repeticiones y «Hecha», que pasa
 solo a lo siguiente. Cada serie viene con su objetivo (`core/objetivo.js`): una repetición más que la última vez, o el peso
 siguiente al llegar al tope del rango. Si la vez anterior queda a más de tres semanas, en lugar de «Antes» pone «Hace 25 días»,
 que explica por qué hoy se pide menos. Tocar una serie hecha deja corregirla y poner el RPE. Deslizarla la quita. El menú tiene

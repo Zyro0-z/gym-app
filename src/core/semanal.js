@@ -114,6 +114,21 @@ export function gruposDeSemana(C, TODAS, ref) {
   return con.concat([...hechas].filter(([k]) => !vistos.has(k)).map(([, g]) => ({ grupo: g.grupo, n: g.n, min: null, max: null, falta: false, pasa: false })));
 }
 
+/**
+ * Cuánto de la semana está hecho: de cada grupo cuentan las series hasta su mínimo, para que lo que sobra en uno no tape lo que
+ * falta en otro. `suma`: lo que añadiría la sesión de hoy con la misma regla.
+ * @param {{grupo:string, hechas:number, min:number}[]} lista
+ * @param {{grupo:string, series:number}[]} [hoy]
+ */
+export function avanceSemana(lista, hoy = []) {
+  const r = { hechas: 0, objetivo: 0, suma: 0 };
+  for (const o of lista) {
+    const mas = hoy.reduce((a, x) => a + (canon(x.grupo) === canon(o.grupo) ? x.series : 0), 0), ya = Math.min(o.hechas, o.min);
+    r.hechas += ya; r.objetivo += o.min; r.suma += Math.min(o.hechas + mas, o.min) - ya;
+  }
+  return r;
+}
+
 /** Series semanales por grupo frente al objetivo, con las previstas hasta el domingo. */
 export function seriesObjetivo(C, SESIONES, TODAS) {
   if (!C.volumenObj.length) return null;
