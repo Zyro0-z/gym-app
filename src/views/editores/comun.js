@@ -7,7 +7,6 @@ import { duplicadosBase, fusionarAjustes } from "../../core/musculos.js";
 
 export const DIAS = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
 export const fila = (...hijos) => h("div", { class: "celda" }, h("div", { style: { flex: "1", padding: "8px 0" } }, ...hijos));
-export const minSeg = (s) => Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
 export const compacto = (el) => { el.classList.add("compacto"); return el; };
 export const kgTxt = (v) => fmt(v, Number.isInteger(v) ? 0 : v * 10 === Math.round(v * 10) ? 1 : 2) + " kg";
 

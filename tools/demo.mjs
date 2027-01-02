@@ -68,7 +68,6 @@ const RUTINAS = [
     ["Remo Polea Baja", 3, 10, 12, 55, 0.75], ["Remo Alto Iso-Lateral", 3, 10, 12, 40, 0.5], ["Pájaros (Máquina)", 4, 15, 20, 30, 0.5],
     ["Bíceps Polea Baja", 3, 12, 15, 20, 0.5], ["Curl Martillo", 3, 10, 12, 14, 0.25], ["Face-Pull", 3, 10, 10, 20, 0.5]] },
 ];
-const DESCANSOS = { "Press Banca (Barra)": 180, "Sentadilla Hack": 150, "Press Militar (Máquina)": 120 };
 const id = (nombre) => canon(nombre);
 const redondea = (kg, paso) => Math.round(kg / paso) * paso;
 const azar = (i) => (((i * 7919 + 13) % 101) / 101);          // determinista: la copia sale igual cada día
@@ -81,8 +80,7 @@ function modeloSergio() {
     const b = baseDe(nombre);
     if (!b) throw new Error("Sin coincidencia en el catálogo base: " + nombre);
     catalogo.push({ id: id(nombre), nombre, grupo: b.grupo, unilateral: b.unilateral, tipoAncla: "peso", tipoMaterial: b.tipoMaterial, incremento: null,
-      rangoReps: { min, max }, top: nombre === "Press Banca (Barra)", musculos: JSON.parse(JSON.stringify(b.musculos)),
-      ...(DESCANSOS[nombre] ? { descanso: DESCANSOS[nombre] } : {}) });
+      rangoReps: { min, max }, top: nombre === "Press Banca (Barra)", musculos: JSON.parse(JSON.stringify(b.musculos)) });
   }
   const rutinas = RUTINAS.map((r) => ({ id: id(r.nombre), nombre: r.nombre, ejercicios: r.ejercicios.map(([n, s]) => ({ ejercicioId: id(n), series: s })) }));
 

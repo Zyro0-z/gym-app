@@ -52,7 +52,7 @@ await p.evaluate(async () => {
   const s = window.__gym.store;
   await s.guardarCatalogo([{ id: "press", nombre: "Press", grupo: "Pecho", rangoReps: { min: 6, max: 10 } }, { id: "remo", nombre: "Remo", grupo: "Espalda" }]);
   await s.guardarRutinas([{ id: "torso", nombre: "Torso", ejercicios: [{ ejercicioId: "press", series: 1 }, { ejercicioId: "remo", series: 1 }] }]);
-  await s.guardarAjustes((a) => { a.entreno.descanso = 0; a.avisoCopia = { pospuestoHasta: "2030-01-01" }; });
+  await s.guardarAjustes((a) => { a.avisoCopia = { pospuestoHasta: "2030-01-01" }; });
 });
 
 paso("si iOS corta la base al pulsar «Terminar», se guarda al primer toque");

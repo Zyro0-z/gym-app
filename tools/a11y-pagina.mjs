@@ -97,7 +97,7 @@ export function instalar() {
     return [w, hh];
   }
 
-  function vista({ capa = null, rol = null, toast = false, descanso = false, estructura = true } = {}) {
+  function vista({ capa = null, rol = null, toast = false, estructura = true } = {}) {
     const out = [], vistosTexto = new Set(), vistosGrafico = new Set(), vistosTactil = new Set();   // un set por pasada: un botón con texto también debe pasar la de objetivo táctil
     porTramos(() => {
       // Contraste de texto
@@ -164,14 +164,6 @@ export function instalar() {
     if (toast) {
       const t = document.querySelector(".toast");
       if (!t || t.getAttribute("role") !== "status" || t.getAttribute("aria-live") !== "polite") out.push({ tipo: "región viva", donde: ".toast", texto: "debe ser role=status y aria-live=polite" });
-    }
-    if (descanso) {
-      const d = document.querySelector(".pausa.cuenta:not([hidden])");
-      if (!d) out.push({ tipo: "región viva", donde: ".pausa", texto: "no aparece el descanso" });
-      else {
-        if (d.closest("[aria-live]")) out.push({ tipo: "región viva", donde: ".pausa", texto: "la cuenta atrás no debe anunciarse cada segundo" });
-        if (!document.querySelector("[data-anuncio-descanso][aria-live=polite]")) out.push({ tipo: "región viva", donde: "descanso", texto: "falta la región polite que anuncia el final y los últimos segundos" });
-      }
     }
     return out;
   }

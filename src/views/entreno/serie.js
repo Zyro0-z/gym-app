@@ -5,9 +5,8 @@ import { leerNumero, kgCorto } from "../../core/formato.js";
 import { esRpe } from "../../core/rpe.js";
 import { record } from "../../ui/haptica.js";
 import { guardarYa, pintarTodo } from "./pantalla.js";
-import { empezarDescanso } from "./descanso.js";
 import { abrirTeclado } from "./panel.js";
-import { E, aTexto, deCatalogo, hhmm, hhmmss } from "./estado.js";
+import { E, aTexto, hhmm, hhmmss } from "./estado.js";
 
 const REPS_SIN_RANGO = 10;
 
@@ -93,10 +92,9 @@ export function marcar() {
   if (!soloReps) heredar(e, j);
   if (viva) {
     M.d.ultima = Date.now();
-    s.hora = hhmmss(M.d.ultima);   // de aquí sale el descanso real (descansosDe)
+    s.hora = hhmmss(M.d.ultima);
     if (s.tipo !== "calentamiento" && !esRpe(s.rpe) && esRpe(e.rpeObjetivo)) s.rpe = e.rpeObjetivo;   // marcarla da por bueno el RPE de la rutina
     if (esRecord(e, s)) { record(); E.app.toast("Récord · " + kgCorto(leerNumero(s.peso)) + " kg × " + s.reps, { icono: "trofeo" }); }
-    empezarDescanso(descansoDe(e));
   }
   M.sel = null;
   const sig = pendiente(e) < 0 ? siguienteEjercicio(M.i) : -1;
@@ -114,10 +112,4 @@ export function desmarcar() {
 export function irA(i) {
   E.M.i = i; E.M.sel = null;
   guardarYa(); pintarTodo({ animado: true });
-}
-
-/** Descanso tras una serie: el del ejercicio si lo tiene; si no, el de Ajustes. Con «No» en Ajustes (0) no hay cuenta atrás. */
-export function descansoDe(e) {
-  const g = E.app.store.estado.ajustes.entreno.descanso ?? 0, c = deCatalogo(e.ejercicioId);
-  return g > 0 && c && c.descanso > 0 ? c.descanso : g;
 }

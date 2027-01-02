@@ -89,8 +89,7 @@ que explica por qué hoy se pide menos. Tocar una serie hecha deja corregirla y 
 cambiar, ordenar, historial, discos (solo con barra) y quitar; el rango se cambia tocándolo. La imagen del ejercicio va junto al
 nombre y entera: recortada al músculo no se entendía (Sergio, 1 de enero de 2027). Tocarla la amplía.
 
-**Terminar** guarda y enseña el resumen: músculos, récords, totales y cada ejercicio frente a la vez anterior, con tu descanso
-medio debajo de la mejor serie. El día, el inicio y el fin se cambian ahí. Si terminas más de 10 minutos después de la última
+**Terminar** guarda y enseña el resumen: músculos, récords, totales y cada ejercicio frente a la vez anterior. El día, el inicio y el fin se cambian ahí. Si terminas más de 10 minutos después de la última
 serie, el fin es la hora de esa serie (`finPorDefecto`). Con series por hacer se puede volver atrás y seguir; si has cambiado
 ejercicios o series, ofrece actualizar la rutina.
 
@@ -102,7 +101,7 @@ Se recuerda el último. En una sola página había que bajar demasiado (Sergio, 
 Debajo del nombre, la imagen del ejercicio junto a los músculos que trabaja; si no tiene, el mapa corporal va al final.
 
 **Historial.** El mes con el color de cada rutina y la lista de sesiones. La sesión enseña cada serie, lo que cambia frente a la
-vez anterior y, entre cada dos, lo que descansaste.
+vez anterior. De descansos no hay nada en toda la app: Sergio no los usa (2 de enero de 2027).
 
 ### Lo que se quitó en el rediseño
 
@@ -149,7 +148,7 @@ fatiga dentro de la sesión y la fiabilidad del 1RM.
 
 | Decisión | Por qué |
 |---|---|
-| Aviso de versión nueva arriba, como píldora, con «Recargar» | No tapa la tab bar, la barra del entrenamiento ni la del descanso. Se oculta durante el entrenamiento a pantalla completa para no distraer. |
+| Aviso de versión nueva arriba, como píldora, con «Recargar» | No tapa la tab bar ni la barra del entrenamiento. Se oculta durante el entrenamiento a pantalla completa para no distraer. |
 | La versión nueva espera a que el usuario pulse | Recargar solo sin preguntar podría cortar un entrenamiento. Antes de activarla se guarda el entrenamiento en curso. |
 
 ## 10. Decisiones de accesibilidad
@@ -168,14 +167,13 @@ fatiga dentro de la sesión y la fiabilidad del 1RM.
 |---|---|
 | El punto máximo de una gráfica avisa con háptica de impacto al recorrerla | Se siente el récord del periodo sin mirar. |
 | Tarjeta de sesión con paleta fija, no la del tema | Se ve igual donde se publique. Se comparte como archivo PNG (hoja de Compartir) o se descarga. |
-| Sonido: se desbloquea en cualquier toque, se reanuda al volver a la app y la campana reintenta si el contexto estaba parado; guardado también en `pagehide`/`freeze` | iOS suspende el audio (llamadas, Siri, bloqueo) y a veces cierra la app sin `visibilitychange`. |
+| El entreno se guarda también en `pagehide`/`freeze` | iOS a veces cierra la app sin `visibilitychange`. |
 
 ## 12. Detalles
 
 - Alertas con una etiqueta de más de 13 caracteres apilan los botones.
 - Filas no pulsables de detalle: `estilo: "compacta"` (36 px). Las pulsables mantienen 44 pt.
 - Cambiar ejercicio en sala: arriba, «Mismo músculo principal» (`equivalentes` en `core/musculos.js`) con los del mismo músculo; al elegir se aplica el tipo del catálogo (peso o solo repeticiones).
-- Descanso propio por ejercicio (`catalogo[].descanso`, en la ficha del ejercicio): sustituye al de Ajustes; con «No» en Ajustes no hay descanso automático.
 - Mapa por músculos: cada ejercicio cuenta en su subgrupo (pecho superior frente a pecho medio e inferior): el press plano tiene como principal el esternal y el inclinado el clavicular; el otro entra como secundario (peso ajustable, 0 = asignación estricta). Los ejercicios sin músculos se rellenan con «Asignar músculos automáticamente» (`asignarMusculos` en `core/musculos.js`); `baseDe` entiende nombres con paréntesis («Press Plano (Manc)»).
 - `npm run demo` genera `gym-demo.json` con la rutina real de Sergio (12 semanas, músculos asignados); `node tools/demo.mjs --sintetico` conserva el historial del modelo de pruebas.
 - Catálogo base de ejercicios (`core/catalogo-base-datos.js`, ~120 ejercicios con grupo, material, modo de carga y músculos): se añade desde Ajustes › Ejercicios › «Añadir ejercicios comunes» sin tocar los existentes.

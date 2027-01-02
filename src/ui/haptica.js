@@ -37,7 +37,7 @@ function toque() {
 export const seleccion = () => toque();
 /** Impacto: marcar una serie como hecha. */
 export const impacto = () => { toque(); };
-/** Éxito: terminar entrenamiento, nuevo récord, fin del descanso. */
+/** Éxito: terminar entrenamiento, nuevo récord. */
 export function exito() {
   if (!activa) return;
   if (!soportaSwitch() && navigator.vibrate) { if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return; try { navigator.vibrate([12, 60, 18]); } catch (e) {} return; }
