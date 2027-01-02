@@ -58,13 +58,6 @@ assert.equal(bor.rutina, "Torso");
 assert.deepEqual(bor.ejercicios[0].series.map((s) => [s.peso, s.reps, s.hecha, s.rpe]), [["82,5", "9", false, undefined], ["82,5", "8", false, undefined]], "una repetición más con el mismo peso");
 assert.equal(bor.ejercicios[1].series.length, 2, "las series de la rutina");
 
-paso("descanso: se anuncia una vez y la cuenta no se lee cada segundo");
-await p.evaluate(() => window.__gym.store.guardarAjustes((x) => { x.entreno.descanso = 90; }));
-await en.pulsar(); await espera(500);
-assert.match(await en.capa.locator(".pausa").innerText(), /^1:\d\d$/);
-assert.match(await p.locator("[data-anuncio-descanso]").textContent(), /^Descanso de \d:\d\d$/);
-assert.equal(await en.capa.locator(".pausa[aria-live], .pausa [aria-live]").count(), 0);
-
 paso("modal de entreno: Escape minimiza y el foco no sale del modal con Tab");
 for (let i = 0; i < 25; i++) { await p.keyboard.press("Tab"); assert.ok(await p.evaluate(() => !!document.activeElement.closest(".modal-completo")), "foco dentro del modal"); }
 await p.keyboard.press("Escape"); await espera(600);

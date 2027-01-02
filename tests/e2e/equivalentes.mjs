@@ -1,4 +1,4 @@
-// Cambiar ejercicio en sala (equivalentes por músculo, tipo del catálogo) y descanso propio por ejercicio.
+// Cambiar ejercicio en sala (equivalentes por músculo, tipo del catálogo).
 // Uso: node e2e/equivalentes.mjs [chromium|webkit]
 import { chromium, webkit } from "playwright";
 import assert from "node:assert/strict";
@@ -22,19 +22,16 @@ await p.waitForFunction(() => window.__gym);
 await p.evaluate(async () => {
   const s = window.__gym.store;
   const ej = (id, nombre, grupo, p, extra = {}) => Object.assign({ id, nombre, grupo, unilateral: false, tipoAncla: "peso", tipoMaterial: "barra", incremento: null, rangoReps: null, top: false, estandar: null, musculos: { p, s: [] } }, extra);
-  await s.guardarCatalogo([ej("pressbanca", "Press banca", "Pecho", ["pecho-esternal"], { descanso: 45 }), ej("pressmaquina", "Press en máquina", "Pecho", ["pecho-esternal"], { tipoMaterial: "maquina" }),
+  await s.guardarCatalogo([ej("pressbanca", "Press banca", "Pecho", ["pecho-esternal"]), ej("pressmaquina", "Press en máquina", "Pecho", ["pecho-esternal"], { tipoMaterial: "maquina" }),
     ej("flexiones", "Flexiones", "Pecho", ["pecho-esternal"], { tipoAncla: "reps", tipoMaterial: null }), ej("remo", "Remo con barra", "Espalda", ["dorsal"])]);
   await s.guardarRutinas([{ id: "torso", nombre: "Torso", ejercicios: [{ ejercicioId: "pressbanca", series: 3 }] }]);
-  await s.guardarAjustes((a) => { a.entreno.descanso = 90; });
 });
 await recargar(p); await p.waitForFunction(() => window.__gym); await espera(800);
 await p.evaluate(() => window.__gym.entreno.empezar("Torso")); await espera(900);
 const en = manejar(p);
 
-paso("el descanso propio del ejercicio sustituye al de Ajustes");
 await en.serie("60", 8); await espera(500);
-let e = await estado();
-assert.equal(e.borrador.descanso.total, 45, "descanso de 45 s del ejercicio");
+let e;
 
 paso("Cambiar ejercicio ofrece los del mismo músculo principal, no los de otro");
 await en.menu("Cambiar ejercicio"); await espera(700);

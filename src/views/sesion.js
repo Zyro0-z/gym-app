@@ -4,10 +4,10 @@ import { icono } from "../ui/iconos.js";
 import { vacio } from "../ui/controles.js";
 import { abrirMenu } from "../ui/panel.js";
 import { compartirTarjeta } from "../ui/tarjeta.js";
-import { descansoTxt, diaYMes, fechaCorta, kgTotal, pctTxt, serieTxt } from "../ui/textos.js";
+import { diaYMes, fechaCorta, kgTotal, pctTxt, serieTxt } from "../ui/textos.js";
 import { kgCorto, plural } from "../core/formato.js";
 import { rpeTxt, esRpe } from "../core/rpe.js";
-import { alinearAnteriores, descansosDe } from "../core/sesiones.js";
+import { alinearAnteriores } from "../core/sesiones.js";
 import { compararSesion } from "../core/objetivo.js";
 import { datosTarjeta } from "../core/tarjeta.js";
 import { totalesSesion } from "./comun.js";
@@ -39,23 +39,21 @@ export function vistaSesion([id], app) {
     render(c) {
       const s = buscar(), est = store.estado;
       if (!s) { poner(c, vacio({ icono: "historial", titulo: "Sesión no encontrada", texto: "Puede que se haya borrado." })); return; }
-      const { series, vol } = totalesSesion(s, est), d = descansosDe(s, est.catalogo);
+      const { series, vol } = totalesSesion(s, est);
       poner(c, h("div", { class: "pagina sesion" },
         h("p", { class: "ficha-nota num" }, [diaYMes(s.fecha, store.hoy()), plural(series, "serie", "series"), vol ? kgTotal(vol) : null].filter(Boolean).join(" · ")),
-        d.media ? h("p", { class: "ficha-nota num" }, "Descanso " + descansoTxt(d.media) + (d.entre ? " · entre ejercicios " + descansoTxt(d.entre) : "")) : null,
         pildoraHoras(buscar, (x) => store.guardarSesion(x)),
         s.nota ? h("p", { class: "nota" }, s.nota) : null,
-        compararSesion(s, est).map((x, i) => ejercicio(app, s, x, d.ejercicios[i].tras))));
+        compararSesion(s, est).map((x) => ejercicio(app, s, x))));
     },
   };
 }
 vistaSesion.pestana = "historial";
 
-/** `tras`: lo que descansaste después de cada serie; va entre esa y la siguiente. */
-function ejercicio(app, s, { e, modo, pct, record, ant }, tras) {
+function ejercicio(app, s, { e, modo, pct, record, ant }) {
   const juntos = e.grupoId ? s.ejercicios.filter((x) => x.grupoId === e.grupoId) : [], previas = alinearAnteriores(e.series, ant ? ant.series : []);
   const serie = (st, i) => h("span", { class: st.tipo === "calentamiento" && "c-2" },
-    h("span", { class: "s" }, serieTxt(st, e, modo), tras[i] ? h("small", null, h("span", { class: "solo-lectores" }, "Descanso "), descansoTxt(tras[i])) : null),
+    h("span", { class: "s" }, serieTxt(st, e, modo)),
     detalle(st, previas[i]));
   return h("section", { class: "ses-ej" },
     h("button", { class: "cab", onClick: () => app.nav.ir("ejercicio/" + encodeURIComponent(e.ejercicioId)) },

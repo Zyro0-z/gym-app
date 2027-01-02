@@ -1,4 +1,4 @@
-// Copias antiguas, ajustes retirados y sonido.
+// Copias antiguas y ajustes retirados.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -31,36 +31,4 @@ test("ajustes: acentos y escalas retirados pasan al más parecido", () => {
   assert.equal(ap({ acento: "cian" }).acento, "turquesa"); assert.equal(ap({ acento: "lima" }).acento, "verde"); assert.equal(ap({ acento: "oro" }).acento, "oro");
   assert.equal(ap({ mapa: "fuego" }).mapa, "termico"); assert.equal(ap({ mapa: "hielo" }).mapa, "hielo");
   assert.equal("mapaA" in ap({ mapa: "personal", mapaA: "#fff", mapaB: "#000" }), false);
-});
-
-/* ---------- sonido ---------- */
-function falsoAudio(estado = "running") {
-  const log = { osc: 0, resumes: 0 };
-  class Falso {
-    constructor() { this.state = estado; this.currentTime = 0; this.destination = {}; }
-    resume() { log.resumes++; return Promise.resolve().then(() => { if (this.state !== "closed") this.state = "running"; }); }
-    createOscillator() { log.osc++; return { frequency: {}, connect: (g) => g, start() {}, stop() {} }; }
-    createGain() { const g = { gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect: (d) => d }; return g; }
-  }
-  return { Falso, log };
-}
-test("sonido: la campana suena con el contexto activo y, parado, reintenta al reanudarse", async () => {
-  const { Falso, log } = falsoAudio("suspended");
-  globalThis.window = { AudioContext: Falso };
-  const s = await import("../../src/ui/sonido.js?t=" + Math.random());
-  assert.equal(s.estadoSonido(), "sin contexto"); assert.equal(s.campana(), false, "sin contexto no suena");
-  s.prepararSonido();
-  assert.equal(s.estadoSonido(), "suspended");
-  assert.equal(s.campana(), false, "parado: devuelve false pero reintenta");
-  await new Promise((r) => setTimeout(r, 5));
-  assert.equal(s.estadoSonido(), "running"); assert.equal(log.osc, 2, "tras reanudar suenan las dos notas");
-  assert.equal(s.campana(), true); assert.equal(log.osc, 4);
-  s.reanudarSonido();
-  delete globalThis.window;
-});
-test("sonido: sin AudioContext no falla", async () => {
-  globalThis.window = {};
-  const s = await import("../../src/ui/sonido.js?t=" + Math.random());
-  assert.doesNotThrow(() => { s.prepararSonido(); s.reanudarSonido(); }); assert.equal(s.campana(), false);
-  delete globalThis.window;
 });

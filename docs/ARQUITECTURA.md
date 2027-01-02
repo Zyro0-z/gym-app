@@ -74,7 +74,7 @@ src/
   core/               PURO
     fechas.js, formato.js, nombres.js, constantes.js
     contexto.js       contexto de cálculo: catálogo, grupos, objetivos, plantillas (con RPE objetivo), bloques, horario
-    sesiones.js       normaliza sesiones: series que cuentan, volumen, e1RM, duración fiable, descanso real (descansosDe); alinearAnteriores
+    sesiones.js       normaliza sesiones: series que cuentan, volumen, e1RM, duración fiable; alinearAnteriores
     estancamiento.js  semáforo (progresa solo por encima del ruido), días sin PR descontando bloques, tendencia
     objetivo.js       rutina que toca (rotación), vez anterior (la misma rutina u otra posterior igual o mejor), objetivo de cada serie, vuelta de un
                       parón y récords: la única fuente para Hoy, el entreno, el resumen y la ficha
@@ -116,7 +116,7 @@ src/
     cuerpo.js         mapa corporal (imagen + regiones tocables): tinte, valor al tocar, etiqueta textual
     instalar.js       tarjeta «Añadir a pantalla de inicio» (solo Safari de iPhone sin instalar, una vez)
     tarjeta.js        dibuja la tarjeta de sesión en un canvas (PNG 1080×1350) y la comparte
-    tema.js, textos.js, sonido.js, version.js
+    tema.js, textos.js, version.js
   views/
     indice.js         pestañas, rutas y vistas que necesitan el análisis
     hoy.js, hoy-paneles.js, progreso.js, ejercicio.js, musculos.js, historial.js, sesion.js, pesaje.js,
@@ -128,7 +128,6 @@ src/
       serie.js          la serie que toca, su objetivo, marcarla y pasar a la siguiente
       ejercicios.js     el ejercicio a la vista, los que quedan y su menú
       herramientas.js   calculadora de discos
-      descanso.js       tiempo entre series
       revision.js       terminar en un paso, descartar, guardar una edición
       horas.js          día, inicio y fin; el fin por defecto es la última serie si tardas en terminar
       resumen.js        resumen al terminar

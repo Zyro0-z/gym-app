@@ -1,5 +1,5 @@
-// Hora de cada serie y descanso real: al marcar y desmarcar, en el resumen, en Historial y al editar la sesión.
-// Uso: node e2e/descansos.mjs [chromium|webkit]
+// Hora de cada serie: al marcar y desmarcar, al editar la sesión y que los descansos no salgan por ningún lado.
+// Uso: node e2e/horas.mjs [chromium|webkit]
 import { chromium, webkit } from "playwright";
 import assert from "node:assert/strict";
 import { servir, recargar } from "../serve.mjs";
@@ -57,25 +57,18 @@ await marcar(19, 0, 2, 37);
 await marcar(19, 0, 5, 7);
 assert.deepEqual(await horas(), [["23:50:07", "23:53:07", "23:56:37"], ["00:02:37", "00:05:07"]]);
 
-paso("el resumen da el descanso medio de cada ejercicio");
+paso("ni el panel, ni el resumen, ni la sesión hablan de descansos");
+const sinDescansos = async (donde) => assert.ok(!/descans/i.test(await donde.innerText()), "sale algo de descansos");
+await sinDescansos(en.capa);
 await en.terminar(); await espera(1000);
 const fin = p.locator(".modal-completo.fin"), filas = await fin.locator(".fila-fin").allInnerTexts();
-// Press: 180 − 10 × 3 y 210 − 10 × 3 · Curl: 150 − 10 × 3 × 2 lados
-assert.match(filas[0], /^Press inclinado\s+30 × 11\s+2:45\s/);
-assert.match(filas[1], /^Curl a un brazo\s+12 × 10\s+1:30\s/);
-assert.equal(await fin.getByRole("img", { name: "Descanso" }).count(), 2);
-await textoMalo();
+assert.match(filas[0], /^Press inclinado\s+30 × 11\s+\+5 %$/);
+await sinDescansos(fin); await textoMalo();
 await fin.getByRole("button", { name: "Listo" }).click(); await espera(600);
-
-paso("Historial: lo que descansaste entre cada dos series y al cambiar de ejercicio");
 const id = (await estado()).sesiones.find((s) => s.id !== "2026-11-11-x").id;
-const abrir = async (x) => { await p.evaluate((y) => window.__gym.nav.ir("sesion/" + encodeURIComponent(y), { pestana: "historial" }), x); await espera(900); };
+await p.evaluate((y) => window.__gym.nav.ir("sesion/" + encodeURIComponent(y), { pestana: "historial" }), id); await espera(900);
 const sesion = p.locator(".pestana.activa .pantalla:not([hidden]) .sesion");
-await abrir(id);
-assert.match(await sesion.innerText(), /Descanso 2:20 · entre ejercicios 5:00/);
-const entre = () => sesion.locator(".ses-ej").evaluateAll((l) => l.map((e) => [...e.querySelectorAll(".s")].map((s) => s.innerText.replace(/\s*Descanso\s*/, " | ").trim())));
-assert.deepEqual(await entre(), [["30 × 11 | 2:30", "30 × 10 | 3:00", "30 × 10"], ["12 × 10 | 1:30", "12 × 10"]]);
-await textoMalo();
+await sinDescansos(sesion); await textoMalo();
 
 paso("editar la sesión conserva las horas, y lo que se añade no lleva");
 await p.locator(".pestana.activa .barra-nav").getByRole("button", { name: "Opciones" }).click(); await p.getByRole("menuitem", { name: "Editar" }).click(); await espera(700);
@@ -85,11 +78,6 @@ await en.pulsar(); await espera(200);
 await en.terminar(); await espera(900);
 const s = (await estado()).sesiones.find((x) => x.id === id);
 assert.deepEqual(s.ejercicios.map((e) => e.series.map((x) => [x.reps, x.hora ?? null])), [[[11, "23:50:07"], [9, "23:53:07"], [10, "23:56:37"], [10, null]], [[10, "00:02:37"], [10, "00:05:07"]]]);
-
-paso("una sesión de antes, sin horas, se ve como siempre");
-await abrir("2026-11-11-x");
-assert.ok(!/Descanso/.test(await sesion.innerText()));
-assert.deepEqual((await entre())[0], ["30 × 9", "30 × 9", "30 × 9"]);
 
 assert.deepEqual(errores, [], "errores de consola: " + errores.join(" | "));
 console.log(motor, "errores: ninguno");

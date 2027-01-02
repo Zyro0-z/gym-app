@@ -3,7 +3,6 @@ import { crearStore } from "./store.js";
 import { crearNavegacion } from "./ui/navegacion.js";
 import { aplicarApariencia, leerEspejoApariencia, alCambiarTema } from "./ui/tema.js";
 import { configurarHaptica } from "./ui/haptica.js";
-import { prepararSonido } from "./ui/sonido.js";
 import { abrirHoja, cerrarHojaAbierta, hayCapaAbierta, alerta, confirmar, hojaAcciones, toast } from "./ui/capas.js";
 import { h } from "./ui/dom.js";
 import { iniciarCristal } from "./ui/cristal.js";
@@ -23,7 +22,6 @@ const ctx = {
 // el estado :active de iOS necesita un manejador de touchstart; y el audio se desbloquea en un gesto
 document.addEventListener("touchstart", () => {}, { passive: true });
 // En cada toque (no solo el primero): si iOS interrumpió el audio, el siguiente gesto lo reanuda
-document.addEventListener("pointerdown", prepararSonido, { capture: true, passive: true });
 // Siempre al 100 %: Safari ignora user-scalable=no, así que se cortan el pellizco y sus gestos
 for (const ev of ["gesturestart", "gesturechange", "gestureend"]) document.addEventListener(ev, (e) => e.preventDefault(), { passive: false });
 document.addEventListener("touchmove", (e) => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
@@ -109,7 +107,7 @@ function registrarSW() {
 }
 
 let avisoPendiente = 0;
-/** Con un entreno en curso el aviso espera: nada debe tapar la barra de series ni el descanso; sale al terminarlo o descartarlo. */
+/** Con un entreno en curso el aviso espera: nada debe tapar la barra de series; sale al terminarlo o descartarlo. */
 function avisoActualizacion(sw) {
   if (document.querySelector(".aviso-actualizacion") || avisoPendiente) return;
   if (store.estado.borrador) { avisoPendiente = setTimeout(() => { avisoPendiente = 0; avisoActualizacion(sw); }, 5000); return; }

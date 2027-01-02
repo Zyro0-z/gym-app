@@ -1,10 +1,10 @@
 // Auditoría automática de accesibilidad (Fase 6.7). Recorre todas las pantallas y estados (hojas,
-// alertas, entrenamiento con descanso) en claro y oscuro y comprueba, con los estilos resueltos:
+// alertas, entrenamiento) en claro y oscuro y comprueba, con los estilos resueltos:
 //   · contraste: texto 4,5:1 (3:1 si es grande) y controles/gráficos 3:1
 //   · objetivo táctil ≥ 44×44 px (cuenta la zona ampliada con ::before/::after)
 //   · nombre accesible en botones, campos, interruptores, imágenes (árbol de accesibilidad, Chromium)
 //   · orden de foco lógico (en orden visual y atrapado en hojas y alertas) y foco visible
-//   · roles y aria-live: temporizador de descanso, avisos (toast), hojas y alertas
+//   · roles y aria-live: avisos (toast), hojas y alertas
 //   · cero saltos de layout (layout-shift sin interacción) y textos sin «NaN/undefined/[object»
 // y, con texto grande (Dynamic Type de accesibilidad, 28 px de cuerpo), que nada se corta, se
 // solapa ni desborda en horizontal.
@@ -25,8 +25,6 @@ const opt = (k) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : nu
 const fotos = opt("--fotos"), solo = opt("--solo");
 if (fotos) mkdirSync(fotos, { recursive: true });
 const modelo = JSON.parse(readFileSync(new URL("../tests/golden/modelo-sintetico.json", import.meta.url), "utf8"));
-// Con la hora de cada serie (una cada tres minutos), para que la sesión enseñe también los descansos
-for (const s of modelo.sesiones) { let min = 0; for (const e of s.ejercicios) for (const x of e.series) x.hora = "18:" + String(min += 3).padStart(2, "0") + ":00"; }
 const HOY = "2026-11-15T12:00:00.000Z", datos = JSON.stringify(crearCopia(modelo, HOY));   // la última sesión es de dos días antes
 const PUERTO = 8791;
 const srv = await servir(PUERTO);
@@ -54,7 +52,7 @@ function recorrido(ids) {
     ["alerta", async (g) => { await g.cerrarCapas(); g.p.evaluate(() => { window.__alerta = window.__gym.confirmar("¿Borrar la sesión?", "No se puede deshacer.", "Borrar", true); }); await g.espera(600); }, { capa: ".alerta-capa", rol: "alertdialog" }],
     ["toast", async (g) => { await g.cerrarCapas(); await g.p.evaluate(() => window.__gym.toast("Copia exportada")); await g.espera(300); }, { toast: true }],
     ["entreno", async (g) => { await g.cerrarCapas(); await g.p.locator(".toast.visible").waitFor({ state: "detached", timeout: 4000 }).catch(() => {}); await g.p.evaluate(async (rut) => { const x = window.__gym; const r = x.store.estado.rutinas.find((y) => y.id === rut); await x.entreno.empezar(r ? r.nombre : null); }, ids.rut); await g.espera(900); }, { capa: ".modal-completo" }],
-    ["entreno-descanso", async (g) => { await g.en.pulsar(); await g.espera(600); }, { capa: ".modal-completo", descanso: true }],
+    ["entreno-serie", async (g) => { await g.en.pulsar(); await g.espera(600); }, { capa: ".modal-completo" }],
     ["entreno-teclado", async (g) => { await g.en.campo("Repeticiones").click(); await g.espera(500); }, { capa: ".modal-completo" }],
     ["entreno-corregir", async (g) => { await g.p.keyboard.press("Escape"); await g.en.fila(1).click(); await g.espera(500); }, { capa: ".modal-completo" }],
     ["entreno-menu", async (g) => { await g.en.pulsar(); await g.p.getByRole("button", { name: /^Opciones de / }).click(); await g.espera(500); }, { capa: ".menu" }],

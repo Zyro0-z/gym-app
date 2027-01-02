@@ -57,7 +57,6 @@ await p.evaluate(async () => {
   const s = window.__gym.store;
   await s.guardarCatalogo([{ id: "pressbanca", nombre: "Press banca", grupo: "Pecho", unilateral: false, tipoAncla: "peso", tipoMaterial: "barra", incremento: null, rangoReps: { min: 6, max: 10 }, top: false, estandar: null }]);
   await s.guardarRutinas([{ id: "torso", nombre: "Torso", ejercicios: [{ ejercicioId: "pressbanca", series: 2 }] }]);
-  await s.guardarAjustes((a) => { a.entreno.descanso = 0; }, { analitico: false });
 });
 await recargar(p); await p.waitForFunction(() => window.__gym); await espera(800);
 

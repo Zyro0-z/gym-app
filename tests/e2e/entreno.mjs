@@ -17,8 +17,6 @@ const paso = (t) => console.log("·", t);
 const espera = (ms = 450) => p.waitForTimeout(ms);
 const estado = () => p.evaluate(() => JSON.parse(JSON.stringify(window.__gym.store.estado)));
 const textoMalo = async () => { const t = await p.evaluate(() => document.body.innerText); for (const m of ["NaN", "undefined", "[object"]) assert.ok(!t.includes(m), "texto con «" + m + "»"); };
-const descanso = (seg) => p.evaluate((s) => window.__gym.store.guardarAjustes((a) => { a.entreno.descanso = s; }, { analitico: false }), seg);
-const pausa = () => en.capa.locator(".pausa");
 
 await p.goto("http://127.0.0.1:8768/");
 await p.waitForFunction(() => window.__gym);
@@ -53,21 +51,16 @@ await p.getByRole("button", { name: "Empezar", exact: true }).click(); await esp
 assert.equal(await en.capa.count(), 1);
 assert.equal(await en.titulo(), "Press banca");
 
-paso("apuntar series: teclado propio con coma, marcar y cuenta atrás");
+paso("apuntar series: teclado propio con coma, y marcar");
 const total = await en.capa.locator(".en-serie").count();
 await en.serie("60,5", "8"); await espera();
-assert.match(await pausa().innerText(), /^1:(30|2\d)$/, "el descanso empieza al marcar");
 assert.equal(await en.capa.locator(".en-serie.hecha").count(), 1);
 assert.equal(await en.capa.locator(".en-serie.actual").count(), 1, "una sola serie resaltada");
 assert.equal(await en.capa.locator(".en-serie.actual.hecha").count(), 0, "y es la siguiente sin hacer");
 assert.equal((await en.filas())[1], "60,5 × 8", "la siguiente sigue con el peso que acabas de hacer");
 
-paso("con descanso «No» no hay cuenta atrás: se ve el tiempo desde la última serie");
-await descanso(0); await espera(300);
-await en.serie(null, "7"); await espera(1500);
-assert.match(await pausa().innerText(), /^0:0\d$/);
-assert.equal(await en.capa.locator(".pausa.cuenta").count(), 0);
-await descanso(90);
+await en.serie(null, "7"); await espera(500);
+assert.equal(await en.capa.locator(".panel-serie .desmarcar").isVisible(), false, "solo se desmarca lo que está hecho");
 e = await estado();
 assert.ok(e.borrador, "el borrador se guarda");
 assert.equal(e.borrador.ejercicios[0].series.filter((s) => s.hecha).length, 2);
@@ -93,7 +86,7 @@ await en.fila(1).click(); await en.serie(null, null); await espera();
 assert.equal(await en.titulo(), "Remo con barra");
 await en.irA("Press banca"); await espera();
 assert.equal((await reabrir())[0], "Press banca", "mirando un ejercicio terminado");
-await en.fila(3).click(); await pausa().click(); await espera(300);
+await en.fila(3).click(); await en.capa.locator(".desmarcar").click(); await espera(300);
 assert.equal(await en.capa.locator(".en-serie.hecha").count(), 2);
 
 paso("«Terminar» guarda y enseña el resumen; un doble toque no duplica la sesión");

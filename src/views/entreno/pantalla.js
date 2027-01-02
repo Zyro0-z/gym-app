@@ -2,7 +2,6 @@
 import { h, poner, animar, reducirMovimiento } from "../../ui/dom.js";
 import { icono } from "../../ui/iconos.js";
 import { atraparFoco } from "../../ui/capas.js";
-import { reanudarSonido } from "../../ui/sonido.js";
 import { reloj, kgTotal } from "../../ui/textos.js";
 import { colorRuta } from "../../ui/tema.js";
 import { volumenBorrador } from "../../core/sesiones.js";
@@ -11,7 +10,6 @@ import { E, copiar, aTexto, vacia, leerMin, marcarMin, nombreDe, tipoDeCatalogo,
 import { pintarCuerpo, refrescarCuerpo } from "./ejercicios.js";
 import { prefijar, pendiente, siguienteEjercicio, irA } from "./serie.js";
 import { crearPanel, pintarPanel } from "./panel.js";
-import { pausaTxt, alDia } from "./descanso.js";
 import { terminar, cancelarEdicion, guardarEdicion } from "./revision.js";
 import { abrirHoras, horasTxt } from "./horas.js";
 
@@ -24,8 +22,8 @@ export function iniciarEntreno(a) {
   document.body.appendChild(E.barraMin);
   E.app.store.suscribir((t) => { if (t === "borrador" || t === "todo") pintarBarraMin(); });
   // Al volver (pantalla desbloqueada, app en primer plano o restaurada de la caché del navegador)
-  // se recalcula todo con la hora real y se vuelve a pedir que la pantalla no se apague
-  const volver = () => { if (E.M && E.M.modo === "entreno") pedirWake(); reanudarSonido(); alDia(); };
+  // se vuelve a pedir que la pantalla no se apague
+  const volver = () => { if (E.M && E.M.modo === "entreno") pedirWake(); };
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") guardarEntrenoYa(); else volver(); });
   window.addEventListener("pageshow", volver);
   // iOS cierra la app sin aviso: pagehide y freeze llegan donde visibilitychange a veces no. guardarYa escribe
@@ -51,10 +49,9 @@ export function pintarBarraMin() {
   clearInterval(E.tickMin);
   if (!ver) return;
   const pintar = () => {
-    alDia();
     const d = E.app.store.estado.borrador; if (!d) return;
     E.barraMin.querySelector(".t1").textContent = d.rutina || "Entrenamiento";
-    E.barraMin.querySelector(".t2").textContent = reloj((Date.now() - d.inicio) / 1000) + (d.descanso ? " · Descanso " + pausaTxt(d) : "");
+    E.barraMin.querySelector(".t2").textContent = reloj((Date.now() - d.inicio) / 1000);
   };
   pintar();
   E.tickMin = setInterval(pintar, 1000);
@@ -64,7 +61,7 @@ export function pintarBarraMin() {
 function borradorDeRutina(nombre) {
   const est = E.app.store.estado, fecha = E.app.store.hoy(), r = nombre ? est.rutinas.find((x) => x.nombre === nombre) : null;
   return {
-    rutina: r ? r.nombre : null, fecha, inicio: Date.now(), descanso: null,
+    rutina: r ? r.nombre : null, fecha, inicio: Date.now(),
     ejercicios: r ? seriesDeHoy(r, est, fecha).map((e) => Object.assign({ ejercicioId: e.ejercicioId, nombre: nombreDe(e.ejercicioId), objetivo: e.objetivo,
       series: Array.from({ length: e.series }, vacia) }, tipoDeCatalogo(e.ejercicioId), e.vuelta ? { vuelta: true } : e.rpe ? { rpeObjetivo: e.rpe } : {})) : [],
   };
@@ -104,7 +101,7 @@ export function editarSesion(s) {
   if (E.M) cerrarModal(true);
   E.M = {
     modo: "edicion", id: s.id, original: s, i: 0, sel: null, refs: new Map(),
-    d: { rutina: s.rutina, fecha: s.fecha, inicioTxt: s.inicio || "", finTxt: s.fin || "", descanso: null, nota: s.nota || "",
+    d: { rutina: s.rutina, fecha: s.fecha, inicioTxt: s.inicio || "", finTxt: s.fin || "", nota: s.nota || "",
       ejercicios: s.ejercicios.map((e) => ({ ejercicioId: e.ejercicioId, nombre: e.nombre || nombreDe(e.ejercicioId), tipo: e.tipo, nota: e.nota, grupoId: e.grupoId, vuelta: e.vuelta,
         series: e.series.map((x) => Object.assign({}, x, { peso: aTexto(x.peso), reps: aTexto(x.reps), hecha: x.hecha !== false })) })) },
   };
@@ -119,8 +116,7 @@ function mostrarModal(sinAnimar) {
   M.cab = h("header", { class: ["en-cab", !viva && "edicion"] });
   M.tramos = h("div", { class: "en-tramos", role: "group" });
   M.cuerpo = h("div", { class: "en-cuerpo" });
-  M.anuncio = h("div", { class: "solo-lectores", "aria-live": "polite", dataset: { anuncioDescanso: "1" } });
-  capa.append(M.cab, M.tramos, M.cuerpo, crearPanel(), M.anuncio);
+  capa.append(M.cab, M.tramos, M.cuerpo, crearPanel());
   document.body.appendChild(capa);
   document.body.classList.add("sin-tabbar", "con-modal");
   montarCab(); pintarTodo({ estructura: true });
@@ -220,5 +216,4 @@ function pintarTramos() {
 function tick() {
   if (!E.M) return;
   E.M.cab.querySelector(".sub").textContent = relojCab();
-  alDia();
 }

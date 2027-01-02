@@ -20,14 +20,13 @@ export function vistaAjustes(_p, app) {
       let diasEnt = 0;
       try { const H = store.analisis().C.horario; diasEnt = [1, 2, 3, 4, 5, 6, 7].filter((d) => { const r = H.get(d); return r && !esDescanso(r); }).length; } catch (e) {}
       const pes = est.pesajes.length ? est.pesajes.slice().sort((a, b) => (a.fecha < b.fecha ? 1 : -1))[0] : null;
-      const descanso = est.ajustes.entreno && est.ajustes.entreno.descanso;
       const grupo = (titulo, ...celdas) => seccion({ cab: titulo }, lista(celdas, { iconos: true }));
       poner(c,
         grupo("Entrenamiento",
           celda({ icono: "lista", colorIcono: "var(--g-naranja)", titulo: "Rutinas", valor: est.rutinas.length ? String(est.rutinas.length) : null, chevron: true, alPulsar: () => app.nav.ir("rutinas") }),
           celda({ icono: "calendario", colorIcono: "var(--g-azul)", titulo: "Horario semanal", valor: diasEnt ? plural(diasEnt, "día", "días") : null, chevron: true, alPulsar: () => app.nav.ir("horario") }),
           celda({ icono: "pesa", colorIcono: "var(--g-morado)", titulo: "Ejercicios", valor: est.catalogo.length ? String(est.catalogo.length) : null, chevron: true, alPulsar: () => app.nav.ir("ejercicios") }),
-          celda({ icono: "cronometro", colorIcono: "var(--g-verde)", titulo: "Entrenamiento", valor: descanso > 0 ? descanso + " s" : null, chevron: true, alPulsar: () => app.nav.ir("entrenamiento") })),
+          celda({ icono: "cronometro", colorIcono: "var(--g-verde)", titulo: "Entrenamiento", chevron: true, alPulsar: () => app.nav.ir("entrenamiento") })),
         grupo("Planificación y biometría",
           celda({ icono: "diana", colorIcono: "var(--g-verde)", titulo: "Objetivos", chevron: true, alPulsar: () => app.nav.ir("objetivos") }),
           celda({ icono: "bascula", colorIcono: "var(--g-rosa)", titulo: "Peso corporal", valor: pes ? fmt(pes.kg, 1) + " kg" : null, chevron: true, alPulsar: () => app.nav.ir("cuerpo") }),
