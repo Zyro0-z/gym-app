@@ -133,7 +133,7 @@ function modeloCompleto() {
   
   // Catálogo extra: lastre, asistido, solo repeticiones, tiempo, por lado y uno sin grupo conocido
   const extra = [
-    ["Dominadas", { tipoAncla: "peso" }], ["Dominadas asistidas", { tipoAncla: "peso" }], ["Fondos en paralelas", { tipoAncla: "peso" }], ["Zancadas", { tipoAncla: "peso" }],
+    ["Dominadas", { tipoAncla: "peso" }], ["Fondos en paralelas", { tipoAncla: "peso" }], ["Zancadas", { tipoAncla: "peso" }],
     ["Remo con mancuerna", { tipoAncla: "peso" }], ["Plancha", { tipoAncla: "duracion" }], ["Peso muerto rumano", { tipoAncla: "peso" }], ["Prensa de piernas", { tipoAncla: "peso" }],
   ];
   for (const [nombre, o] of extra) {
@@ -141,6 +141,7 @@ function modeloCompleto() {
     m.catalogo.push({ id: id(nombre), nombre, grupo: b.grupo, unilateral: b.unilateral, tipoAncla: o.tipoAncla, tipoMaterial: b.tipoMaterial, incremento: null,
       rangoReps: o.tipoAncla === "peso" ? { min: 6, max: 12 } : null, top: false, musculos: JSON.parse(JSON.stringify(b.musculos)), ...(b.modoCarga ? { modoCarga: b.modoCarga } : {}) });
   }
+  m.catalogo.push({ ...m.catalogo.find((c) => c.id === id("Dominadas")), id: id("Dominadas (asistidas)"), nombre: "Dominadas (asistidas)", modoCarga: "asistido" });
   m.catalogo.push({ id: "flexiones", nombre: "Flexiones", grupo: "Pecho", unilateral: false, tipoAncla: "reps", tipoMaterial: null, incremento: null, rangoReps: null, top: false,
     musculos: { p: ["pecho-esternal", "triceps-lateral-medial"], s: ["deltoide-anterior", "recto-abdominal"] }, notaFija: "Cuerpo recto, pecho a un puño del suelo" });
 

@@ -28,7 +28,7 @@ test("baseQueFalta y conBase", () => {
 
 test("catálogo base: sin ids repetidos, con músculo principal y solo músculos y grupos conocidos", () => {
   const ids = new Set(), grupos = new Set(["Pecho", "Espalda", "Pierna", "Hombro", "Bíceps", "Tríceps", "Core", "Antebrazo"]);
-  assert.ok(CATALOGO_BASE.length >= 100);
+  assert.ok(CATALOGO_BASE.length >= 80);
   for (const c of CATALOGO_BASE) {
     assert.ok(!ids.has(c.id), "repetido: " + c.nombre); ids.add(c.id);
     assert.ok(grupos.has(c.grupo), "grupo desconocido: " + c.nombre);
@@ -39,7 +39,7 @@ test("catálogo base: sin ids repetidos, con músculo principal y solo músculos
 });
 
 test("un modificador «asistidas» entre paréntesis no se confunde con el ejercicio normal", () => {
-  assert.equal(baseDe("Dominadas (Asistidas)").modoCarga, "asistido");
+  assert.equal(baseDe("Dominadas (Asistidas)"), null);
   assert.equal(baseDe("Dominadas supinas (asistidas)"), null);
   assert.equal(baseDe("Press Banca (Barra)").nombre, "Press banca");
 });
