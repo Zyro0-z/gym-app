@@ -15,5 +15,5 @@ test("ninguna pesa más de 150 KB", () => {
 });
 
 test("un ejercicio sin imagen no la tiene", () => {
-  for (const id of ["prensadepiernasunilateral", "constructor", "", undefined]) assert.equal(tieneImagen(id), false);
+  for (const id of ["ejerciciopropio", "constructor", "", undefined]) assert.equal(tieneImagen(id), false);
 });

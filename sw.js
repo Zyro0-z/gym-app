@@ -10,7 +10,7 @@
 // (tools/estampar-version.mjs). Todo fichero que cargue la app va en FICHEROS (lo comprueba
 // tests/core/sw.test.mjs).
 const V = "dev";
-const IMG = "img-1";
+const IMG = "img-2";
 const FICHEROS = [
   "./",
   "index.html",
