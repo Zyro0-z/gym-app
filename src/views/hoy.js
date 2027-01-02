@@ -10,6 +10,7 @@ import { mostrarInstalar, marcarVisto } from "../ui/instalar.js";
 import { DIAS, diaYNumero, durCorta, fechaCorta, haceDias, reloj } from "../ui/textos.js";
 import { canon } from "../core/nombres.js";
 import { lunesDe, masDias } from "../core/fechas.js";
+import { avanceSemana } from "../core/semanal.js";
 import { fmt, kgCorto, plural, conSigno } from "../core/formato.js";
 import { cuentaSerie } from "../core/sesiones.js";
 import { seriesPorMusculo } from "../core/musculos.js";
@@ -122,15 +123,14 @@ function descarga(store) {
   return b ? chip("Descarga · " + fechaCorta(b.fin, hoy)) : null;
 }
 
-/** «Esta semana»: aro con las series frente al objetivo (y las que sumaría la sesión de hoy), los siete días y la racha. */
+/** «Esta semana»: aro con las series frente al objetivo de cada grupo, sin que uno compense a otro (y las que sumaría la sesión de hoy), los siete días y la racha. */
 function semana(A, p, store) {
   const est = store.estado, hoy = store.hoy(), lunes = lunesDe(hoy), color = new Map();
   for (const s of sesionesOrdenadas(est)) if (s.fecha >= lunes && s.fecha <= masDias(lunes, 6)) color.set(s.fecha, colorRuta(est.rutinas, s.rutina));
   const dias = LETRAS.map((letra, i) => ({ letra, dia: masDias(lunes, i), nombre: DIAS[i] })), entrenados = dias.filter((d) => color.has(d.dia)).map((d) => d.nombre);
-  const so = A && A.seriesObjetivo, grupos = new Set(so ? so.lista.map((o) => canon(o.grupo)) : []);
-  const hechas = so ? so.lista.reduce((a, o) => a + o.hechas, 0) : A ? A.resumen.act.ser : 0, objetivo = so ? so.lista.reduce((a, o) => a + o.min, 0) : 0;
-  const grupoDe = (id) => { const c = est.catalogo.find((x) => x.id === id); return canon((c && c.grupo) || ""); };
-  const quedan = A && (p.modo === "toca" || p.modo === "curso") ? suma(p.ejercicios.filter((e) => !grupos.size || grupos.has(grupoDe(e.ejercicioId)))) : 0;
+  const so = A && A.seriesObjetivo, grupoDe = (id) => { const c = est.catalogo.find((x) => x.id === id); return (c && c.grupo) || ""; };
+  const deHoy = A && (p.modo === "toca" || p.modo === "curso") ? p.ejercicios.map((e) => ({ grupo: grupoDe(e.ejercicioId), series: e.series })) : [];
+  const { hechas, objetivo, suma: quedan } = so ? avanceSemana(so.lista, deHoy) : { hechas: A ? A.resumen.act.ser : 0, objetivo: 0, suma: suma(deHoy) };
   const racha = A && A.racha.viva ? A.racha.racha : 0, pct = objetivo ? Math.round((hechas / objetivo) * 100) + " %" : A ? String(hechas) : "";
   return h("section", { class: "carta semana", "aria-label": "Esta semana" },
     h("div", { class: "cab" }, "Esta semana", racha ? h("span", { class: "racha num", "aria-label": plural(racha, "semana seguida", "semanas seguidas") }, icono("llama", { tam: 16, grosor: 2 }), plural(racha, "semana", "semanas")) : null),
