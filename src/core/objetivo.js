@@ -38,12 +38,13 @@ export function ultimaDeRutina(sesiones, nombre) {
 }
 
 /**
- * Sesión con la que se compara un ejercicio: la última de la misma rutina en que se hizo y, si no hay, la última de
- * cualquiera. El día que se vuelve de un parón se va más ligero a propósito (`vuelta`) y no sirve para comparar mientras haya
+ * Sesión con la que se compara un ejercicio: la última de la misma rutina en que se hizo, salvo que después lo hayas hecho
+ * en otra igual o mejor; si no hay, la última de cualquiera. El día que se vuelve de un parón se va más ligero a propósito (`vuelta`) y no sirve para comparar mientras haya
  * otra. `antes` deja fuera esa sesión y las posteriores (para mirar una que ya está guardada).
+ * @param {(kg:number, dia:string)=>number} carga  de lo apuntado a la carga que mueve, para saber cuál fue mejor
  * @returns {{ses:object, series:object[]}|null}
  */
-export function vezAnterior(sesiones, ejercicioId, rutina = null, antes = null) {
+export function vezAnterior(sesiones, ejercicioId, rutina = null, antes = null, carga = (kg) => kg) {
   let misma = null, otra = null, ligera = null;
   const ultima = (a, b) => (!a || orden(b.ses) > orden(a.ses) ? b : a);
   for (const s of sesiones || []) {
@@ -54,8 +55,13 @@ export function vezAnterior(sesiones, ejercicioId, rutina = null, antes = null) 
     else if (rutina && s.rutina && canon(s.rutina) === canon(rutina)) misma = ultima(misma, x);
     else otra = ultima(otra, x);
   }
+  if (misma && otra && orden(otra.ses) > orden(misma.ses) && llegaA(otra.series, misma.series, (kg) => carga(kg, otra.ses.fecha))) return otra;
   return misma || otra || ligera;
 }
+
+const KG_CUERPO = 75;   // sin pesajes, para comparar dos sesiones con lastre o asistencia vale cualquier peso corporal razonable
+/** De lo apuntado a la carga que mueve, para elegir entre dos sesiones. */
+const cargaPara = (modo, pesajes) => (kg, dia) => cargaTotal(modo, kg, modo === "total" ? null : pesoCorporalEn(pesajes, dia) || KG_CUERPO);
 
 /** Pesos distintos apuntados en el ejercicio, de menor a mayor. */
 export function pesosUsados(sesiones, ejercicioId) {
@@ -174,9 +180,10 @@ export function seriesDeHoy(rutina, estado, hoy) {
  * Lo que hace falta para poner objetivos a un ejercicio: su ficha, la sesión con la que se compara, los pesos que usas en
  * él, el salto, el rango y, si se dice qué día es `hoy`, si está en descarga, si vuelve de un parón y si aquella sesión queda lejos.
  */
-export function referenciaDe({ sesiones, catalogo, ajustes }, ejercicioId, { rutina = null, antes = null, hoy = null } = {}) {
-  const cat = catalogo.find((c) => c.id === ejercicioId) || null, pesos = pesosUsados(sesiones, ejercicioId), ant = vezAnterior(sesiones, ejercicioId, rutina, antes);
-  return { cat, modo: (cat && cat.modoCarga) || "total", ant, pesos, paso: pasoDe(cat, pesos, ajustes.entreno.pasoPeso), rango: (cat && cat.rangoReps) || null,
+export function referenciaDe({ sesiones, catalogo, ajustes, pesajes }, ejercicioId, { rutina = null, antes = null, hoy = null } = {}) {
+  const cat = catalogo.find((c) => c.id === ejercicioId) || null, modo = (cat && cat.modoCarga) || "total", pesos = pesosUsados(sesiones, ejercicioId);
+  const ant = vezAnterior(sesiones, ejercicioId, rutina, antes, cargaPara(modo, pesajes));
+  return { cat, modo, ant, pesos, paso: pasoDe(cat, pesos, ajustes.entreno.pasoPeso), rango: (cat && cat.rangoReps) || null,
     descarga: !!hoy && enDescarga(ajustes.bloques, cat && cat.grupo, hoy), vuelta: !!hoy && vuelvenDeParon({ sesiones, catalogo }, hoy, antes)(ejercicioId),
     vieja: !!hoy && !!ant && haceMucho(ant.ses.fecha, hoy) };
 }
@@ -239,7 +246,7 @@ export function compararSesion(ses, { sesiones, catalogo, pesajes }) {
   const cargaDe = (id) => { const modo = modoDe(id); return (kg, dia) => cargaTotal(modo, kg, modo === "total" ? null : pesoCorporalEn(pesajes, dia)); };
   const records = recordsDeSesion(ses, sesiones, cargaDe);
   return ses.ejercicios.map((e) => {
-    const carga = cargaDe(e.ejercicioId), ant = e.vuelta ? null : vezAnterior(sesiones, e.ejercicioId, ses.rutina, ses);
+    const carga = cargaDe(e.ejercicioId), ant = e.vuelta ? null : vezAnterior(sesiones, e.ejercicioId, ses.rutina, ses, cargaPara(modoDe(e.ejercicioId), pesajes));
     const m = mejorSerie(e.series, (kg) => carga(kg, ses.fecha)), a = ant && mejorSerie(ant.series, (kg) => carga(kg, ant.ses.fecha));
     const pct = m && a && a.rm > 0 && m.rm > 0 ? Math.round((m.rm / a.rm - 1) * 100) : null, record = records.includes(e.ejercicioId);
     return { e, modo: modoDe(e.ejercicioId), mejor: m && m.serie, pct: record && pct < 0 ? null : pct, record, ant };

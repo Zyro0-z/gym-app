@@ -29,6 +29,19 @@ test("un ejercicio se compara con la misma rutina antes que con otra más recien
   assert.equal(ultimaDeRutina(S, "a").fecha, "2026-12-05");
 });
 
+test("si después lo hiciste igual o mejor en otra rutina, se parte de ahí", () => {
+  const jalon = [ses("2026-12-12", "B", { jalon: ser([80, 10], [80, 10], [75, 11]) }), ses("2026-12-22", "A", { jalon: ser([80, 12], [80, 12], [80, 11]) })];
+  assert.equal(vezAnterior(jalon, "jalon", "B").ses.fecha, "2026-12-22");
+  assert.equal(vezAnterior(jalon, "jalon", "A").ses.fecha, "2026-12-22");
+  assert.equal(vezAnterior([jalon[0], ses("2026-12-22", "A", { jalon: ser([80, 10]) })], "jalon", "B").ses.fecha, "2026-12-22", "a igual marca, la reciente");
+  const mejorAntes = [ses("2026-12-01", "A", { jalon: ser([90, 12]) }), jalon[0]];
+  assert.equal(vezAnterior(mejorAntes, "jalon", "B").ses.fecha, "2026-12-12", "una más antigua no cuenta, aunque fuera mejor");
+  const est = { catalogo: [{ id: "dom", nombre: "Dominada", modoCarga: "asistido" }], ajustes: { entreno: {}, bloques: [] }, pesajes: [] };
+  const con = (kg) => referenciaDe({ ...est, sesiones: [ses("2026-12-12", "B", { dom: ser([20, 8]) }), ses("2026-12-22", "A", { dom: ser([kg, 8]) })] }, "dom", { rutina: "B" }).ant.ses.fecha;
+  assert.equal(con(10), "2026-12-22", "menos ayuda es mejor");
+  assert.equal(con(30), "2026-12-12", "más ayuda es peor");
+});
+
 test("el salto sale de los pesos usados, y − y + van al vecino", () => {
   const S = [ses("2026-12-01", "A", { press: ser([32, 10], [35, 9], [37.5, 8], [20, 12, { tipo: "calentamiento" }], [50, 1, { hecha: false }]) })];
   const p = pesosUsados(S, "press");
@@ -112,7 +125,7 @@ test("mejor serie y marcas: por 1RM estimado y sin calentamientos ni series sin 
 });
 
 test("una sesión frente a la vez anterior: mejor serie, tanto por ciento y récord", () => {
-  const antes = ses("2026-12-01", "A", { remo: ser([60, 10]), curl: ser([20, 10]), dominada: ser([0, 8]) }), otra = ses("2026-12-05", "B", { remo: ser([70, 10]) });
+  const antes = ses("2026-12-01", "A", { remo: ser([60, 10]), curl: ser([20, 10]), dominada: ser([0, 8]) }), otra = ses("2026-11-28", "B", { remo: ser([70, 10]) });
   const hoy = ses("2026-12-08", "A", { remo: ser([60, 12], [60, 11]), curl: ser([20, 10]), dominada: ser([5, 8]), nuevo: ser([30, 10]) });
   const est = { sesiones: [antes, otra, hoy], catalogo: [{ id: "dominada", nombre: "Dominada", modoCarga: "lastre" }], pesajes: [{ fecha: "2026-11-30", kg: 80 }] };
   const r = Object.fromEntries(compararSesion(hoy, est).map((x) => [x.e.ejercicioId, x]));
