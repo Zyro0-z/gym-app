@@ -1,5 +1,6 @@
 // Ejercicios con imagen en assets/ejercicios/ (<id>.webp y <id>-mini.webp). Las hace tools/ejercicios/preparar.py.
 const CON_IMAGEN = new Set([
+  "abducciondecaderaenmaquina",
   "aducciondecaderaenmaquina",
   "aperturasconmancuernas",
   "aperturasenpolea",
