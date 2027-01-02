@@ -2,7 +2,7 @@
 import { h } from "./dom.js";
 import { tieneImagen } from "../core/imagenes.js";
 
-const CARPETA = "assets/ejercicios/", CACHE = "img-1";   // la misma caché que sw.js
+const CARPETA = "assets/ejercicios/", CACHE = "img-2";   // la misma caché que sw.js
 
 /**
  * La imagen, o null si el ejercicio no tiene.

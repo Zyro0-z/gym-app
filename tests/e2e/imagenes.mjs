@@ -33,7 +33,7 @@ assert.equal(await p.locator(pantalla + " .gesto").count(), 0);
 assert.equal(await p.locator(pantalla + " .trabaja").count(), 1);
 
 paso("se guardan solas las de las rutinas, y solo esas");
-const enCache = () => p.evaluate(async () => (await (await caches.open("img-1")).keys()).map((r) => r.url.split("/").pop()).sort());
+const enCache = () => p.evaluate(async () => (await (await caches.open("img-2")).keys()).map((r) => r.url.split("/").pop()).sort());
 let guardadas = [];
 for (let i = 0; i < 60 && guardadas.length < 2; i++) { await espera(250); guardadas = await enCache(); }
 assert.deepEqual(guardadas, ["jalonalpecho-mini.webp", "jalonalpecho.webp"]);
