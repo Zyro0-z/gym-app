@@ -4,6 +4,7 @@ import { ESQUEMA, CLAVES_RESPALDO, completarAjustes, instantanea } from "./model
 
 const CLAVE_EJERCICIO = "respaldo-ejercicio";
 import { guardarEspejo, leerEspejo } from "./espejo.js";
+import { catalogoSinRetirados } from "../core/retirados.js";
 
 /**
  * Abre la base, migra del esquema 3 al 4 si hace falta (sin perder nada) y devuelve el estado completo.
@@ -21,7 +22,18 @@ export async function cargar() {
   const esp = leerEspejo() || {};
   // Gana lo último que se guardó, aquí o en la réplica (iOS pudo perder la última escritura), también si fue que ya no hay entreno
   if ((esp.cambio || (esp.borrador && esp.borrador.cambio) || 0) > ((b && b.cambio) || 0)) b = esp.borrador || null;
-  return { sesiones, catalogo: catalogo || [], rutinas: rutinas || [], pesajes: pesajes || [], medidas: medidas || [], molestias: molestias || [], ajustes: completarAjustes(ajustes), borrador: b, informe };
+  const estado = { sesiones, catalogo: catalogo || [], rutinas: rutinas || [], pesajes: pesajes || [], medidas: medidas || [], molestias: molestias || [], ajustes: completarAjustes(ajustes), borrador: b, informe };
+  if (!estado.ajustes.retirados) await quitarRetirados(estado);
+  return estado;
+}
+
+/** Una sola vez (`ajustes.retirados`): catálogo y marca van juntos. Si falla, se abre con lo que hay y se reintenta la próxima vez. */
+async function quitarRetirados(estado) {
+  const cat = catalogoSinRetirados(estado), ajustes = Object.assign({}, estado.ajustes, { retirados: 1 });
+  try {
+    await tx("kv", "readwrite", (s) => { if (cat.length < estado.catalogo.length) s.kv.put(plano(cat), "catalogo"); s.kv.put(plano(ajustes), "ajustes"); });
+    estado.catalogo = cat; estado.ajustes = ajustes;
+  } catch (e) { console.warn("Ejercicios retirados:", e); }
 }
 
 /**

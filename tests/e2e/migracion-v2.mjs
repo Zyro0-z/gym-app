@@ -48,7 +48,9 @@ for (const nombre of motores) for (const f of FIXTURES) {
   console.log(nombre + " · " + f + " (" + dump.sesiones.length + " sesiones, esquema " + dump.kv.schema + ")");
   ok(dump.version === 2 && dump.kv.schema === 3, "la base de partida es la de la 2.0 (base 2, esquema 3)");
   await p.evaluate(cargarBase, dump);
-  const modeloAntes = { sesiones: dump.sesiones, catalogo: dump.kv.catalogo, rutinas: dump.kv.rutinas, pesajes: dump.kv.pesajes, ajustes: dump.kv.ajustes };
+  // «Curl concentrado» está retirado del catálogo (core/retirados.js) y aquí no lo usa nadie: es lo único que se va al abrir
+  const catalogo = dump.kv.catalogo.filter((c) => c.id !== "curlconcentrado");
+  const modeloAntes = { sesiones: dump.sesiones, catalogo, rutinas: dump.kv.rutinas, pesajes: dump.kv.pesajes, ajustes: dump.kv.ajustes };
   const huellaAntes = await p.evaluate((m) => window.huella(m), modeloAntes);
 
   // 1) una transacción que falla a mitad no deja nada escrito
@@ -68,7 +70,8 @@ for (const nombre of motores) for (const f of FIXTURES) {
   ok(b.version === 2 && b.almacenes.join() === "kv,sesiones", "la base sigue en la versión 2 (una pestaña 2.0 la puede abrir)");
   ok(b.kv.schema === 4, "schema = 4");
   ok(porId(b.sesiones) === porId(dump.sesiones), "sesiones idénticas byte a byte (" + b.sesiones.length + ")");
-  for (const k of ["catalogo", "rutinas", "pesajes", "borrador", "legacy", "backup-esquema-v2"])
+  ok(JSON.stringify(b.kv.catalogo) === JSON.stringify(catalogo), "«catalogo» intacto, salvo el retirado sin uso");
+  for (const k of ["rutinas", "pesajes", "borrador", "legacy", "backup-esquema-v2"])
     if (k in dump.kv) ok(JSON.stringify(b.kv[k]) === JSON.stringify(dump.kv[k]), "«" + k + "» intacto");
   const bk = b.kv["backup-esquema-v3"];
   ok(bk && bk.esquema === 3 && porId(bk.datos.sesiones) === porId(dump.sesiones) && JSON.stringify(bk.datos.ajustes) === JSON.stringify(dump.kv.ajustes)

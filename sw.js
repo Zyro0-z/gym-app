@@ -39,7 +39,7 @@ const FICHEROS = [
   "src/core/gimnasios.js",
   "src/core/musculos.js",
   "src/core/imagenes.js",
-  "src/core/catalogo-base-datos.js", "src/core/borrado.js",
+  "src/core/catalogo-base-datos.js", "src/core/borrado.js", "src/core/retirados.js",
   
   "src/core/rutinas.js",
   "src/core/volumen.js",
